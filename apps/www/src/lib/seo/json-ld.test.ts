@@ -3,8 +3,10 @@ import {
   buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
   buildCreativeWorkJsonLd,
+  buildDefinedTermSetJsonLd,
   buildFaqJsonLd,
   buildHomeJsonLdGraph,
+  buildProfilePageJsonLd,
 } from './json-ld';
 
 describe('buildFaqJsonLd', () => {
@@ -162,5 +164,87 @@ describe('buildBreadcrumbJsonLd', () => {
       'https://bernardoforcillo.com/blog',
       'https://bernardoforcillo.com/blog/engineering/hello-world',
     ]);
+  });
+});
+
+describe('buildBlogPostingJsonLd typed entities', () => {
+  it('marks a law as Legislation with its official reference', () => {
+    const node = buildBlogPostingJsonLd({
+      title: 'T',
+      description: 'D',
+      path: '/blog/security/t',
+      datePublished: '2026-11-29',
+      about: [
+        {
+          name: 'Cyber Resilience Act',
+          url: 'https://eur-lex.europa.eu/eli/reg/2024/2847/oj',
+          type: 'Legislation',
+          identifier: 'Regulation (EU) 2024/2847',
+        },
+      ],
+      mentions: [
+        { name: 'BSI', url: 'https://www.bsi.bund.de', type: 'Organization' },
+      ],
+    });
+    expect(node.about).toEqual([
+      {
+        '@type': 'Legislation',
+        name: 'Cyber Resilience Act',
+        legislationIdentifier: 'Regulation (EU) 2024/2847',
+        url: 'https://eur-lex.europa.eu/eli/reg/2024/2847/oj',
+        sameAs: 'https://eur-lex.europa.eu/eli/reg/2024/2847/oj',
+      },
+    ]);
+    expect(node.mentions).toEqual([
+      {
+        '@type': 'Organization',
+        name: 'BSI',
+        sameAs: 'https://www.bsi.bund.de',
+      },
+    ]);
+  });
+
+  it('describes the author with profiles and topics', () => {
+    const node = buildBlogPostingJsonLd({
+      title: 'T',
+      description: 'D',
+      path: '/blog/security/t',
+      datePublished: '2026-11-29',
+    });
+    expect(node.author.sameAs).toContain(
+      'https://www.linkedin.com/in/bernardoforcillo/',
+    );
+    expect(node.author.knowsAbout).toContain('Cyber Resilience Act');
+  });
+});
+
+describe('buildDefinedTermSetJsonLd', () => {
+  it('gives each term an anchor on the page', () => {
+    const node = buildDefinedTermSetJsonLd('/blog/compliance/g', 'Glossary', [
+      {
+        term: 'Support period',
+        definition: 'At least five years.',
+        anchor: 'support-period',
+      },
+    ]);
+    expect(node['@type']).toBe('DefinedTermSet');
+    expect(node.hasDefinedTerm).toEqual([
+      {
+        '@type': 'DefinedTerm',
+        '@id': 'https://bernardoforcillo.com/blog/compliance/g#support-period',
+        name: 'Support period',
+        description: 'At least five years.',
+        inDefinedTermSet:
+          'https://bernardoforcillo.com/blog/compliance/g#terms',
+      },
+    ]);
+  });
+});
+
+describe('buildProfilePageJsonLd', () => {
+  it('makes the author the page subject', () => {
+    const node = buildProfilePageJsonLd('/about');
+    expect(node['@type']).toBe('ProfilePage');
+    expect(node.mainEntity['@id']).toBe('https://bernardoforcillo.com/#person');
   });
 });

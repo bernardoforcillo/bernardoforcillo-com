@@ -9,8 +9,10 @@ import { readingMinutes, wordCount } from '~/lib/reading-time';
 import {
   buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
+  buildDefinedTermSetJsonLd,
   buildFaqJsonLd,
   extractCitations,
+  extractDefinedTerms,
   extractFaq,
   pageHead,
 } from '~/lib/seo';
@@ -35,6 +37,8 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
     }
     const path = `/blog/${post.categorySlug}/${post.postSlug}`;
     const faq = extractFaq(post.content);
+    const terms =
+      post.kind === 'glossary' ? extractDefinedTerms(post.content) : [];
     return pageHead({
       // The page's <h1> stays the full headline; search results get the
       // shorter title when the post declares one.
@@ -67,6 +71,7 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
           readingMinutes: readingMinutes(post.content),
           citations: extractCitations(post.content),
           about: post.about,
+          mentions: post.mentions,
           image: {
             path: blogOgImagePath(post.categorySlug, post.postSlug),
             width: OG_IMAGE_WIDTH,
@@ -79,6 +84,9 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
           { name: post.title, path },
         ]),
         ...(faq.length > 0 ? [buildFaqJsonLd(path, faq)] : []),
+        ...(terms.length > 0
+          ? [buildDefinedTermSetJsonLd(path, post.title, terms)]
+          : []),
       ],
     });
   },

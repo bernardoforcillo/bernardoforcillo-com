@@ -7,6 +7,33 @@ export const AUTHOR_URL = `${SITE_URL}/`;
 export const TWITTER_CREATOR = '@bernforcillo';
 export const CONTACT_EMAIL = 'me@bernardoforcillo.com';
 
+/** Profiles that identify the author, for `sameAs` on every article. */
+export const AUTHOR_SAME_AS = [
+  'https://www.linkedin.com/in/bernardoforcillo/',
+  'https://github.com/bernardoforcillo',
+  'https://orcid.org/0000-0003-3536-0244',
+  'https://www.wikidata.org/wiki/Q111416328',
+];
+
+/**
+ * The topics the author writes on, for `knowsAbout`. Answer engines use it to
+ * judge whether a page's author is a credible source on its subject, so it
+ * lists what the articles cover and nothing else.
+ */
+export const AUTHOR_KNOWS_ABOUT = [
+  'Cyber Resilience Act',
+  'Product cybersecurity',
+  'Secure software development',
+  'Software bill of materials',
+  'Hardware bill of materials',
+  'Vulnerability handling',
+  'Radio Equipment Directive',
+  'Machinery Regulation',
+  'Product Liability Directive',
+  'Connected products',
+  'Embedded systems',
+];
+
 export const SITE_KEYWORDS = [
   'React',
   'Golang',

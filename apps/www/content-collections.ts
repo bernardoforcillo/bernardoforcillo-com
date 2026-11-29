@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { z } from 'zod';
 import { splitBlogPath } from './src/content/lib';
+import { remarkHeadingIds } from './src/content/remark-heading-ids';
 import { remarkTikz } from './src/content/remark-tikz';
 
 // `@content-collections/markdown` does not export its `Options` type, so it is
@@ -18,7 +19,7 @@ const markdownOptions: MarkdownOptions = {
   // `$…$` and `$$…$$` are LaTeX, typeset by KaTeX; ```tikz blocks are TikZ,
   // rendered to SVG. Both happen at build time: the page ships finished
   // markup and needs only stylesheets, no script.
-  remarkPlugins: [remarkGfm, remarkMath, remarkTikz],
+  remarkPlugins: [remarkGfm, remarkMath, remarkTikz, remarkHeadingIds],
   // Needed for the SVG figures `remarkTikz` emits as HTML. Every file here is
   // authored in this repo and compiled at build time, so raw HTML is trusted
   // input, not user content.
@@ -40,6 +41,27 @@ const baseSchema = {
   content: z.string(),
 };
 
+/**
+ * A thing a post is about or mentions, linked to an authoritative page. `type`
+ * is the schema.org type (a law is `Legislation`, so answer engines can tell
+ * a regulation from a product); `identifier` is its official reference, such
+ * as `Regulation (EU) 2024/2847`.
+ */
+const entity = z.object({
+  name: z.string().min(1),
+  url: z.string().url(),
+  type: z
+    .enum([
+      'Thing',
+      'Legislation',
+      'Organization',
+      'CreativeWork',
+      'DefinedTerm',
+    ])
+    .optional(),
+  identifier: z.string().min(1).optional(),
+});
+
 const posts = defineCollection({
   name: 'posts',
   directory: 'content/blog',
@@ -52,9 +74,14 @@ const posts = defineCollection({
     /** Last substantive revision; becomes dateModified and the feed's updated. */
     updated: isoDate.optional(),
     /** The entities the post is about, linked to an authoritative page. */
-    about: z
-      .array(z.object({ name: z.string().min(1), url: z.string().url() }))
-      .default([]),
+    about: z.array(entity).default([]),
+    /** Entities the post discusses without being about them. */
+    mentions: z.array(entity).default([]),
+    /**
+     * What the page is, beyond an article. A `glossary` defines terms, one per
+     * `###` heading (schema.org `DefinedTermSet`).
+     */
+    kind: z.enum(['article', 'glossary']).default('article'),
   }),
   transform: async (document, context) => {
     const html = await compileMarkdown(context, document, markdownOptions);
