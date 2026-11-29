@@ -18,6 +18,12 @@ gcloud auth application-default login
 terraform init && terraform apply
 ```
 
+State is remote, in `gs://bernardoforcillo-terraform-states/bernardoforcillo-com/`
+(versioned, private, with locking), never in git. The bucket is declared in
+`state.tf` but has to exist before `init` can use it: on a fresh project, create
+it first with `gcloud storage buckets create`, then run `init` and `apply`, and
+the import block takes it over.
+
 Before the trigger can be created, install the Cloud Build GitHub app on the repo
 (Cloud Build > Triggers > Connect repository). The first `apply` serves a
 placeholder image until the first build deploys the real one; Terraform ignores

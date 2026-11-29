@@ -168,6 +168,9 @@ blob-report/
 
 # Terraform
 **/.terraform/
+# State lives in gs://bernardoforcillo-terraform-states, never in git.
+*.tfstate
+*.tfstate.*
 crash.log
 
 # Playwright MCP artifacts
