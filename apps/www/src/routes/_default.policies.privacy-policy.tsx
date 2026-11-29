@@ -23,7 +23,7 @@ function PrivacyPolicyPage() {
       <PageHeader
         icon={<Shield className='size-7' />}
         title='Privacy policy'
-        description='Last updated 23 November 2026'
+        description='Last updated 29 November 2026'
       />
 
       <article className={ARTICLE_CLASS}>
@@ -70,9 +70,11 @@ function PrivacyPolicyPage() {
                 </tr>
                 <tr>
                   <td>
-                    Usage data collected by Google Analytics: pages viewed,
+                    Usage data collected by Google Analytics and PostHog with
+                    your consent: pages viewed, clicks and scrolling,
                     approximate location, device and browser, a pseudonymous
-                    identifier
+                    identifier, and in PostHog a recording of the session with
+                    form inputs masked
                   </td>
                   <td>
                     Counting visits and understanding which content is read
@@ -81,8 +83,9 @@ function PrivacyPolicyPage() {
                     Your consent (Art. 6(1)(a) GDPR and Art. 122 of the Code)
                   </td>
                   <td>
-                    2 months in Google Analytics; the cookies themselves last up
-                    to 2 years
+                    14 months in Google Analytics, up to 1 year in PostHog and
+                    30 days for session recordings; the cookies themselves last
+                    up to 2 years
                   </td>
                 </tr>
                 <tr>
@@ -103,10 +106,10 @@ function PrivacyPolicyPage() {
             </table>
           </div>
           <p>
-            Google Analytics runs only if you accept analytics in the cookie
-            banner. Until then, Google Tag Manager and Google Analytics are not
-            loaded at all. Data is not used for advertising, profiling or
-            automated decisions, and is not sold.
+            Google Analytics and PostHog run only if you accept analytics in the
+            cookie banner. Until then, and if you refuse, they are not loaded at
+            all and nothing is sent to them. Data is not used for advertising,
+            profiling or automated decisions, and is not sold.
           </p>
 
           <h2>Who receives the data</h2>
@@ -124,6 +127,20 @@ function PrivacyPolicyPage() {
                 rel='noopener noreferrer'
               >
                 Google&apos;s privacy information for business
+              </a>
+              .
+            </li>
+            <li>
+              <strong>PostHog Inc.</strong>, which provides product analytics
+              and session recording as a processor. Data is stored in
+              PostHog&apos;s EU cloud, in Frankfurt, Germany; PostHog Inc. is
+              certified under the EU-U.S. Data Privacy Framework. See{' '}
+              <a
+                href='https://posthog.com/privacy'
+                target='_blank'
+                rel='noopener noreferrer'
+              >
+                PostHog&apos;s privacy policy
               </a>
               .
             </li>
