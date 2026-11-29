@@ -15,12 +15,20 @@ tags:
 about:
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
   - name: Artificial Intelligence Act, Regulation (EU) 2024/1689
     url: https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/1689'
   - name: Data Act, Regulation (EU) 2023/2854
     url: https://eur-lex.europa.eu/eli/reg/2023/2854/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2023/2854'
   - name: General Data Protection Regulation, Regulation (EU) 2016/679
     url: https://eur-lex.europa.eu/eli/reg/2016/679/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2016/679'
 ---
 
 **Key takeaways**

@@ -1,6 +1,6 @@
 ---
 title: 'Software is now a product: the new EU Product Liability Directive and connected devices'
-seoTitle: 'New Product Liability Directive and software'
+seoTitle: 'New PLD: software is a product from 9 December 2026'
 description: 'From 9 December 2026 software is a product under strict EU liability. What changes for makers of connected products, how it ties to the CRA, and Italy''s decree.'
 date: 2026-11-20
 tags:
@@ -15,8 +15,12 @@ tags:
 about:
   - name: Product Liability Directive, Directive (EU) 2024/2853
     url: https://eur-lex.europa.eu/eli/dir/2024/2853/oj
+    type: Legislation
+    identifier: 'Directive (EU) 2024/2853'
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
 ---
 
 **Key takeaways**

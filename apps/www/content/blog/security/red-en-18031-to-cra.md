@@ -15,10 +15,16 @@ tags:
 about:
   - name: Commission Delegated Regulation (EU) 2022/30
     url: https://eur-lex.europa.eu/eli/reg_del/2022/30/oj
+    type: Legislation
+    identifier: 'Commission Delegated Regulation (EU) 2022/30'
   - name: Commission Delegated Regulation (EU) 2026/339
     url: https://eur-lex.europa.eu/eli/reg_del/2026/339/oj
+    type: Legislation
+    identifier: 'Commission Delegated Regulation (EU) 2026/339'
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
 ---
 
 **Key takeaways**
@@ -257,6 +263,10 @@ transfer money or virtual currency, for fraud protection.
   EN 18031 never asked for.
 - [The CRA field guide](/blog/security/cra-field-guide), on the
   reporting duty already in force.
+- [CRA SBOM requirements](/blog/security/cra-sbom-requirements), for the
+  SBOM that EN 18031 does not ask for.
+- [The hardware bill of materials](/blog/compliance/hbom-red-machinery-cra),
+  for one hardware record across the RED, the Machinery Regulation and the CRA.
 
 ## References
 

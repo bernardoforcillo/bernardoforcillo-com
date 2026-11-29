@@ -16,10 +16,16 @@ tags:
 about:
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
   - name: Commission guidance on the application of the Cyber Resilience Act, C/2026/6013
     url: https://eur-lex.europa.eu/eli/C/2026/6013
+    type: CreativeWork
+    identifier: 'C/2026/6013'
   - name: BSI TR-03183, Cyber Resilience Requirements for Manufacturers and Products
     url: https://www.bsi.bund.de/dok/TR-03183-en
+    type: CreativeWork
+    identifier: 'BSI TR-03183'
 ---
 
 **Key takeaways**
@@ -430,6 +436,8 @@ updates, free of charge, and each must stay available for at least ten years aft
   for the release and records clocks.
 - [What the CRA costs](/blog/compliance/cra-costs), for
   why secure development is the largest budget line.
+- [CRA SBOM requirements](/blog/security/cra-sbom-requirements), for the SBOM in
+  depth: BSI TR-03183-2, supplier SBOMs and who gets to see it.
 
 ## References
 

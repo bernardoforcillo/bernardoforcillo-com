@@ -15,10 +15,16 @@ tags:
 about:
   - name: Artificial Intelligence Act, Regulation (EU) 2024/1689
     url: https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/1689'
   - name: Digital Omnibus on AI, Regulation (EU) 2026/1744
     url: https://eur-lex.europa.eu/eli/reg/2026/1744/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2026/1744'
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
 ---
 
 **Key takeaways**

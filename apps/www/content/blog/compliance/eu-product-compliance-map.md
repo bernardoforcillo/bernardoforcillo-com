@@ -16,16 +16,28 @@ tags:
 about:
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
   - name: Product Liability Directive, Directive (EU) 2024/2853
     url: https://eur-lex.europa.eu/eli/dir/2024/2853/oj
+    type: Legislation
+    identifier: 'Directive (EU) 2024/2853'
   - name: Data Act, Regulation (EU) 2023/2854
     url: https://eur-lex.europa.eu/eli/reg/2023/2854/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2023/2854'
   - name: Artificial Intelligence Act, Regulation (EU) 2024/1689
     url: https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/1689'
   - name: Machinery Regulation, Regulation (EU) 2023/1230
     url: https://eur-lex.europa.eu/eli/reg/2023/1230/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2023/1230'
   - name: NIS2 Directive, Directive (EU) 2022/2555
     url: https://eur-lex.europa.eu/eli/dir/2022/2555/oj
+    type: Legislation
+    identifier: 'Directive (EU) 2022/2555'
 ---
 
 **Key takeaways**
@@ -303,6 +315,22 @@ makes connected products and sells them in the EU.
   maintainers, stewards and the companies that ship it.
 - [Cybersecurity in the Machinery Regulation](/blog/compliance/machinery-regulation-cybersecurity):
   protection against corruption from January 2027.
+- [CRA SBOM requirements](/blog/security/cra-sbom-requirements) and
+  [the hardware bill of materials](/blog/compliance/hbom-red-machinery-cra):
+  the software and hardware records behind every product.
+
+Reference pages:
+
+- [Does the CRA apply to my product?](/blog/compliance/does-the-cra-apply):
+  the scope in five questions.
+- [CRA glossary](/blog/compliance/cra-glossary): the terms that decide obligations.
+- [CRA vs NIS2](/blog/compliance/cra-vs-nis2): products and organisations side by side.
+- [CRA Annex I explained](/blog/security/cra-annex-i-requirements),
+  [technical documentation](/blog/security/cra-technical-documentation),
+  [support period](/blog/compliance/cra-support-period),
+  [secure updates](/blog/security/cra-secure-updates) and
+  [vulnerability disclosure](/blog/security/cra-vulnerability-disclosure-policy):
+  one requirement per page.
 
 ## Why I am writing this
 

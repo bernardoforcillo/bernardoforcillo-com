@@ -15,8 +15,12 @@ tags:
 about:
   - name: Data Act, Regulation (EU) 2023/2854
     url: https://eur-lex.europa.eu/eli/reg/2023/2854/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2023/2854'
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
 ---
 
 **Key takeaways**

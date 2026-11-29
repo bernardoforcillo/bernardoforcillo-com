@@ -1,7 +1,7 @@
 ---
 title: 'Important or critical? Classifying products under the CRA, and who has to check them'
-seoTitle: 'CRA product classification and notified bodies'
-description: 'How to classify a product under the CRA by core functionality, which conformity route follows, and why class I means a notified body until standards are cited.'
+seoTitle: 'CRA product classes: classification and notified bodies'
+description: 'The CRA product classes explained: how core functionality sets the class, the conformity route that follows, and why class I needs a notified body today.'
 date: 2026-11-20
 tags:
   - cyber resilience act
@@ -15,13 +15,18 @@ tags:
 about:
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
   - name: Commission Implementing Regulation (EU) 2025/2392
     url: https://eur-lex.europa.eu/eli/reg_impl/2025/2392/oj
+    type: Legislation
+    identifier: 'Commission Implementing Regulation (EU) 2025/2392'
 ---
 
 **Key takeaways**
 
-- The Cyber Resilience Act (CRA) sorts products into three tiers: **default**
+- The Cyber Resilience Act (CRA) sorts products into three tiers, often called
+  the CRA product classes: **default**
   (most products), **important** (Annex III: 19 class I and 4 class II
   categories) and **critical** (Annex IV: 3 categories).
 - The tier depends on the product's **core functionality**, not on the
@@ -65,6 +70,10 @@ are at the end. For how classification fits the rest of the work, the
 this article.
 
 ## The three tiers
+
+The CRA product classes are set out in two annexes: Annex III for important
+products, split into class I and class II, and Annex IV for critical products.
+Anything in scope that matches neither is a default product.
 
 | Tier                         | Categories                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -267,6 +276,14 @@ default otherwise. Implementing Regulation (EU) 2025/2392 gives the technical
 description of each category. Integrating an important or critical component
 does not by itself change the product's tier.
 
+### What are the CRA product classes?
+
+There are three tiers. Default products, the large majority, are self-assessed.
+Important products are listed in Annex III and split into class I (19
+categories) and class II (4 categories). Critical products are listed in Annex
+IV (3 categories). The class decides the conformity route: self-assessment,
+a notified body, or European cybersecurity certification.
+
 ### What are the important class I products under the CRA?
 
 Annex III lists nineteen class I categories, including identity and access
@@ -320,6 +337,8 @@ class II products.
   where notified-body capacity becomes a launch plan.
 - [What the CRA costs](/blog/compliance/cra-costs), for
   the budget line a notified body adds.
+- [Does the CRA apply to my product?](/blog/compliance/does-the-cra-apply), the
+  step before classification.
 
 ## References
 

@@ -15,8 +15,12 @@ tags:
 about:
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
   - name: Product Liability Directive, Directive (EU) 2024/2853
     url: https://eur-lex.europa.eu/eli/dir/2024/2853/oj
+    type: Legislation
+    identifier: 'Directive (EU) 2024/2853'
 ---
 
 **Key takeaways**
