@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONSENT_COOKIE,
   CONSENT_VERSION,
+  isAnalyticsKey,
   parseConsent,
   serializeConsent,
   toConsentMode,
@@ -52,4 +53,21 @@ describe('consent mode', () => {
     });
     expect(toConsentMode(false).analytics_storage).toBe('denied');
   });
+});
+
+describe('isAnalyticsKey', () => {
+  it.each([
+    '_ga',
+    '_ga_9PJHTJJK85',
+    'ph_phc_npcGV3QSeT28zMAb6zAK74fd3LuKAfGMmYvwppMLYc69_posthog',
+  ])('matches %s', (name) => {
+    expect(isAnalyticsKey(name)).toBe(true);
+  });
+
+  it.each([CONSENT_COOKIE, 'theme', '_gat', 'ph_other', 'graph'])(
+    'leaves %s alone',
+    (name) => {
+      expect(isAnalyticsKey(name)).toBe(false);
+    },
+  );
 });

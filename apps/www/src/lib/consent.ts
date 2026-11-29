@@ -7,8 +7,11 @@
  * still pushed first, so every tag in the container sees a consent state.
  */
 
-/** Bump when the categories or the cookie policy change in a way that needs a new choice. */
-export const CONSENT_VERSION = 1;
+/**
+ * Bump when the categories or the cookie policy change in a way that needs a new choice.
+ * 2: PostHog added next to Google Analytics, both only with consent.
+ */
+export const CONSENT_VERSION = 2;
 
 export const CONSENT_COOKIE = 'cookie_consent';
 
@@ -17,6 +20,9 @@ export const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 182;
 
 /** Dispatched on window to reopen the preferences from anywhere on the site. */
 export const OPEN_PREFERENCES_EVENT = 'consent:open-preferences';
+
+/** Dispatched on window after a choice is saved, with `{ analytics }` as detail. */
+export const CONSENT_CHANGE_EVENT = 'consent:change';
 
 export type ConsentChoice = {
   version: number;
@@ -105,12 +111,28 @@ export const loadGtm = (): void => {
   document.head.appendChild(script);
 };
 
-/** Removes the Google Analytics cookies (_ga, _ga_<container>) on every parent domain. */
+/** Whether a cookie or storage key belongs to Google Analytics or PostHog. */
+export const isAnalyticsKey = (name: string): boolean =>
+  name === '_ga' ||
+  name.startsWith('_ga_') ||
+  (name.startsWith('ph_') && name.endsWith('_posthog'));
+
+/**
+ * Removes the Google Analytics cookies (_ga, _ga_<container>) and PostHog's
+ * (ph_<key>_posthog) on every parent domain, and PostHog's local storage copy.
+ */
 const clearAnalyticsCookies = (): void => {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (isAnalyticsKey(key)) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage blocked: nothing was stored there either.
+  }
   const names = document.cookie
     .split(';')
     .map((part) => part.trim().split('=')[0])
-    .filter((name) => name === '_ga' || name.startsWith('_ga_'));
+    .filter(isAnalyticsKey);
   const labels = window.location.hostname.split('.');
   const domains = labels.map((_, i) => labels.slice(i).join('.'));
   for (const name of names) {
@@ -137,6 +159,10 @@ export const saveConsent = (analytics: boolean): ConsentChoice => {
 
   if (analytics) loadGtm();
   else clearAnalyticsCookies();
+
+  window.dispatchEvent(
+    new CustomEvent(CONSENT_CHANGE_EVENT, { detail: { analytics } }),
+  );
 
   return choice;
 };

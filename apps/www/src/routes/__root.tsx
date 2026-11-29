@@ -2,6 +2,7 @@ import { THEME_BOOTSTRAP } from '@monorepo/components';
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import interRegular from '~/assets/fonts/inter/variable-regular.woff2?url';
+import { Analytics } from '~/features/analytics/analytics';
 import { NotFound } from '~/features/navigation/molecules/not-found';
 import { SiteShell } from '~/features/navigation/organisms/site-shell';
 import { GTM_BOOTSTRAP } from '~/lib/gtm';
@@ -83,6 +84,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       </head>
       <body className='relative min-h-full overflow-x-hidden bg-deep-blue-50 text-deep-blue-900 selection:bg-azure-radiance-200 selection:text-deep-blue-900'>
         {children}
+        <Analytics />
         <Scripts />
       </body>
     </html>
