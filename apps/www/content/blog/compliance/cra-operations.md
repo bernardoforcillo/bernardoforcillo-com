@@ -15,10 +15,15 @@ tags:
 about:
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
   - name: Commission guidance on the application of the Cyber Resilience Act, C/2026/6013
     url: https://eur-lex.europa.eu/eli/C/2026/6013
+    type: CreativeWork
+    identifier: 'C/2026/6013'
   - name: European Union Agency for Cybersecurity (ENISA)
     url: https://www.enisa.europa.eu/
+    type: Organization
 ---
 
 **Key takeaways**

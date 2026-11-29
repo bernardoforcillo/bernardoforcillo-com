@@ -8,7 +8,7 @@ import { ClosingCtaSection } from '~/features/home/organisms/closing-cta-section
 import { NowSection } from '~/features/home/organisms/now-section';
 import { PracticeSection } from '~/features/home/organisms/practice-section';
 import { FOCUS_RING } from '~/features/home/styles';
-import { pageHead } from '~/lib/seo';
+import { buildProfilePageJsonLd, pageHead } from '~/lib/seo';
 
 // Kept as-is: the document description is part of the SEO parity baseline.
 const DESCRIPTION = 'About Bernardo';
@@ -40,6 +40,7 @@ export const Route = createFileRoute('/_default/about')({
       title: 'About',
       description: DESCRIPTION,
       path: '/about',
+      jsonLd: [buildProfilePageJsonLd('/about')],
     }),
   component: AboutPage,
 });

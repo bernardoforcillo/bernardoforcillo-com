@@ -17,13 +17,17 @@ export {
   buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
   buildCreativeWorkJsonLd,
+  buildDefinedTermSetJsonLd,
   buildFaqJsonLd,
   buildHomeJsonLdGraph,
+  buildProfilePageJsonLd,
 } from './json-ld';
 export { extractCitations } from './citations';
 export { extractFaq } from './faq';
+export { extractDefinedTerms } from './glossary';
 export type {
   ArticleJsonLdInput,
   BreadcrumbItem,
   CreativeWorkJsonLdInput,
+  Entity,
 } from './json-ld';

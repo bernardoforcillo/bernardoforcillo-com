@@ -16,10 +16,15 @@ tags:
 about:
   - name: NIS2 Directive, Directive (EU) 2022/2555
     url: https://eur-lex.europa.eu/eli/dir/2022/2555/oj
+    type: Legislation
+    identifier: 'Directive (EU) 2022/2555'
   - name: Commission Implementing Regulation (EU) 2024/2690
     url: https://eur-lex.europa.eu/eli/reg_impl/2024/2690/oj
+    type: Legislation
+    identifier: 'Commission Implementing Regulation (EU) 2024/2690'
   - name: Agenzia per la cybersicurezza nazionale (ACN)
     url: https://www.acn.gov.it/
+    type: Organization
 ---
 
 **Key takeaways**

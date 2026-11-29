@@ -24,7 +24,7 @@ function CookiesPolicyPage() {
       <PageHeader
         icon={<Cookie className='size-7' />}
         title='Cookie policy'
-        description='Last updated 23 November 2026'
+        description='Last updated 29 November 2026'
       />
 
       <article className={ARTICLE_CLASS}>
@@ -70,6 +70,16 @@ function CookiesPolicyPage() {
                   <td>Remembers whether you chose the light or dark theme</td>
                   <td>Until you clear it</td>
                 </tr>
+                <tr>
+                  <td>
+                    <code>__ph_opt_in_out_&lt;key&gt;</code>
+                  </td>
+                  <td>Local storage</td>
+                  <td>
+                    Remembers that you withdrew consent, so PostHog stays off
+                  </td>
+                  <td>Until you clear it</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -77,10 +87,12 @@ function CookiesPolicyPage() {
           <h2>Analytics, only with your consent</h2>
           <p>
             If you accept analytics, the site loads Google Tag Manager, which
-            runs Google Analytics 4. Google Analytics measures visits and pages
-            read; it is not used for advertising, and advertising consent is
-            always sent to Google as denied. If you refuse or close the banner,
-            neither is loaded.
+            runs Google Analytics 4, and PostHog, which also records your visit
+            (what you scroll and click, with what you type in form fields
+            masked). Both measure visits and how the site is used; they are not
+            used for advertising, and advertising consent is always sent to
+            Google as denied. If you refuse or close the banner, neither is
+            loaded and nothing is sent to them.
           </p>
           <div className='overflow-x-auto'>
             <table>
@@ -109,6 +121,17 @@ function CookiesPolicyPage() {
                   <td>Keeps the state of the current session</td>
                   <td>2 years</td>
                 </tr>
+                <tr>
+                  <td>
+                    <code>ph_&lt;key&gt;_posthog</code>
+                  </td>
+                  <td>PostHog (PostHog Inc., EU cloud)</td>
+                  <td>
+                    Distinguishes visitors and keeps the session, as a
+                    first-party cookie and in local storage
+                  </td>
+                  <td>1 year</td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -127,9 +150,9 @@ function CookiesPolicyPage() {
           <h2>Changing your choice</h2>
           <p>
             You can change or withdraw your consent at any time. Withdrawing it
-            stops Google Analytics and deletes its cookies from this site. The
-            banner asks again after 6 months, or sooner if the cookies used here
-            change.
+            stops Google Analytics and PostHog and deletes their cookies from
+            this site. The banner asks again after 6 months, or sooner if the
+            cookies used here change.
           </p>
           <p>
             <button

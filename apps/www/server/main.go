@@ -28,7 +28,7 @@ func main() {
 	app := staticserver.New(site, staticserver.Options{
 		NotFoundPath: "404/index.html",
 		AssetPrefix:  "/assets/",
-		ConfigEnv:    []string{"GTM_ID"},
+		ConfigEnv:    []string{"GTM_ID", "POSTHOG_KEY", "POSTHOG_HOST"},
 	})
 
 	// app.Run installs the SIGTERM and interrupt handlers and gives in-flight

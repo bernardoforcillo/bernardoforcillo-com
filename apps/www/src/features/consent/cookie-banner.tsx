@@ -107,9 +107,10 @@ export const CookieBanner: FC = () => {
       {view === 'banner' ? (
         <p className='mt-2 text-sm leading-relaxed'>
           I use only the storage this site needs to work, and, if you agree,
-          Google Analytics to count visits and see which pages are read. Nothing
-          is used for advertising. You can change your mind at any time from the
-          footer. Details are in the{' '}
+          Google Analytics and PostHog to see which pages are read and how the
+          site is used, including a PostHog recording of your visit with form
+          inputs masked. Nothing is used for advertising. You can change your
+          mind at any time from the footer. Details are in the{' '}
           <Link
             to='/policies/cookies-policy'
             className='text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700'
@@ -137,8 +138,8 @@ export const CookieBanner: FC = () => {
                 Analytics
               </p>
               <p className='mt-0.5 leading-relaxed'>
-                Google Analytics, loaded through Google Tag Manager, to measure
-                visits.
+                Google Analytics and PostHog, with cookies, and PostHog session
+                recordings, to measure visits.
               </p>
             </div>
             <Switch

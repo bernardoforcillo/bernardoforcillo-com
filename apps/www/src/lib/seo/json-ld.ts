@@ -1,4 +1,10 @@
-import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from './site';
+import {
+  AUTHOR_KNOWS_ABOUT,
+  AUTHOR_NAME,
+  AUTHOR_SAME_AS,
+  AUTHOR_URL,
+  SITE_URL,
+} from './site';
 import { absoluteUrl } from './title';
 
 type SchemaNode = Record<string, unknown>;
@@ -42,6 +48,7 @@ export const buildHomeJsonLdGraph = (): {
       familyName: 'Forcillo',
       url: `${SITE_URL}/`,
       jobTitle: 'Software Engineer',
+      knowsAbout: AUTHOR_KNOWS_ABOUT,
       birthDate: '2000-04-13T10:30:00.000+02:00',
       birthPlace: {
         '@context': 'https://schema.org',
@@ -133,13 +140,46 @@ const AUTHOR_NODE = {
   url: AUTHOR_URL,
 };
 
-/** The author as the same entity the home page graph declares, by `@id`. */
+/**
+ * The author as the same entity the home page graph declares, by `@id`, with
+ * the profiles and topics that let an answer engine judge the source.
+ */
 const PERSON_NODE = {
   '@type': 'Person',
   '@id': `${SITE_URL}/#person`,
   name: AUTHOR_NAME,
   url: AUTHOR_URL,
+  sameAs: AUTHOR_SAME_AS,
+  knowsAbout: AUTHOR_KNOWS_ABOUT,
 };
+
+export type Entity = {
+  name: string;
+  url: string;
+  type?:
+    | 'Thing'
+    | 'Legislation'
+    | 'Organization'
+    | 'CreativeWork'
+    | 'DefinedTerm';
+  identifier?: string;
+};
+
+/**
+ * A schema.org node for something a page is about or mentions. A law carries
+ * its official reference as `legislationIdentifier` and its EUR-Lex page as
+ * `url`, so it reads as the act itself rather than a page about it.
+ */
+const entityNode = ({ name, url, type, identifier }: Entity) =>
+  type === 'Legislation'
+    ? {
+        '@type': 'Legislation',
+        name,
+        legislationIdentifier: identifier,
+        url,
+        sameAs: url,
+      }
+    : { '@type': type ?? 'Thing', name, sameAs: url, identifier };
 
 export type ArticleJsonLdInput = {
   title: string;
@@ -154,7 +194,9 @@ export type ArticleJsonLdInput = {
   readingMinutes?: number;
   citations?: { name: string; url: string }[];
   /** Entities the post is about; `url` is an authoritative page for each. */
-  about?: { name: string; url: string }[];
+  about?: Entity[];
+  /** Entities the post discusses without being about them. */
+  mentions?: Entity[];
   /** The share image, root-relative; Google's Article rich results use it. */
   image?: { path: string; width: number; height: number };
 };
@@ -171,6 +213,7 @@ export const buildBlogPostingJsonLd = ({
   readingMinutes,
   citations,
   about,
+  mentions,
   image,
 }: ArticleJsonLdInput) => ({
   '@context': 'https://schema.org',
@@ -205,9 +248,8 @@ export const buildBlogPostingJsonLd = ({
         url,
       }))
     : undefined,
-  about: about?.length
-    ? about.map(({ name, url }) => ({ '@type': 'Thing', name, sameAs: url }))
-    : undefined,
+  about: about?.length ? about.map(entityNode) : undefined,
+  mentions: mentions?.length ? mentions.map(entityNode) : undefined,
 });
 
 /**
@@ -275,4 +317,40 @@ export const buildBreadcrumbJsonLd = (trail: BreadcrumbItem[]) => ({
       item: absoluteUrl(item.path),
     }),
   ),
+});
+
+export type DefinedTermInput = { term: string; definition: string };
+
+/**
+ * A glossary page as a schema.org `DefinedTermSet`. Each term gets a stable
+ * `@id` on the page (its heading's anchor), so an answer engine can cite the
+ * one definition rather than the page. Only emit terms the page shows.
+ */
+export const buildDefinedTermSetJsonLd = (
+  path: string,
+  name: string,
+  terms: (DefinedTermInput & { anchor: string })[],
+) => ({
+  '@context': 'https://schema.org',
+  '@type': 'DefinedTermSet',
+  '@id': `${absoluteUrl(path)}#terms`,
+  name,
+  url: absoluteUrl(path),
+  hasDefinedTerm: terms.map(({ term, definition, anchor }) => ({
+    '@type': 'DefinedTerm',
+    '@id': `${absoluteUrl(path)}#${anchor}`,
+    name: term,
+    description: definition,
+    inDefinedTermSet: `${absoluteUrl(path)}#terms`,
+  })),
+});
+
+/** The about page as a schema.org `ProfilePage` whose subject is the author. */
+export const buildProfilePageJsonLd = (path: string) => ({
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  '@id': `${absoluteUrl(path)}#profile`,
+  url: absoluteUrl(path),
+  mainEntity: PERSON_NODE,
+  isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}/#website` },
 });

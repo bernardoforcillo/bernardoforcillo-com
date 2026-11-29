@@ -15,8 +15,12 @@ tags:
 about:
   - name: Machinery Regulation, Regulation (EU) 2023/1230
     url: https://eur-lex.europa.eu/eli/reg/2023/1230/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2023/1230'
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
 ---
 
 **Key takeaways**
@@ -242,6 +246,8 @@ Commission and co-legislators change it.
   for running the Machinery Regulation and the CRA as one file.
 - [Important or critical? Classifying products under the CRA](/blog/compliance/cra-product-classification),
   for the CRA conformity route of a machine.
+- [The hardware bill of materials](/blog/compliance/hbom-red-machinery-cra),
+  for tracking safety-relevant hardware across the Machinery Regulation, the RED and the CRA.
 
 ## References
 

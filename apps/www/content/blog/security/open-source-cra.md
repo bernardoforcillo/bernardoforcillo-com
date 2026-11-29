@@ -1,7 +1,7 @@
 ---
 title: 'Open source under the CRA: maintainers, stewards and the companies that ship it'
-seoTitle: 'Open source and the Cyber Resilience Act'
-description: 'When open source counts as placed on the market, what stewards must do, and what manufacturers owe the components they ship, per the November 2026 guidance.'
+seoTitle: 'Cyber Resilience Act open source requirements'
+description: 'CRA open source requirements: when open source is on the market, steward duties, what you owe the components you ship, and where licences fit.'
 date: 2026-11-20
 tags:
   - open source
@@ -15,8 +15,12 @@ tags:
 about:
   - name: Cyber Resilience Act, Regulation (EU) 2024/2847
     url: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+    type: Legislation
+    identifier: 'Regulation (EU) 2024/2847'
   - name: Commission guidance on the application of the Cyber Resilience Act, C/2026/6013
     url: https://eur-lex.europa.eu/eli/C/2026/6013
+    type: CreativeWork
+    identifier: 'C/2026/6013'
 ---
 
 **Key takeaways**
@@ -40,6 +44,9 @@ about:
   responsible for the upstream project's CRA compliance.
 - In practice that means a component policy, an SBOM per version, triage
   records, and a plan for components nobody maintains.
+- The CRA is not a licence compliance law. An open-source licence neither
+  exempts a monetised product nor adds CRA duties, but the SBOM you need for
+  the CRA is the same inventory licence compliance starts from.
 
 _Part of a series on EU product compliance for connected-product makers. For
 the full calendar and who owns what, start with
@@ -159,6 +166,36 @@ support period. Second, the new Product Liability Directive excludes open source
 developed or supplied outside a commercial activity, but its recitals make clear that a manufacturer that integrates such software into a product in the course of a commercial activity can still be liable for it. The upstream project is shielded; you are
 not.
 
+## Open source licences and the CRA
+
+People often search for "CRA open source licence compliance", so it is worth
+being precise: the CRA is a cybersecurity regulation, and it says nothing about
+which licences you may use or how you meet their terms. Licence obligations
+come from copyright law and from the licences themselves, as before. Four
+points connect the two.
+
+- **The licence does not decide whether the CRA applies.** The CRA defines free
+  and open-source software by its licence (Article 3(48)), but the exemption
+  depends on whether the software is made available in the course of a
+  commercial activity. Software under the MIT or GPL licence that you monetise
+  is in scope like any other product.
+- **A licence disclaimer does not remove CRA duties.** "Provided as is, without
+  warranty" limits contractual claims between you and the licensee. It does not
+  change the obligations the CRA places on the manufacturer of a product.
+- **Fixes you share upstream follow the licence.** Under Article 13(6), as the
+  guidance reads it, fixes are shared in a form compatible with the component's
+  licence. If the component is copyleft, the licence's own source-sharing terms
+  apply to your changes as they always have.
+- **The SBOM serves both.** The CRA requires an SBOM covering at least the
+  top-level dependencies (Annex I, Part II). SBOM formats such as SPDX and
+  CycloneDX carry licence fields, so one inventory per release can feed
+  vulnerability handling and licence review. Keep the two decisions separate:
+  a component can be acceptable for licensing and unacceptable for security,
+  or the reverse.
+
+In short: run licence compliance as you did before, but build it on the same
+SBOM and component records the CRA already makes you keep.
+
 ## Unmaintained components
 
 The hardest case is a component with no maintainer: a library abandoned five
@@ -258,6 +295,20 @@ component has no maintainer, but the vulnerability still has to be handled in
 your product. Replacing, forking, containing or funding the component are the
 usual options; record the decision.
 
+### Does the CRA require open source licence compliance?
+
+No. The CRA regulates cybersecurity, not licensing, and licence obligations
+continue to come from copyright law and the licences themselves. In practice
+the two meet in the SBOM: the component inventory the CRA requires is also the
+starting point for licence review.
+
+### Does an open-source licence exempt my product from the CRA?
+
+No. What matters is whether the software is made available in the course of a
+commercial activity, not which licence it uses. A monetised product under an
+open-source licence is in scope, and a licence's warranty disclaimer does not
+remove the manufacturer's CRA obligations.
+
 ### Do donations make an open-source project commercial under the CRA?
 
 Not by themselves. The Commission's guidance says donations are unlikely to
@@ -270,6 +321,8 @@ accessing the software or its updates.
   every law, date and owner on one page.
 - [Engineering for the CRA](/blog/security/cra-engineering), for SBOMs, triage and
   the evidence pipeline.
+- [CRA SBOM requirements](/blog/security/cra-sbom-requirements), for the SBOM
+  fields, depth and licence data in detail.
 - [Important or critical? Classifying products under the CRA](/blog/compliance/cra-product-classification),
   including the self-assessment route for open-source important products.
 - [Software is now a product](/blog/compliance/product-liability-directive-software),

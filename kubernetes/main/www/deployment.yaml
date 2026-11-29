@@ -52,6 +52,10 @@ spec:
           env:
             - name: GTM_ID
               value: GTM-TCMCZB6B
+            - name: POSTHOG_KEY
+              value: phc_npcGV3QSeT28zMAb6zAK74fd3LuKAfGMmYvwppMLYc69
+            - name: POSTHOG_HOST
+              value: https://eu.i.posthog.com
           imagePullPolicy: Always
           ports:
             - containerPort: 3000
