@@ -155,6 +155,12 @@ const loadPostHog = async (
 
   try {
     const { default: instance } = await import('posthog-js');
+    // The visitor may have withdrawn while the chunk was downloading; the
+    // withdrawal handler had no instance to stop, so honour it here.
+    if (readConsent()?.analytics !== true) {
+      pending.length = 0;
+      return;
+    }
     instance.init(key, {
       api_host: w.__APP_CONFIG__?.POSTHOG_HOST || DEFAULT_POSTHOG_HOST,
       ui_host: 'https://eu.posthog.com',
