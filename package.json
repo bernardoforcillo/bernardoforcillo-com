@@ -33,7 +33,7 @@
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
     "@commitlint/cli": "^19.8.1",
-    "@commitlint/config-conventional": "^19.8.1",
+    "@commitlint/config-conventional": "^21.2.4",
     "@commitlint/format": "^19.8.1",
     "@commitlint/types": "^19.8.1",
     "@types/node": "^22.20.5",
