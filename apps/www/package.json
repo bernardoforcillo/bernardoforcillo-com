@@ -39,7 +39,7 @@
     "@shikijs/rehype": "^4.6.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "node-tikzjax": "1.0.5",
     "rehype-katex": "^7.0.1",
