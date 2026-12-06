@@ -397,8 +397,8 @@ a design decision:
   known. Store the site, not coordinates.
 
 Each of these is also a security measure. Data that was never collected
-cannot leak, and Annex I of the CRA asks for data minimisation in point
-2(g) for the same reason. I cover the point in the
+cannot leak, and Annex I, Part I, point 2(g) of the CRA also requires
+data minimisation. I cover the point in the
 [Annex I reference](/blog/security/cra-annex-i-requirements).
 
 ## Analytics by design
@@ -429,8 +429,9 @@ Two rules keep this pseudonymous:
 Analytics that run in the app itself are a separate case. The ePrivacy
 Directive, in Article 5(3), allows "the storing of information, or the
 gaining of access to information already stored, in the terminal
-equipment" only with consent, or where "strictly necessary" for a
-service the user explicitly requested. An analytics identifier stored
+equipment" only with consent, with narrow exemptions. For analytics the
+relevant one is storage that is "strictly necessary" for a service the
+user explicitly requested. An analytics identifier stored
 on the phone usually falls on the consent side. Consent then becomes
 data in the *accounts* block, and the analytics consumer drops events
 from accounts without it. Server-side events still need a legal basis

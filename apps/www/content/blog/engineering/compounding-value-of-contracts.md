@@ -322,8 +322,8 @@ they have written about why.
   "Breaking up the repository was also out of the question, as it would
   mean losing monorepo's benefits."
 - **Microsoft.** In 2017 Microsoft moved Windows into a single Git
-  repository: about 3.5 million files, roughly 300 GB, used by about 4,000
-  engineers. To make Git cope, it built GVFS, the Git Virtual File System.
+  repository: about 3.5 million files, roughly 300 GB, already used by
+  about 3,500 of Windows' roughly 4,000 engineers. To make Git cope, it built GVFS, the Git Virtual File System.
 - **Uber.** Uber had developed its Go services "in many small and isolated
   repositories". Early in 2018 it launched a Go monorepo built with Bazel.
   By 2020 it held over 70,000 files, and Go commits had grown from fewer

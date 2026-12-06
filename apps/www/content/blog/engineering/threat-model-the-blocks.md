@@ -395,7 +395,7 @@ through the generated message types each consumer imports.
 ## Attack trees for the few goals that matter
 
 STRIDE works from entry points outward. It is good at completeness and
-bad at priorities: nine rows look equally important. For a small number
+bad at priorities: ten rows look equally important. For a small number
 of high-value goals, it helps to work the other way round, from the
 attacker's goal down.
 

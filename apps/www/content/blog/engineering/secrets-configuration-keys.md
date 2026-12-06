@@ -131,7 +131,7 @@ showing up again.
 
 ## One way in: where secrets live and how blocks receive them
 
-The OWASP Secrets Management Cheat Sheet's first recommendation is
+The OWASP Secrets Management Cheat Sheet recommends
 centralisation: "Centralizing secrets storage reduces secret sprawl and
 enables uniform enforcement of lifecycle, access, and auditing policies."
 For a minimum scalable product that means one secret store, usually the

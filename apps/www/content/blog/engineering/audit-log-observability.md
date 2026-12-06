@@ -50,8 +50,9 @@ mentions:
 - Audit by **deny-by-default** too. Every procedure is audited unless
   its schema marks it as free of side effects. Denied and unauthenticated
   attempts are always audited.
-- Never log what OWASP lists as off-limits, such as session identifiers,
-  access tokens, passwords, keys and sensitive personal data. Record
+- Never log directly what OWASP says to remove, mask, hash or encrypt,
+  such as session identifiers, access tokens, passwords, keys and
+  sensitive personal data. Record
   identifiers chosen from an allowlist, never the request message.
 - Make the log tamper-evident with a **hash chain**, anchored in
   write-once storage. Move to Merkle trees, as in Certificate
@@ -236,10 +237,10 @@ data, so they reduce exposure without taking the log out of the GDPR's
 scope.
 
 The source IP address is the hard case. It is personal data too, but it is
-also OWASP's "where", and it is how you notice someone guessing claim
+also part of OWASP's "who", as the source address, and it is how you notice someone guessing claim
 codes from one address or reaching accounts from an unusual network.
-Those are exactly the possible unauthorised access attempts that point
-2(d) of the CRA's Annex I asks you to detect and report. A proportionate
+Those are the possible unauthorised access that point 2(d) of the CRA's
+Annex I asks you to report on. A proportionate
 design keeps the source IP only on security-relevant events (denied and
 unauthenticated attempts, claims, credential changes), with a shorter
 retention than the rest of the record. The decision on how long to keep

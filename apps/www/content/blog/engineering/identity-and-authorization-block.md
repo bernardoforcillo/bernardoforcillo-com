@@ -52,7 +52,8 @@ mentions:
 - **Buy authentication, own authorization.** Let an identity provider issue
   tokens. Keep the decision about what a caller may do in your own code,
   next to your contracts.
-- Validate access tokens the way RFC 9068 and RFC 8725 prescribe:
+- Validate access tokens following RFC 9068 and RFC 8725, with key
+  selection from RFC 7517:
   - check `typ`;
   - allow only expected algorithms;
   - select the key by `kid`;
@@ -172,8 +173,9 @@ rejected, with `unauthenticated`, unless every one of these holds:
    than intended.
 3. **The key is chosen by `kid`, from a key set you trust.** The issuer
    publishes its public keys as a JWK Set. The `kid` header selects one.
-   RFC 7517 notes that this is exactly what makes key rollover possible:
-   during a rotation, two keys are valid at once. The key set's URL comes
+   RFC 7517 gives key rollover as the example use: `kid` chooses "among
+   a set of keys within a JWK Set during key rollover". During a
+   rotation, two keys are valid at once. The key set's URL comes
    from your configuration, or from the issuer's metadata fetched over
    TLS. **Never** from the token: headers such as `jku`, `x5u` or an
    embedded `jwk` let the token name its own verification key, and must be
@@ -185,8 +187,10 @@ rejected, with `unauthenticated`, unless every one of these holds:
 5. **The issuer matches exactly.** RFC 9068 requires the `iss` value to
    "exactly match" the expected issuer. No prefix matching, no "any
    subdomain of".
-6. **The audience is you.** RFC 8725 requires an `aud` claim and requires
-   the relying party to validate it. RFC 9700, the OAuth security best
+6. **The audience is you.** RFC 9068 requires the resource server to
+   check that `aud` contains the identifier it expects for itself, and
+   RFC 8725 requires an `aud` claim whenever one issuer serves more than
+   one relying party. RFC 9700, the OAuth security best
    current practice, says access tokens "SHOULD be audience-restricted to
    a specific resource server". This check prevents a token issued for
    another API from being replayed against yours.
@@ -444,9 +448,10 @@ the contract.
 
 This split, coarse checks in interceptors and fine checks in the block, is
 also what Annex I of the Cyber Resilience Act asks for in its own terms.
-Point 2(d) requires protection from unauthorised access through
-"authentication and identity or access management", and the reporting of
-possible unauthorised access. I cover the requirement in the
+Point 2(d) requires protection from unauthorised access "by appropriate
+control mechanisms, including but not limited to authentication,
+identity or access management systems", and reporting on possible
+unauthorised access. I cover the requirement in the
 [Annex I reference](/blog/security/cra-annex-i-requirements). In a block
 platform, the evidence for it is the policy table, its tests and the
 access-denied events that the

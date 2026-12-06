@@ -17,7 +17,7 @@ about:
     type: CreativeWork
     identifier: 'RFC 9019'
 mentions:
-  - name: 'RFC 9124, A Manifest Information Model for Firmware Updates in IoT Devices'
+  - name: 'RFC 9124, A Manifest Information Model for Firmware Updates in Internet of Things (IoT) Devices'
     url: https://www.rfc-editor.org/rfc/rfc9124.html
     type: CreativeWork
     identifier: 'RFC 9124'
@@ -316,9 +316,10 @@ remains the evidence. The metrics are what the comparison runs on.
 
 Security-only releases change the speed, not the shape. They move
 through the stages faster, because the risk of waiting is higher, but
-they still start with a canary. A faulty update shipped to everyone at
-once is exactly the failure ENISA's advisory uses as its install-step
-example.
+they still start with a canary. ENISA's advisory gives a faulty update
+that caused widespread crashes, the 2024 CrowdStrike outage, as its
+example for the install step. A canary is how a fleet finds such a fault
+on a few devices instead of all of them.
 
 ## Contracts age too
 
@@ -469,8 +470,8 @@ anchored in the root instead of the KMS.
 
 The step beyond that is a framework designed for it.
 [The Update Framework](https://theupdateframework.io/) (TUF), "a CNCF
-graduated project", separates trust into roles. The root role
-"Specifies the other top-level roles". Targets, snapshot and timestamp
+graduated project", separates trust into roles. The root metadata,
+signed by the root role, "Specifies the other top-level roles". Targets, snapshot and timestamp
 roles cover the files, the set of metadata and its freshness. It
 defends against named attacks, including "Indefinite freeze attacks",
 where devices are kept on files "that the client has already seen", and

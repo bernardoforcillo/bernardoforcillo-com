@@ -176,8 +176,10 @@ breaking the code that reads it:
 - Field numbers "should never be reused". When a field is deleted, its
   number must be reserved, so nobody adds a different field with the same
   number later.
-- Changing a field's type is only conditionally compatible on the wire,
-  and changing a field's number is not safe at all.
+- Changing a field's type is at best conditionally compatible on the
+  wire, and only between specific types, such as `int32` and `int64`.
+  Most type changes break the wire format. Changing a field's number is
+  not safe at all.
 
 Suppose a later version added `string firmware_channel = 4;` and a version
 after that removed it again. In the schema, the deleted field leaves this
@@ -221,8 +223,8 @@ generation toolchain in the build.
 - The handlers are ordinary HTTP. In Go, they "slot right into your
   net/http server and work with your existing middleware, router, and
   observability".
-- A unary call is an HTTP `POST` with a JSON body, so it can be made with
-  `curl` while debugging. Generated clients add a protocol version header,
+- A unary call is usually an HTTP `POST`, and its body can be JSON, so it
+  can be made with `curl` while debugging. Generated clients add a protocol version header,
   which strict servers may require.
 - The same endpoint serves the web app (Connect protocol, JSON or binary),
   native gRPC clients and other blocks, without a gateway translating

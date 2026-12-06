@@ -315,14 +315,18 @@ forge. That claim is **provenance**.
 [SLSA](https://slsa.dev/spec/v1.2/build-track-basics), now at version
 1.2, grades provenance in levels on its Build track:
 
-- **Build L1**: "Package has provenance showing how it was built. Can be
-  used to prevent mistakes but is trivial to bypass or forge."
-- **Build L2**: the build runs on a hosted build platform that generates
-  the provenance, so "Forging the provenance or evading verification
-  requires an explicit "attack", though this may be easy to perform."
-- **Build L3**: "Provenance MUST be strongly resistant to forgery by
-  tenants", which requires, among other things, that each build runs
-  in an isolated environment.
+- **Build L1**: the package has provenance, which "Can be used to prevent
+  mistakes but is trivial to bypass or forge."
+- **Build L2**: a hosted build platform generates the provenance, so
+  forging it "requires an explicit 'attack', though this may be easy to
+  perform."
+- **Build L3**: the provenance "MUST be strongly resistant to forgery by
+  tenants", which requires, among other things, that each build runs in
+  an isolated environment.
+
+The first two summaries come from SLSA's Build track basics. The L3
+wording comes from its
+[build requirements](https://slsa.dev/spec/v1.2/build-requirements).
 
 The provenance itself is an
 [in-toto attestation](https://github.com/in-toto/attestation), which the
@@ -511,7 +515,7 @@ paid once, and every block built after it is cheaper and safer to ship.
 - **Verification in the cluster's admission control**, in addition to
   the deploy job. Wait until artefacts can reach production by more than
   one path.
-- **SLSA's Source track**, new in version 1.2. Wait until branch
+- **SLSA's Source track**, added in version 1.2. Wait until branch
   protection and review rules are no longer enough to answer "who could
   have changed this code?".
 - **A dedicated platform team.** Wait until the road needs a full-time
