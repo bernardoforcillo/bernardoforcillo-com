@@ -266,9 +266,9 @@ the point where the blocks become a platform:
 8. [Threat-model the blocks, not the app](/blog/engineering/threat-model-the-blocks)
 9. [The paved road: CI/CD, signing and SBOM as a platform service](/blog/engineering/paved-road)
 10. [Testing the blocks](/blog/engineering/testing-the-blocks)
-11. Updates and lifecycle
-12. Data and privacy as a block
-13. From blocks to platform
+11. [Updates and lifecycle](/blog/engineering/updates-and-lifecycle)
+12. [Data and privacy as a block](/blog/engineering/data-and-privacy-block)
+13. [From blocks to platform](/blog/engineering/from-blocks-to-platform)
 
 Each article ends with the same two lists: what has to be in place from the
 first release, and what can safely wait, with the signal that tells you it

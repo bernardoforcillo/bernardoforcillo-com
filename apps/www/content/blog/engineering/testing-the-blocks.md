@@ -539,7 +539,8 @@ deliberate:
 
 These ten articles have followed one product from its first blocks to
 the tests that defend them. The rest of the series turns to change over
-time: updating devices and contracts safely, data and privacy as a
-block, and the point where the blocks become a platform. The
+time: [updating devices and contracts safely](/blog/engineering/updates-and-lifecycle),
+[data and privacy as a block](/blog/engineering/data-and-privacy-block),
+and [the point where the blocks become a platform](/blog/engineering/from-blocks-to-platform). The
 [manifesto](/blog/engineering/minimum-scalable-product#the-series) lists
 what comes next.
