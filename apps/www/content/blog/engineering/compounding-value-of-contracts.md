@@ -69,7 +69,7 @@ _Part of a series on building digital products as small platforms of
 secure blocks. Start with
 [the manifesto](/blog/engineering/minimum-scalable-product); the previous
 article is
-[Protobuf and Connect: the block's contract](/blog/engineering/protobuf-connect-contracts)._
+[Protobuf and Connect](/blog/engineering/protobuf-connect-contracts)._
 
 ## Linear cost, multiplying value
 
@@ -186,6 +186,7 @@ import "buf/validate/validate.proto";
 message ClaimDeviceRequest {
   string claim_code = 1 [(buf.validate.field).string.min_len = 8];
   string site_id = 2 [(buf.validate.field).string.uuid = true];
+  string serial = 3 [(buf.validate.field).string.min_len = 1];
 }
 ```
 
@@ -250,7 +251,8 @@ The two extra rules matter. The wire categories protect how *messages*
 are encoded. They do not stop you deleting an operation, because removing
 an RPC does not change any message's encoding, even though every client
 still calling it will fail. `SERVICE_NO_DELETE` and `RPC_NO_DELETE` belong
-to the stricter `FILE` category, and `use` accepts individual rules as
+to the stricter source-code categories (`FILE`, and for `RPC_NO_DELETE`
+also `PACKAGE`), not to the wire ones, and `use` accepts individual rules as
 well as categories, so you can add them on their own.
 
 In CI, the check runs against the last released version, and a pull
@@ -260,7 +262,7 @@ enforces naming and structure conventions like the ones from the previous
 article.
 
 For connected products this is more than hygiene. Devices and mobile apps
-on old versions are exactly the clients you cannot fix the same day. The
+on old versions are exactly the clients you cannot fix the same day. From December 2027, the
 EU's Cyber Resilience Act also expects manufacturers to keep shipping
 [security updates](/blog/security/cra-secure-updates) for the whole
 [support period](/blog/compliance/cra-support-period), which is often

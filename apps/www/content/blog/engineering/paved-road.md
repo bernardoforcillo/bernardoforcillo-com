@@ -85,7 +85,7 @@ platform and inherited by every product block.
 
 ## What "paved" means
 
-The name comes from Netflix. In a talk on the subject, Dianne Marsh described
+The term was popularised by Netflix. In a talk on the subject, Dianne Marsh described
 [the Paved Road](https://www.slideshare.net/diannemarsh/the-paved-road-at-netflix)
 as "formalizing a set of expectations and commitments between the
 centralized teams and our engineering customers". In 2018, InfoQ
@@ -101,7 +101,7 @@ Both definitions have the same two halves, and both matter:
   block. A new block that follows the conventions gets all of it without
   writing a pipeline.
 - **Supported, and a commitment.** The platform owns the road and keeps
-  it working, including the parts nobody else wants to own: signing keys,
+  it working, including the parts nobody else wants to own: signing identities,
   attestation formats, scanner updates.
 
 What neither describes is a mandate. A block can leave the road, for a
@@ -190,7 +190,7 @@ model, and the change is ordinary code.
 
 A monorepo that rebuilds and retests everything on every pull request
 gets slower with every block. The usual answer is a heavy build system,
-which the [contracts article](/blog/engineering/compounding-value-of-contracts)
+which the [compounding-value article](/blog/engineering/compounding-value-of-contracts)
 put under "can wait". There is a lighter answer that works for the first
 few dozen packages: compute what a change affects from the import graph,
 and run only that.
@@ -346,8 +346,8 @@ holds no signing key, so no signing key can leak from it.
 Hosted CI platforms increasingly offer this as a feature. GitHub's
 [artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations),
 for example, are built on Sigstore. GitHub states that they provide
-"SLSA v1.0 Build Level 2" on their own, and Build Level 3 when the build
-runs in a reusable workflow that isolates it. For private repositories,
+"SLSA v1.0 Build Level 2" on their own, and that a reusable workflow that
+isolates the build can meet Build Level 3. For private repositories,
 they use GitHub's own Sigstore instance rather than the public
 transparency log. Build L2 from a hosted feature is the right day-one
 target for a minimum scalable product. It costs a few lines of

@@ -358,7 +358,7 @@ Products sold in the EU have one more reason to design this carefully.
 Annex I of the Cyber Resilience Act asks, in points 2(e) and 2(f), for
 the confidentiality and the integrity of stored, transmitted and
 processed data. I go through both in the
-[Annex I reference](/blog/security/cra-annex-i-requirements). Security
+[Annex I reference](/blog/security/cra-annex-i-requirements). From December 2027, security
 updates also have to keep coming
 for the whole [support period](/blog/compliance/cra-support-period),
 often many years. Over that horizon, algorithms and key sizes will change.
@@ -391,7 +391,14 @@ message AuthConfig {
     (buf.validate.field).repeated.min_items = 1,
     (buf.validate.field).repeated.items.string = {in: ["ES256", "EdDSA"]}
   ];
-  string jwks_url = 4 [(buf.validate.field).string.uri = true];
+  string jwks_url = 4 [
+    (buf.validate.field).string.uri = true,
+    (buf.validate.field).cel = {
+      id: "jwks_url.https"
+      message: "the key set must be fetched over https"
+      expression: "this.startsWith('https://')"
+    }
+  ];
 }
 
 message DevicesConfig {

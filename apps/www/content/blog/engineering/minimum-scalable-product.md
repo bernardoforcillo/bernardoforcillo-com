@@ -190,9 +190,9 @@ value compounds.
 
 ## Security lives inside the blocks
 
-CISA's Secure by Design programme asks software makers to "prioritize the
-security of customers as a core business requirement, rather than merely
-treating it as a technical feature". In a feature-by-feature product,
+CISA describes products built to its Secure by Design principles as ones
+that "prioritize the security of customers as a core business requirement,
+rather than merely treating it as a technical feature". In a feature-by-feature product,
 security *is* a feature, written over and over: an authorization check in
 this handler, input validation in that form, an audit line in the third.
 Every new feature is a new chance to forget one of them.
@@ -206,8 +206,8 @@ properties every block has:
   constrains, and enforced at the edge of every block.
 - **Audit** is recorded by shared infrastructure for every state-changing
   call, not by each feature remembering to log.
-- **Secrets, keys and updates** are owned by the platform, with one way to
-  store, rotate and ship them.
+- **Secrets, keys and updates** have one way to store, rotate and ship
+  them, provided by the platform. Each key still has one owning block.
 
 The effect is that the person assembling a feature does not have to be a
 security expert to get it right. They inherit the security of the blocks
@@ -216,7 +216,10 @@ one, because it is the one that is already built.
 
 For products sold in the EU this is not only good practice. The Cyber
 Resilience Act turns secure by design into a legal requirement for products
-with digital elements.
+with digital elements placed on the market from 11 December 2027; its
+reporting obligations have applied since 11 September 2026. It reaches
+the back-end blocks only as remote data processing for a connected
+product, not as a separate SaaS product.
 [Annex I](/blog/security/cra-annex-i-requirements) reads like a list of
 block properties: secure by default configuration, protection from
 unauthorised access, integrity, security logging of relevant internal
@@ -258,7 +261,7 @@ the point where the blocks become a platform:
 1. **Build a minimum scalable product, not a minimum viable one** (this
    article)
 2. [Finding the blocks](/blog/engineering/finding-the-blocks)
-3. [Protobuf and Connect: the block's contract](/blog/engineering/protobuf-connect-contracts)
+3. [Protobuf and Connect](/blog/engineering/protobuf-connect-contracts)
 4. [The compounding value of a contract](/blog/engineering/compounding-value-of-contracts)
 5. [Identity and authorization as a block](/blog/engineering/identity-and-authorization-block)
 6. [Secrets, configuration and keys](/blog/engineering/secrets-configuration-keys)

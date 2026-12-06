@@ -365,8 +365,9 @@ about. Concretely, put the check where it cannot be forgotten:
 - Enforce the same rule underneath with the database, if it supports
   row-level security. In PostgreSQL, for example, that means policies on
   every tenant table with `FORCE ROW LEVEL SECURITY`, an application role
-  that neither owns the tables nor has `BYPASSRLS` (owners and bypass
-  roles skip the policies), and the tenant set per transaction with
+  that is not a superuser, does not own the tables and lacks `BYPASSRLS`
+  (superusers and bypass roles always skip the policies, and owners skip
+  them unless `FORCE` is set), and the tenant set per transaction with
   `SET LOCAL`, so a pooled connection never carries the previous
   request's tenant.
 - Every record carries its tenant, including the ones that "obviously"
@@ -387,7 +388,8 @@ because that depends on data only the block holds:
 - **The claim code must match.** The sticker carries the device's serial
   number and its claim code. The block looks the device up by serial, never
   by code, and compares the code against a keyed hash stored at
-  manufacture. The comparison is constant-time, the code is single-use,
+  manufacture. The keyed hash is computed on every path, whether or not the serial
+exists, so timing does not reveal which serials are real. The code is single-use,
   and attempts are rate-limited per caller and per serial. A short code
   like `7KQ2-M9XD` has too little entropy to survive offline guessing if a
   plain hash leaked, which is why the hash is keyed. The key lives in the
@@ -448,7 +450,8 @@ the contract.
 
 This split, coarse checks in interceptors and fine checks in the block, is
 also what Annex I of the Cyber Resilience Act asks for in its own terms.
-Point 2(d) requires protection from unauthorised access "by appropriate
+Where the risk assessment makes it applicable, point 2(d) requires
+protection from unauthorised access "by appropriate
 control mechanisms, including but not limited to authentication,
 identity or access management systems", and reporting on possible
 unauthorised access. I cover the requirement in the

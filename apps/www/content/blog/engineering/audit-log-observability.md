@@ -166,9 +166,11 @@ as the change it describes. A relay then ships outbox rows to the audit
 store, in order, and deletes them once they are acknowledged. A committed
 claim always has its record, and a rolled-back one never does.
 
-Denied and unauthenticated attempts never reach a transaction, so the
-interceptor writes them directly, through a local buffer that survives a
-slow audit store. For mutating procedures, choose a policy for when even
+Only successful changes go through the outbox. Every other outcome,
+whether denied, unauthenticated, or rejected by the handler (a wrong
+claim code, a foreign site), leaves no committed transaction to carry
+its record. So the interceptor writes those records directly, through a
+local buffer that survives a slow audit store. For mutating procedures, choose a policy for when even
 the outbox cannot be written: **fail closed**. A change that cannot be
 audited is not made.
 
@@ -350,8 +352,8 @@ platform should choose the standard rather than invent:
   - `rpc.method` carries the fully qualified method name.
   - `rpc.status_code` carries the Connect error code.
 
-One detail of those conventions is worth noticing. On the server, only
-some Connect codes count as errors: `unknown`, `deadline_exceeded`,
+One detail of those conventions is worth noticing. On the server, by
+default, only some Connect codes count as errors: `unknown`, `deadline_exceeded`,
 `unimplemented`, `internal`, `unavailable` and `data_loss`. A
 `permission_denied` is not a server error, because the system did its job.
 Observability therefore will not page anyone for a wave of denied
@@ -370,12 +372,14 @@ investigation that finds 10% of the claims has found nothing.
 
 ## Security logging and the CRA
 
-For connected products sold in the EU, logging is also a regulatory
-requirement. Annex I of the Cyber Resilience Act includes security
+For connected products sold in the EU, logging is also becoming a
+regulatory requirement. The Cyber Resilience Act applies to products
+placed on the market from 11 December 2027, and its Annex I includes security
 logging in point 2(l): recording and monitoring relevant internal
 activity, with an opt-out for the user. Point 2(d), on protection from
-unauthorised access, also requires that possible unauthorised access
-is reported. I go through the exact wording and the evidence it needs in
+unauthorised access, also asks for reporting on possible unauthorised
+access. Both apply where the manufacturer's risk assessment makes them
+applicable. I go through the exact wording and the evidence it needs in
 the [Annex I reference](/blog/security/cra-annex-i-requirements). The
 operational side, from monitoring to reporting deadlines, is in
 [CRA operations](/blog/compliance/cra-operations). The handling of
@@ -425,7 +429,7 @@ because they were designed as a contract instead of accumulating as text.
   generated, not designed.
 - **Per-tenant retention policies.** Wait until a contract or a regulator
   requires a different period for some customers. Make the single global
-  period short and enforced first.
+  period explicit and enforced first.
 
 The request has now been followed from end to end: who made it and what
 they were allowed to do, which keys and secrets it depended on, and what

@@ -122,8 +122,9 @@ on purpose:
   both procedures are already in the model. Only a new procedure, a new
   field or a new call between blocks changes the surface.
 
-STRIDE has always been applied this way. A 2006 MSDN article by
-Microsoft's security team described the method: "you decompose your system into relevant
+STRIDE is designed to be applied this way. A 2006 MSDN article by four
+Microsoft security engineers (Hernan, Lambert, Ostwald and Shostack)
+sets out the method: "you decompose your system into relevant
 components, analyze each component for susceptibility to the threats,
 and mitigate the threats." Blocks are those components, with their
 boundaries already drawn by the contract. The same article also gave the
@@ -143,7 +144,7 @@ form. The *devices* block's surface is its service definition:
 ```protobuf
 service DeviceService {
   rpc ClaimDevice(ClaimDeviceRequest) returns (ClaimDeviceResponse);
-  rpc GetDevice(GetDeviceRequest) returns (Device) {
+  rpc GetDevice(GetDeviceRequest) returns (GetDeviceResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
   rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse) {
@@ -179,7 +180,7 @@ database, the outbox and the calls it makes to other blocks. Those are
 the edges, and they need their own pass.
 
 The CRA asks for the same artefact in its own terms. Annex I point 2(j)
-requires products to "limit attack surfaces, including external
+requires products, where the risk assessment makes it applicable, to "limit attack surfaces, including external
 interfaces", and the evidence is an interface inventory. I cover the
 point in the [Annex I reference](/blog/security/cra-annex-i-requirements).
 In a block platform, the inventory is generated from the contracts
@@ -350,7 +351,7 @@ the delta, done while the change is still a pull request, which is the
 ## Edges: where blocks are joined
 
 The strongest objection to per-block models comes from the same 2006
-article that described STRIDE: "frequently threats materialize only when
+article that set out the STRIDE method: "frequently threats materialize only when
 systems are joined to create larger systems." Two blocks can each be
 safe on their own, and unsafe together.
 
@@ -439,9 +440,10 @@ to the people whose data flows through the blocks. The
 categories are "Linking, Identifying, Non-repudiation, Detecting, Data
 Disclosure, Unawareness, and Non-compliance".
 
-The same block-level unit works for privacy. Only one block needs the
-privacy lens on day one, the one that carries data about people.
-In this product that is *telemetry*: a sensor's readings over time can
+The same block-level unit works for privacy. Two blocks need the
+privacy lens on day one, the ones that carry data about people.
+*accounts* holds names, email addresses and phone numbers.
+*telemetry* is less obvious: a sensor's readings over time can
 reveal when a building is occupied. Linking and detecting are the
 categories to ask about first. *devices* and *alerts* carry account and
 device identifiers that the
@@ -459,8 +461,8 @@ a small structured file:
 # proto/devices/v1/THREATS.yaml (illustrative)
 block: devices
 entry_points:
-  - procedure: devices.v1.DeviceService/ClaimDevice
-    callers: [site_manager]
+  - procedure: /devices.v1.DeviceService/ClaimDevice
+    callers: [site_manager, account_admin]
     threats:
       - id: DEV-07
         stride: denial_of_service
@@ -553,7 +555,7 @@ then points to the blocks and the threat entries that address it.
   completeness when an auditor or a customer starts asking for
   traceability.
 - **A full LINDDUN pass over every block.** Wait until a block other
-  than *telemetry* starts carrying personal data, or until a data
+  than *accounts* and *telemetry* starts carrying personal data, or until a data
   protection impact assessment is due.
 - **An external penetration test.** Wait until before the first large
   customer, or before the product is placed on the EU market. The threat
@@ -564,5 +566,6 @@ then points to the blocks and the threat entries that address it.
 
 The model has now reached the edge of the *devices* block: the firmware
 it ships to devices, the key that signs it, and the pipeline that builds
-it. The [manifesto](/blog/engineering/minimum-scalable-product#the-series)
-lists the next article, on the paved road from commit to release.
+it. The next article,
+[The paved road](/blog/engineering/paved-road), follows it from commit
+to release.

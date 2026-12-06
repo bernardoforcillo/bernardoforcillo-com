@@ -330,7 +330,7 @@ still installed. Over the years a product accumulates a population of
 **old clients**, and each one pins a piece of the contract in place.
 
 The first defence is in place since the
-[contracts article](/blog/engineering/compounding-value-of-contracts):
+[compounding-value article](/blog/engineering/compounding-value-of-contracts):
 `buf breaking` at `WIRE_JSON`, plus the rules that forbid deleting
 services and RPCs, keeps every change compatible. Google's API
 guidelines state the principle in
@@ -412,10 +412,12 @@ conditions hold:
    firmware versions are still supported. If any of them calls the
    procedure, it stays, whatever the metric says this month.
 3. **The support period and Article 13(9) allow it.** Under the Cyber
-   Resilience Act, security updates have to be provided for the whole
+   Resilience Act, for products placed on the market from 11 December
+   2027, security updates have to be provided for the whole
    [support period](/blog/compliance/cra-support-period) declared for
-   each product. Article 13(9) also keeps each security update
-   available for at least ten years after it is issued, or for the rest
+   each product. Article 13(9) also keeps each security update made
+   available during that period available for at least ten years after
+   it is issued, or for the rest
    of the support period if that is longer. A device that can only
    fetch updates through `v1` must be able to reach `v1` until both
    have run out.
@@ -494,7 +496,7 @@ model asks for more.
 - **A firmware version in every device's status reports and requests**,
   so the fleet's version distribution is always known.
 - **`buf breaking` at `WIRE_JSON`** with the no-delete rules, already in
-  place from the contracts article.
+  place from the compounding-value article.
 - **Call counts by procedure and client version** from the existing
   observability interceptor.
 - **A written deprecation policy**, tied to the support period, even if

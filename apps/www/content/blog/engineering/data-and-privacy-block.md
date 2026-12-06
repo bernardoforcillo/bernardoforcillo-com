@@ -141,9 +141,13 @@ message Contact {
 `debug_redact` is a standard protobuf option. In `descriptor.proto` it
 reads: "Indicate that the field value should not be printed out when
 using debug formats, e.g. when the field contains sensitive
-credentials." Where the protobuf runtime honours it, a stray `%v` in a
-log line no longer prints an email address. The custom option says
-*why* a field is sensitive. `debug_redact` makes the runtime act on it.
+credentials." The C++ runtime honours it in its debug output. The Go runtime, at the
+time of writing, does not: a stray `%v` in a log line still prints the
+email address. On Go, the logging interceptor has to do the redaction
+itself, walking the message with `protoreflect` and blanking every field
+marked `debug_redact` or classed as personal or secret. The custom
+option says *why* a field is sensitive. `debug_redact` marks it for any
+tool that prints it.
 
 The classification is only as good as its coverage, and coverage is
 something a build can check. The same descriptor walk that tests the
@@ -218,7 +222,8 @@ can no longer drift apart.
 
 Export answers two rights with one mechanism. The GDPR's portability
 right asks for data "in a structured, commonly used and machine-readable
-format". The Data Act's Article 4(1) applies "Where data cannot be
+format", for the personal data the user provided where processing rests
+on consent or a contract. The export covers more than that minimum. The Data Act's Article 4(1) applies "Where data cannot be
 directly accessed by the user from the connected product or related
 service", and the data must then be made available "without undue
 delay". Both are served by an
@@ -263,7 +268,8 @@ not follow time, such as accounts, need erasure instead.
 
 ### Erasure
 
-Article 17 of the GDPR asks for erasure "without undue delay". It is
+Where one of its grounds applies, Article 17 of the GDPR asks for
+erasure "without undue delay". It is
 the hardest of the five obligations, because data is copied: to
 replicas, caches, exports, logs and, above all, backups. Deleting rows
 from the primary database leaves the backups untouched, and restoring a
@@ -398,7 +404,7 @@ a design decision:
 
 Each of these is also a security measure. Data that was never collected
 cannot leak, and Annex I, Part I, point 2(g) of the CRA also requires
-data minimisation. I cover the point in the
+data minimisation, where the risk assessment makes it applicable. I cover the point in the
 [Annex I reference](/blog/security/cra-annex-i-requirements).
 
 ## Analytics by design
@@ -443,7 +449,8 @@ remove that requirement.
 - **A `data_class` option on every field**, with a test that fails on
   unclassified fields, and `debug_redact` on personal and secret ones.
 - **The audit and analytics allowlists checked against the classes**,
-  with no personal fields in either.
+  with personal fields only under their own shorter
+  `field_retention_days`, and none in analytics.
 - **Records that carry their tenant**, including telemetry, so that
   ownership transfer separates histories by construction.
 - **A key per person for personal fields and a key per tenant for

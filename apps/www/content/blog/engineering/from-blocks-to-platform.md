@@ -119,7 +119,7 @@ series built:
   thinnest viable platform describes the discipline: "just enough
   capability without unnecessary complexity".
 - **It has interfaces, not just code.** The descriptor options
-  (`data_class`, `deprecated`, `idempotency_level`, policy rules) are the
+  (`data_class`, `deprecated`, `idempotency_level`) are the
   platform's API to feature teams. They are versioned and documented like
   any contract.
 - **It keeps its promises in tests.** Every guarantee the platform makes,
@@ -279,7 +279,7 @@ before any code moves. Tokens are validated the same way for every
 route, from the first day. Every route needs a policy rule, and the
 descriptor walk becomes a walk over the monolith's routes. Every denied
 call is audited. The routes nobody can account for show up immediately,
-as entries with no owner in the policy table.
+as policy entries with no owner in the code-owners rules.
 
 ### 2. The contract as the system behaves today
 
@@ -306,8 +306,9 @@ request from the monolith and also sends a copy to the new block,
 compares the two answers, and never returns the new block's answer. The
 `NO_SIDE_EFFECTS` marking in the contract decides which procedures may
 be shadowed. Writes are never duplicated. Streaming calls, and the gRPC
-protocol with its trailers, are left out, because the recorder below
-only captures unary responses.
+protocol with its trailers, are left out: the handler admits only GET
+and the Connect unary content types, because the recorder below only
+captures unary responses.
 
 ```go
 type shadowKey struct{} // in the context: audit records it as a shadow call
@@ -318,8 +319,10 @@ func shadow(primary, candidate http.Handler, readOnly func(string) bool,
 	compare func(path string, want, got []byte)) http.Handler {
 	sem := make(chan struct{}, 64) // bounded: shadowing is best effort
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !readOnly(r.URL.Path) || r.ContentLength < 0 || r.ContentLength > 1<<20 {
-			primary.ServeHTTP(w, r) // writes and large bodies are never shadowed
+		ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		unary := r.Method == http.MethodGet || ct == "application/json" || ct == "application/proto"
+		if !unary || !readOnly(r.URL.Path) || r.ContentLength < 0 || r.ContentLength > 1<<20 {
+			primary.ServeHTTP(w, r) // writes, streams and large bodies are never shadowed
 			return
 		}
 		body, err := io.ReadAll(r.Body)
@@ -409,8 +412,8 @@ Conway's observation from 1968 is the last constraint: organisations
 communication structures of these organizations." A block extracted
 from a monolith, with no team that owns it, will drift back into being
 part of whatever the nearest team works on. Each extracted block needs
-an owner whose name is in the policy table, the threat file and the
-code-owners rules. That makes the ownership as visible as the contract.
+an owner whose name is in the threat file and the code-owners
+rules. That makes the ownership as visible as the contract.
 
 ## Where the series ends
 

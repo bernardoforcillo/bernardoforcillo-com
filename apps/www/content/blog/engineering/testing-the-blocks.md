@@ -127,7 +127,7 @@ of a block are already checked by machinery the earlier articles set up,
 and testing them again by hand adds cost without adding confidence:
 
 - **Compatibility.** `buf breaking`, configured in the
-  [contracts article](/blog/engineering/compounding-value-of-contracts),
+  [compounding-value article](/blog/engineering/compounding-value-of-contracts),
   fails any change that would break a deployed client. A hand-written
   test that old clients still work duplicates it, and usually covers
   less.
@@ -197,7 +197,7 @@ func claim(t *testing.T, srv *httptest.Server, token, body string) string {
 }
 ```
 
-The raw form matters for three reasons:
+The raw form matters for four reasons:
 
 - **The test can send what a generated client never would**: a missing
   token, a token for another audience, an extra field, a duplicated
@@ -264,8 +264,11 @@ PostgreSQL started for the test, as a medium test.
 [Testcontainers for Go](https://golang.testcontainers.org/) is one way
 to "create and clean up container-based dependencies". The fixture
 seeds devices for two tenants and some unclaimed ones. The policies read
-the tenant with `current_setting('app.tenant_id', true)`, which returns
-NULL instead of failing when nothing is set. The test connects as the
+the tenant with `nullif(current_setting('app.tenant_id', true), '')`.
+With its second argument, `current_setting` returns NULL instead of
+failing on a session where the setting was never made. On a pooled
+connection after an earlier `SET LOCAL`, it returns an empty string
+instead. `nullif` turns both into NULL, which matches no row. The test connects as the
 application role and checks that each assertion holds:
 
 ```sql

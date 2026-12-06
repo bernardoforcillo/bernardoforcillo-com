@@ -81,7 +81,7 @@ Now ask of each noun: what rules protect it?
 - An **account** has an owner, members with roles, and a rule that data
   never leaks between accounts.
 - A **device** has an identity that must be provisioned securely, an owner
-  account, and a lifecycle: manufactured, claimed, active, retired.
+  account, and a lifecycle: unclaimed, claimed, active, retired.
 - A **reading** has to be attributed to exactly one device and must not be
   altered after it arrives.
 - A **threshold** is configuration on a device, owned by an account.
@@ -308,4 +308,4 @@ tenancy check.
 
 The next article turns each block's boundary into a concrete,
 machine-checked contract:
-[Protobuf and Connect: the block's contract](/blog/engineering/protobuf-connect-contracts).
+[Protobuf and Connect](/blog/engineering/protobuf-connect-contracts).
