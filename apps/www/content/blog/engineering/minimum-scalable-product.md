@@ -263,9 +263,9 @@ the point where the blocks become a platform:
 5. [Identity and authorization as a block](/blog/engineering/identity-and-authorization-block)
 6. [Secrets, configuration and keys](/blog/engineering/secrets-configuration-keys)
 7. [Audit log and observability](/blog/engineering/audit-log-observability)
-8. Threat-model the blocks, not the app
-9. The paved road: CI/CD, signing and SBOM as a platform service
-10. Testing the blocks
+8. [Threat-model the blocks, not the app](/blog/engineering/threat-model-the-blocks)
+9. [The paved road: CI/CD, signing and SBOM as a platform service](/blog/engineering/paved-road)
+10. [Testing the blocks](/blog/engineering/testing-the-blocks)
 11. Updates and lifecycle
 12. Data and privacy as a block
 13. From blocks to platform

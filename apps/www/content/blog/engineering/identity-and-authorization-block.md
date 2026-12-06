@@ -414,6 +414,24 @@ WHERE  serial = $3 AND state = 'unclaimed' AND claim_code_mac = $4;
 -- exactly one row updated: claimed. zero rows: reject.
 ```
 
+This statement has to be reconciled with the row-level security of
+Step 4. An unclaimed device has no tenant yet, so a policy that shows each
+tenant only its own rows hides it from every claimant, and the `UPDATE`
+matches nothing. Loosening the policy so that every tenant can see
+unclaimed devices would let any account list them. The narrower answer
+is to treat the two writes that move a device across the tenant boundary
+as exceptions:
+
+- claiming it out of the unowned pool;
+- releasing it back into the pool.
+
+Each one becomes a small database function declared `SECURITY DEFINER`.
+It is owned by a role with `BYPASSRLS` that owns nothing else. It has a
+fixed `search_path`. It takes the tenant from the transaction's setting,
+not from a parameter. It contains exactly one conditional `UPDATE`. The
+application role may execute the two functions, and that is its only way
+to touch a row outside its tenant.
+
 If no row was updated, the claim fails. The client gets one answer,
 `failed_precondition` ("this device cannot be claimed"), whether the code
 was wrong, the device was already claimed or the serial does not exist.

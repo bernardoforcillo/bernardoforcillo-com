@@ -429,6 +429,6 @@ because they were designed as a contract instead of accumulating as text.
 The request has now been followed from end to end: who made it and what
 they were allowed to do, which keys and secrets it depended on, and what
 it left behind. The next part of the series moves from single requests to
-the system as a whole, starting with threat-modelling the blocks rather
-than the app. The [manifesto](/blog/engineering/minimum-scalable-product#the-series)
+the system as a whole, starting with
+[threat-modelling the blocks rather than the app](/blog/engineering/threat-model-the-blocks). The [manifesto](/blog/engineering/minimum-scalable-product#the-series)
 lists what comes next.
