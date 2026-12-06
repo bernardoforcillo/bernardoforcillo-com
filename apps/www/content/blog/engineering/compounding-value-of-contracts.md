@@ -432,6 +432,6 @@ contracts small and treating the tooling as part of the product.
   wire compatibility.
 
 The next articles in this series take the security blocks one at a time,
-starting with identity and authorization. The
+starting with [identity and authorization](/blog/engineering/identity-and-authorization-block). The
 [manifesto](/blog/engineering/minimum-scalable-product#the-series) has the
 full list.

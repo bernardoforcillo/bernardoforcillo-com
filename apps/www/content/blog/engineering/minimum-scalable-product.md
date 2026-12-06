@@ -260,9 +260,9 @@ the point where the blocks become a platform:
 2. [Finding the blocks](/blog/engineering/finding-the-blocks)
 3. [Protobuf and Connect: the block's contract](/blog/engineering/protobuf-connect-contracts)
 4. [The compounding value of a contract](/blog/engineering/compounding-value-of-contracts)
-5. Identity and authorization as a block
-6. Secrets, configuration and keys
-7. Audit log and observability
+5. [Identity and authorization as a block](/blog/engineering/identity-and-authorization-block)
+6. [Secrets, configuration and keys](/blog/engineering/secrets-configuration-keys)
+7. [Audit log and observability](/blog/engineering/audit-log-observability)
 8. Threat-model the blocks, not the app
 9. The paved road: CI/CD, signing and SBOM as a platform service
 10. Testing the blocks
