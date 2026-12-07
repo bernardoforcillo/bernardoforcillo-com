@@ -296,7 +296,8 @@ attributes, and fails if the application role owns any table or has
 the identity article's pair of `SECURITY DEFINER` functions for claiming
 and releasing. Their owner must hold exactly `SELECT` and `UPDATE` on
 `devices` and no other privilege. No role other than the application
-role may have `EXECUTE` on them, `PUBLIC` included, and each must set its
+role and the functions' owner may have `EXECUTE` on them, `PUBLIC`
+included, and each must set its
 own `search_path`. Calling the claim function with no tenant set must
 raise an error. That turns a deployment mistake into a red build.
 
@@ -539,7 +540,8 @@ deliberate:
   descriptors for reads.
 - **RLS tests as the application role**, against a real PostgreSQL, plus
   a check that the role owns nothing and cannot bypass RLS, and that no
-  other role can execute the two `SECURITY DEFINER` functions.
+  role but it and their owner can execute the two `SECURITY DEFINER`
+  functions.
 - **Byte-identical failure responses** for every invalid claim.
 - **The concurrent claim test**: exactly one wins.
 - **Throttle, audit and hash-chain tests**, as above, with an injected
