@@ -118,12 +118,14 @@ Before choosing tools, list what a single request depends on. For
 | Device CA signing key | key | *devices* block | KMS or HSM, never exported | every device can be impersonated |
 | Database credentials of *devices* | secret | *devices* block | secret store | the block's data is readable |
 | HMAC key for claim codes | key | *devices* block | KMS, used for MAC operations only | with the code table: unclaimed codes can be guessed offline, and must be reissued |
-| Firmware update signing key | key | *devices* block, used by the release pipeline | offline or HSM | the fleet can be taken over |
+| Firmware root key | key | *devices* block | offline, used only to sign key-set statements | the fleet can be taken over, and no update can fix it |
+| Firmware signing key (operational) | key | *devices* block, used by the release pipeline | HSM-backed, non-exportable KMS key | the fleet can be taken over until a root-signed key-set statement revokes it |
 
 Two things stand out. First, the consequences vary by orders of
 magnitude. A leaked device key compromises one sensor. A leaked device CA
-key compromises all of them, and a leaked update-signing key compromises
-them permanently. The tooling and rigour should follow the blast radius,
+key compromises all of them, and a leaked firmware root key compromises
+them permanently, because its public half is fixed in every device at
+manufacture. The tooling and rigour should follow the blast radius,
 not be uniform. Second, every row has an **owner**, and in a block
 platform the owner is usually a block. The *devices* block owns the device
 CA because it owns device identity. That is the [third test for a
@@ -372,7 +374,10 @@ The same hierarchy idea applies to the keys with the largest blast radius:
   next to device identity, as
   [Finding the blocks](/blog/engineering/finding-the-blocks) argued. It is
   separate from every other key, used only by the release pipeline, and
-  never on a developer's machine.
+  never on a developer's machine. It is the operational key. An offline
+  root key, also owned by *devices*, authorises it and is the device's
+  trust anchor, as the [paved road](/blog/engineering/paved-road)
+  describes.
   I cover the update chain from the regulatory side in
   [CRA secure updates](/blog/security/cra-secure-updates). Its
   architecture appears in the series' later article on updates.
@@ -481,8 +486,9 @@ deserves explicit guards:
   the KMS call, and **envelope encryption** for values you read back, with
   a fresh data key per write and the tenant and record IDs as
   authenticated data.
-- **A two-level device CA**, managed if possible, a separate
-  firmware-signing key, neither ever on a developer machine, and device
+- **A two-level device CA**, managed if possible, a firmware
+  root key kept offline and an HSM-backed firmware-signing key it
+  authorises, none ever on a developer machine, and device
   certificate renewal driven by the server: subject from the
   authenticated certificate, renewal only from the current certificate,
   and revocation effective on every request.

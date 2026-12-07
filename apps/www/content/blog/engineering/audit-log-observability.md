@@ -177,7 +177,9 @@ matters, because unauthenticated calls cost an attacker nothing.
 Repeated unauthenticated events are aggregated per source and time
 window, into one record with a count. When the buffer is still full,
 events are dropped, and the drops are counted and alerted on, so a gap
-is visible rather than silent.
+is visible rather than silent. Best-effort records are kept in their
+own stream, outside the hash chain of changes described below, so a
+dropped one never breaks it.
 
 For mutating procedures, choose a policy for when even the outbox cannot
 be written: **fail closed**. A change that cannot be audited is not

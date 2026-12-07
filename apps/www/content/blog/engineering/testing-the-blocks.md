@@ -403,9 +403,11 @@ The [audit article](/blog/engineering/audit-log-observability) wrote the
 and made mutating calls fail if it could not be written.
 **`TestAudit_FailsClosed`** makes the outbox insert fail and checks two
 things: the claim returns an error, and the device is still unclaimed. A
-companion test checks the other half: a denied call, such as B's
-attempt on A's site, produces exactly one audit event with outcome
-`not_found`, and it contains no claim code.
+companion test checks the other half, the best-effort path: a denied
+call, such as B's attempt on A's site, writes no outbox row and
+produces exactly one audit event through the buffer, with outcome
+`not_found` and no claim code. A third test fills the buffer and checks
+that the drop is counted and alerted on.
 
 ### The hash chain detects tampering
 

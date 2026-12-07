@@ -316,7 +316,8 @@ This list is short, and so is each later article's. Added up across the
 series, though, the day-one lists are not small. For a team of two or
 three, take the lists of the first four articles on day one, and treat
 the rest as the next quarter's work, in the order the
-[threat model](/blog/engineering/threat-model-the-blocks) puts them.
+[threat model](/blog/engineering/threat-model-the-blocks)'s attack trees
+rank the risks they close.
 
 - **A short list of blocks**, three to six, each named after a domain
   concept, with a written boundary: what it owns and what it doesn't.

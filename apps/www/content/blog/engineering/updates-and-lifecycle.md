@@ -186,7 +186,9 @@ format version is higher than the one it was built to understand.
 Unknown fields are safe to ignore in a telemetry message. In a security
 decision they are not. So the device also refuses any verified manifest
 that decodes with unknown fields, and security does not depend on
-someone remembering to bump the version.
+someone remembering to bump the version. `GetUnknown` only looks at the
+message it is called on, so the check has to cover every nested message
+that carries a security field, not just the top level.
 
 Refusing newer formats must not cut a device off from security fixes.
 The device reports the highest manifest format it supports in

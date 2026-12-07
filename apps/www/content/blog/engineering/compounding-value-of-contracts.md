@@ -1,5 +1,5 @@
 ---
-title: 'The compounding value of a contract: why each block makes the next one cheaper'
+title: 'The compounding value of a contract: why each block makes the next feature cheaper'
 seoTitle: 'The compounding value of contract-first APIs'
 description: 'Why every contract-first building block makes the next feature cheaper and safer, with Protobuf and ConnectRPC as the mechanism, and where the compounding stops.'
 date: 2026-12-05
@@ -201,7 +201,7 @@ rules are annotations on the fields themselves:
 import "buf/validate/validate.proto";
 
 message ClaimDeviceRequest {
-  string claim_code = 1 [(buf.validate.field).string.min_len = 8];
+  string claim_code = 1 [(buf.validate.field).string.min_len = 12];
   string site_id = 2 [(buf.validate.field).string.uuid = true];
   string serial = 3 [(buf.validate.field).string.min_len = 1];
 }
@@ -220,7 +220,7 @@ authority. Client-side checks are a convenience for the user, never a
 control. Second, the rule is part of the reviewed contract. Tightening or
 loosening a constraint is a visible schema change, not an edit buried in a
 handler. Visible is not the same as checked, though. Raising `min_len`
-from 8 to 10 rejects requests that old clients still send, and
+from 12 to 14 rejects requests that old clients still send, and
 `buf breaking` does not flag it. The next section says how to catch it.
 
 ## Breaking changes become a CI failure

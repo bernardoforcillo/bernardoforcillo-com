@@ -291,7 +291,8 @@ This step comes first because it is the only one that improves security
 before any code moves. Tokens are validated the same way for every
 route, from the first day. Every route needs a policy rule, and the
 descriptor walk becomes a walk over the monolith's routes. Every denied
-call is audited. The routes nobody can account for show up immediately,
+call is recorded on the audit log's best-effort path, and any drop is
+counted. The routes nobody can account for show up immediately,
 as policy entries with no owner in the code-owners rules.
 
 Deny by default cannot be switched on in front of a system that already
@@ -402,7 +403,7 @@ func shadow(primary, candidate http.Handler, readOnly func(string) bool,
 The marker travels in the request's context, not in a header, so no
 caller from outside can set it. The audit interceptor reads it, and
 records a shadow call apart from real ones. Even read-only procedures
-are audited when a call is denied, as the
+are audited, best-effort, when a call is denied, as the
 [audit article](/blog/engineering/audit-log-observability) required,
 and a shadow call must not produce a second record of the same denial.
 
@@ -474,7 +475,8 @@ discipline rather than infrastructure. Each "From day one" list in the
 series is short on its own. Added up, they are not small. For a team of
 two or three, take the lists of the first four articles on day one, and
 treat the rest as the next quarter's work, in the order the
-[threat model](/blog/engineering/threat-model-the-blocks) puts them.
+[threat model](/blog/engineering/threat-model-the-blocks)'s attack trees
+rank the risks they close.
 Every "Can wait" list names the signal that ends the wait. That pairing is the method: build the blocks that are expensive
 to add later, defer everything else, and know what will tell you it is
 time.
