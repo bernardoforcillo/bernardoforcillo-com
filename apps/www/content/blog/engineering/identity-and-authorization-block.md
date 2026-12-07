@@ -181,7 +181,11 @@ rejected, with `unauthenticated`, unless every one of these holds:
    embedded `jwk` let the token name its own verification key, and must be
    ignored. Cache the key set, and refresh it when an unknown `kid`
    arrives, at most every few minutes, so that random `kid`s cannot be used
-   to hammer the issuer. How keys rotate is the subject of the
+   to hammer the issuer. Refresh it also on a fixed maximum age, between 5
+   and 15 minutes, so a key the issuer withdraws stops being accepted
+   within that time. For a key known to be compromised, keep an operator
+   command that drops its `kid` at once and keeps it out across refreshes.
+   How keys rotate is the subject of the
    [next article](/blog/engineering/secrets-configuration-keys).
 4. **The signature verifies** with that key.
 5. **The issuer matches exactly.** RFC 9068 requires the `iss` value to
@@ -236,7 +240,10 @@ type Principal struct {
 Three kinds of callers end up in the same shape.
 
 **People** arrive with an access token from the identity provider. The
-interceptor maps `sub` to a user, and resolves the user's tenant and roles
+interceptor maps the pair (`iss`, `sub`) to a user, never `sub` alone,
+because a `sub` is unique only within its issuer. Once a second issuer is
+trusted, keying by `sub` would let one customer's identity provider mint
+a user of another customer. It then resolves the user's tenant and roles
 from the *accounts* block, which
 [owns membership](/blog/engineering/finding-the-blocks). Keeping roles in
 your own blocks, rather than as
@@ -262,9 +269,12 @@ every request arriving from outside, and accepted only from the load
 balancer. Otherwise anyone can send a forged header and claim to be any
 device. Second, a device certificate is only as trustworthy as the ability
 to withdraw it. The *devices* block must be able to mark a device
-compromised or retired, so that its certificate is refused on the next
-connection, whatever its expiry date. In practice that is a lookup in
-the block's own registry, not a public revocation list. How device
+compromised or retired, so that its certificate is refused from that
+moment, whatever its expiry date. In practice that is a lookup in
+the block's own registry, not a public revocation list, made on every
+request, or else the device's open connections are closed when it is
+revoked. A check made only when a connection opens leaves a long-lived
+connection working after revocation. How device
 certificates are issued, renewed and revoked is part of the
 [next article](/blog/engineering/secrets-configuration-keys).
 
@@ -363,7 +373,10 @@ about. Concretely, put the check where it cannot be forgotten:
   request context. Every block's data-access layer reads it from there
   and adds it to every query, instead of accepting it as a parameter.
 - Enforce the same rule underneath with the database, if it supports
-  row-level security. In PostgreSQL, for example, that means policies on
+  row-level security. It turns a query that forgot the tenant filter into
+  an empty result. It does not stop a session that can run arbitrary SQL,
+  because any role can `SET` the tenant setting the policies read. In
+  PostgreSQL, for example, enforcing it means policies on
   every tenant table with `FORCE ROW LEVEL SECURITY`, an application role
   that is not a superuser, does not own the tables and lacks `BYPASSRLS`
   (superusers and bypass roles always skip the policies, and owners skip
@@ -388,9 +401,12 @@ because that depends on data only the block holds:
 - **The claim code must match.** The sticker carries the device's serial
   number and its claim code. The block looks the device up by serial, never
   by code, and compares the code against a keyed hash stored at
-  manufacture. The keyed hash is computed on every path, whether or not the serial
-exists, so timing does not reveal which serials are real. The code is single-use,
-  and attempts are rate-limited per caller and per serial. A short code
+  manufacture. The keyed hash is computed on every path, whether or not
+  the serial exists. That removes the largest timing difference between
+  real and invented serials, not every one, and it is enough: serials are
+  printed on boxes and are not treated as secret. The code is single-use,
+  and attempts are rate-limited per caller and per serial, before the
+  keyed hash is computed. A short code
   like `7KQ2-M9XD` has too little entropy to survive offline guessing if a
   plain hash leaked, which is why the hash is keyed. The key lives in the
   key management service, as the
@@ -416,7 +432,8 @@ conditional, so the database enforces the precondition:
 ```sql
 UPDATE devices
 SET    state = 'claimed', tenant_id = $1, site_id = $2, claimed_at = now()
-WHERE  serial = $3 AND state = 'unclaimed' AND claim_code_mac = $4;
+WHERE  serial = $3 AND state = 'unclaimed' AND claim_code_mac = ANY ($4);
+-- $4: the code's MAC under each claim-code key version still in use.
 -- exactly one row updated: claimed. zero rows: reject.
 ```
 
@@ -432,19 +449,61 @@ as exceptions:
 - releasing it back into the pool.
 
 Each one becomes a small database function declared `SECURITY DEFINER`.
-It is owned by a role with `BYPASSRLS` that owns nothing else. It has a
-fixed `search_path`. It takes the tenant from the transaction's setting,
-not from a parameter. It contains exactly one conditional `UPDATE`. The
+Its owner is a role with `BYPASSRLS` that owns nothing but the two
+functions and holds exactly `SELECT` and `UPDATE` on `devices`. Each
+function sets its `search_path` explicitly, ending with `pg_temp`, so
+no object a caller creates can stand in for `devices`. It takes the
+tenant from the transaction's setting, not from a parameter, and refuses
+to run without one. It contains exactly one conditional `UPDATE`:
+
+```sql
+CREATE FUNCTION claim_device(p_serial text, p_site_id uuid, p_code_macs bytea[])
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  t text := nullif(current_setting('app.tenant_id', true), '');
+BEGIN
+  IF t IS NULL THEN
+    RAISE EXCEPTION 'claim_device: no tenant set';
+  END IF;
+  UPDATE devices
+  SET    state = 'claimed', tenant_id = t, site_id = p_site_id, claimed_at = now()
+  WHERE  serial = p_serial AND state = 'unclaimed'
+    AND  claim_code_mac = ANY (p_code_macs);
+  RETURN FOUND;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION claim_device(text, uuid, bytea[]) FROM PUBLIC;
+GRANT  EXECUTE ON FUNCTION claim_device(text, uuid, bytea[]) TO app; -- the application role
+```
+
+PostgreSQL grants `EXECUTE` on every new function to `PUBLIC`, so
+without the `REVOKE` any role could call it. The release function has
+the same shape, and its `UPDATE` also requires `tenant_id` to equal the
+current tenant, so a caller can release only its own devices. The
 application role may execute the two functions, and that is its only way
-to touch a row outside its tenant.
+to touch a row outside its tenant. Like the policies, the functions stop
+a query that forgot its tenant, not a session that can run arbitrary SQL
+and set any tenant it likes.
+
+Releasing is also what a stolen session would use to take a device from
+its owner. `ReleaseDevice` therefore requires a step-up: the token's
+`auth_time` must be recent and its `acr` must show the expected
+authentication strength, and the account's admins are notified of every
+release.
 
 If no row was updated, the claim fails. The client gets one answer,
 `failed_precondition` ("this device cannot be claimed"), whether the code
 was wrong, the device was already claimed or the serial does not exist.
 Separate answers would turn the endpoint into an oracle that tells an
 attacker which serials exist and which are still unclaimed. A site outside
-the caller's tenant answers `not_found`, as above. A malformed code never
-gets this far: it is `invalid_argument`, caught by the
+the caller's tenant answers `not_found`, as above. A malformed serial or
+code never gets this far, and so is never MACed: it is
+`invalid_argument`, caught by the
 [validation rules](/blog/engineering/compounding-value-of-contracts) in
 the contract.
 
@@ -509,12 +568,15 @@ in-process. They are cheap, and they keep the boundary real.
   allowlist bound per key, key selection by `kid` from a configured JWK
   Set (never from token headers), exact `iss`, your own `aud`, and
   `exp`/`nbf`/`iat` with seconds of leeway.
+- **A key set refreshed on a maximum age** of 5 to 15 minutes as well as
+  on an unknown `kid`, and an operator command that drops a `kid` at once.
 - **One principal type** for users, services and devices, carried in the
-  request context. Roles and tenant are resolved by your own blocks.
+  request context. Roles and tenant are resolved by your own blocks, and
+  users are keyed by (`iss`, `sub`), never `sub` alone.
 - **Device identity by client certificate**, issued at provisioning, with
   the private key in hardware where the device allows it, a forwarded
-  certificate header accepted only from your load balancer, and a way to
-  refuse a compromised device immediately.
+  certificate header accepted only from your load balancer, and a
+  revocation check on every request, or connections closed on revocation.
 - **A policy table keyed by procedure**, deny by default, with two tests:
   every registered procedure has a rule, and every rule names a real
   procedure.
@@ -522,6 +584,12 @@ in-process. They are cheap, and they keep the boundary real.
   layer, with `not_found` for cross-tenant access.
 - **Resource checks in the block**, enforced by conditional writes, with
   one error for every kind of invalid claim.
+- **Two `SECURITY DEFINER` functions** as the only way across the tenant
+  boundary: `EXECUTE` revoked from `PUBLIC` and granted to the application
+  role alone, an explicit `search_path` ending in `pg_temp`, no run
+  without a tenant, and release limited to the caller's own tenant.
+- **A step-up for `ReleaseDevice`**: recent `auth_time`, the expected
+  `acr`, and a notice to the account's admins.
 - **An outbox** for every follow-up that another block must see, instead
   of a direct call after the commit.
 
@@ -542,8 +610,10 @@ in-process. They are cheap, and they keep the boundary real.
   a realistic threat for your users, for example with high-value
   operations or a partner API. For devices, plan for it from the start.
 - **Enterprise single sign-on per customer.** Wait until a customer asks
-  for it. With a standards-based identity provider, it is configuration,
-  not a redesign.
+  for it. With users keyed by (`iss`, `sub`) from day one, or with every
+  customer's identity provider federated through your one identity
+  provider, it is configuration, not a redesign, and one customer's
+  identity provider cannot mint another customer's user.
 - **Workload identity infrastructure** such as SPIFFE. Wait until blocks
   run as separate deployments that call each other over the network.
 

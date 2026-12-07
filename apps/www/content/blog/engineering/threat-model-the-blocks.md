@@ -214,7 +214,7 @@ for every block.
 | R | A buyer denies having claimed a device | `AuditEvent` written in the same transaction as the claim |
 | I | The error reveals which serials exist or are unclaimed | One `failed_precondition` for every invalid claim |
 | I | A leaked database reveals the claim codes | Codes stored as HMACs, with the key in the [KMS](/blog/engineering/secrets-configuration-keys) |
-| E | Claim codes are guessed online to take over devices | Throttling per caller and per serial |
+| E | Claim codes are guessed online to take over devices | Code length (≥ 60 bits) closes it; throttling limits the rate and raises the alert |
 | D | The throttle itself locks the buyer out (**see below**) | Not closed yet |
 | E | The *alerts* consumer of `DeviceClaimed` acts with more authority than the claimant | Events carry the actor and the service (`via`), and are checked as such |
 
@@ -224,8 +224,9 @@ the reasons are the useful output of the exercise.
 
 ### The control that creates a threat
 
-The open row comes from the control for guessing. A claim code like `7KQ2-M9XD`
-is short, so guessing must be throttled. OWASP's
+The open row comes from the control for guessing. A claim code like `7KQ2-M9XD`,
+the example used across the series, is eight base-32 characters: 40
+bits. That is short, so guessing must be throttled. OWASP's
 [Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
 gives the pattern for passwords. "The counter of failed logins should be
 associated with the account itself, rather than the source IP address",
@@ -251,16 +252,28 @@ where the model changes the design:
   attempts on one serial slow down quickly.
 - **Cap the delay per serial alone.** Failures from all accounts on one
   serial raise a delay that has a low ceiling, so an attacker who keeps
-  failing can slow the buyer down but never lock them out.
+  failing can slow the buyer down but never lock them out. Past a
+  threshold they also raise an alert, because a campaign can be spread
+  across many accounts.
 - **Count per tenant as well.** Every caller is an authenticated site
   manager of a known account, so a guessing campaign is attributable.
   Throttle it per account, and make it an alert, not just a delay.
 - **Throttle unknown serials the same way.** If only real serials had
   counters, the throttled answer would reveal which serials exist, and
   reopen the oracle that the single error code closed.
+- **Keep the state bounded.** Counters exist only for well-formed
+  serials, in a bounded LRU, so a flood of invented serials evicts old
+  entries instead of exhausting memory. Evicting a counter resets one
+  serial's delay, but not the per-account limit.
+- **Fail open, and say so.** When the throttle's store is down, claims
+  go through without it and an alert fires. Failing closed would let
+  anyone who can disturb the store stop every buyer from claiming.
 - **Make the code longer than the throttle needs.** The HMAC protects
-  codes at rest. Only length protects them against online guessing.
-  A few more characters on a sticker cost nothing.
+  codes at rest. Only length protects them against online guessing,
+  including while the throttle is failing open. At 60 bits, twelve
+  base-32 characters such as `7KQ2-M9XD-4HTP`, a million guesses a
+  second would take about eighteen thousand years on average to find
+  one device's code. Four more characters on a sticker cost nothing.
 
 None of this is a new interceptor. It is a design decision inside the
 *devices* block, and the threat model is where it got made.
@@ -330,7 +343,9 @@ A. That is the right default, and the transfer must not weaken it.
 The design that falls out never writes from one tenant into another.
 It reuses the unowned pool that `ClaimDevice` already claims from:
 
-1. Account A calls `ReleaseDevice`. The device goes back to the pool:
+1. Account A calls `ReleaseDevice`, which requires recent authentication
+   (a step-up, checked through the token's `auth_time` and `acr`) and
+   notifies A's account admins. The device goes back to the pool:
    `unclaimed`, with no tenant and no site, and a fresh claim code that
    is shown once to A.
 2. A hands the code to B, outside the platform.
@@ -407,7 +422,7 @@ goal as leaf nodes". For the connected-sensor product, the goal worth a
 tree is control of a sensor in another customer's building:
 
 ```tikz An attack tree for the goal of controlling another customer's sensor.
-% Alt: An attack tree. The root goal is to control a sensor in another customer's building. It has four branches. First, claim it before the buyer by reading the sticker in the supply chain; this is open and is handled by moving the code inside the packaging and adding claim notifications and release. Second, guess the claim code online; this is mitigated by capped back-off, throttling per account and a longer code. Third, steal a site manager's session and claim or release devices as them; this is mitigated by short-lived tokens with audience checks, and needs a step-up for releases. Fourth, ship malicious firmware to the device; this depends on the firmware signing key and the release pipeline, covered in the next article.
+% Alt: An attack tree. The root goal is to control a sensor in another customer's building. It has four branches. First, claim it before the buyer by reading the sticker in the supply chain; this is open and is handled by moving the code inside the packaging and adding claim notifications and release. Second, guess the claim code online; this is mitigated by capped back-off, throttling per account and a longer code. Third, steal a site manager's session and claim or release devices as them; this is mitigated by short-lived tokens with audience checks, and releases require a step-up and notify the account's admins. Fourth, ship malicious firmware to the device; this depends on the firmware signing key and the release pipeline, covered in the next article.
 \begin{tikzpicture}[leaf/.style={box, text width=2.6cm, font=\scriptsize}, st/.style={note, text width=2.6cm, font=\scriptsize}]
   \node[hot, text width=5.2cm, font=\footnotesize] (root) at (0,0) {\textbf{Goal}: control a sensor in another customer's building};
   \node[leaf] (a) at (-4.8,-2.1) {Claim it first: read the sticker in the supply chain};
@@ -417,7 +432,7 @@ tree is control of a sensor in another customer's building:
   \foreach \x in {a,b,c,d}{\draw[flow] (root.south) -- (\x.north);}
   \node[st, below=0.3cm of a] {\textbf{open}: code inside the box, claim notices, release flow};
   \node[st, below=0.3cm of b] {capped back-off, throttle per account, longer code};
-  \node[st, below=0.3cm of c] {short-lived tokens, \texttt{aud}; step-up for release};
+  \node[st, below=0.3cm of c] {short-lived tokens, \texttt{aud}; step-up and admin notice for release};
   \node[st, text=accent, below=0.3cm of d] {signing key and pipeline: next article};
 \end{tikzpicture}
 ```

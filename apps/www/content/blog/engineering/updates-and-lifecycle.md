@@ -50,9 +50,9 @@ mentions:
   "is not (and cannot be) canonical", so the manifest travels as the
   exact bytes that were signed. The device verifies them before it parses
   them.
-- Add a **format version** to the manifest, and reject anything newer.
-  Otherwise an old device silently ignores a security field it doesn't
-  know.
+- Add a **format version** to the manifest, and reject anything newer or
+  with fields the device does not know. Otherwise an old device silently
+  ignores a security field it doesn't know.
 - Rollout becomes a block when customers need to see or control it.
   Assign devices to cohorts **deterministically**. Compare the canary
   with a control, and stop on install failures.
@@ -62,7 +62,8 @@ mentions:
 - Remove an RPC only when three conditions meet: the last caller is
   gone, no supported firmware uses it, and the
   [support period](/blog/compliance/cra-support-period) of the products
-  that called it has ended.
+  that called it has ended. The update path itself is exempt: it stays
+  for the support period plus the longest expected shelf life.
 
 _Part of a series on building digital products as small platforms of
 secure blocks. Start with
@@ -116,7 +117,8 @@ devices, says the same from the device's side: "To accept an update, a
 device needs to verify the signature covering the manifest."
 
 The [paved road's firmware lane](/blog/engineering/paved-road) already
-has one identity and one HSM-backed key for signing firmware. This
+has one approved workflow and one HSM-backed key for signing firmware,
+and a root key on every device that authorises it. This
 article makes one refinement. What the release job signs is not the
 image itself but a **manifest**, which RFC 9019 describes as "metadata
 about the firmware image": what it is, which hardware it is for, its
@@ -145,7 +147,7 @@ manifest as opaque bytes, exactly as the release job signed them:
 ```protobuf
 message SignedManifest {
   bytes manifest = 1;   // a serialized Manifest: the exact bytes signed
-  bytes signature = 2;  // ES256 over manifest, raw R||S
+  bytes signature = 2;  // ES256 over "fw-manifest-v1\0" || manifest, raw R||S
   string key_id = 3;
 }
 
@@ -182,7 +184,16 @@ device would install the image anyway, because to it the restriction
 does not exist. The device must therefore refuse any manifest whose
 format version is higher than the one it was built to understand.
 Unknown fields are safe to ignore in a telemetry message. In a security
-decision they are not.
+decision they are not. So the device also refuses any verified manifest
+that decodes with unknown fields, and security does not depend on
+someone remembering to bump the version.
+
+Refusing newer formats must not cut a device off from security fixes.
+The device reports the highest manifest format it supports in
+`CheckForUpdate`. The release job signs a manifest in every format still
+reported by a supported device, down to the oldest, and the platform
+serves each device the newest one it accepts. A release is signed in an
+old format only if everything the device must check can be said in it.
 
 The order of the checks matters as much as the checks. The device
 parses only the three-field envelope, verifies the signature over the
@@ -191,9 +202,18 @@ parser that handles the richer message never sees unauthenticated
 input:
 
 ```go
-func acceptManifest(sm *SignedManifest, ring *KeyRing, st DeviceState, now time.Time) (*Manifest, error) {
-	d := sha256.Sum256(sm.GetManifest())
-	if !ring.VerifyES256(sm.GetKeyId(), d[:], sm.GetSignature()) {
+// manifestContext separates manifest signatures from anything else the
+// firmware keys could be made to sign.
+const manifestContext = "fw-manifest-v1\x00"
+
+func acceptManifest(sm *SignedManifest, ring *FirmwareKeyRing, st DeviceState, now time.Time) (*Manifest, error) {
+	if st.OnTrial {
+		return nil, errors.New("an update is still on trial")
+	}
+	h := sha256.New()
+	h.Write([]byte(manifestContext))
+	h.Write(sm.GetManifest())
+	if !ring.Verify(PurposeManifest, sm.GetKeyId(), h.Sum(nil), sm.GetSignature()) {
 		return nil, errors.New("signature")
 	}
 	m, err := decodeManifest(sm.GetManifest()) // generated code, after verification only
@@ -203,6 +223,8 @@ func acceptManifest(sm *SignedManifest, ring *KeyRing, st DeviceState, now time.
 	switch {
 	case m.GetFormatVersion() > supportedFormat:
 		return nil, errors.New("manifest format newer than this firmware")
+	case len(m.ProtoReflect().GetUnknown()) > 0:
+		return nil, errors.New("manifest has fields this firmware does not know")
 	case m.GetHardwareClass() != st.HardwareClass:
 		return nil, errors.New("wrong hardware")
 	case m.GetSequenceNumber() <= st.Sequence:
@@ -219,11 +241,21 @@ func acceptManifest(sm *SignedManifest, ring *KeyRing, st DeviceState, now time.
 The signature check is the
 [secrets article](/blog/engineering/secrets-configuration-keys)'s key
 ring, looked up by the manifest's `key_id`, with the same raw R‖S
-verification. The sequence check also rejects an *equal* number, which
-is the installed release offered again. Every manifest must carry an
-expiry, but only a device with a time source it can trust can check it.
-Where there is none, the sequence number still holds. The image digest
-and size are checked later, against the downloaded image, before
+verification. On the device the ring holds only firmware keys, each
+tagged with its purpose, and `Verify` refuses a key whose purpose does
+not match. The signature covers a fixed prefix followed by the manifest
+bytes, so a signature the same key made for any other purpose can never
+pass as a manifest. The release job signs the same prefix.
+
+The sequence check also rejects an *equal* number, which is the
+installed release offered again. Every manifest must carry an expiry,
+but only a device with a trusted clock can check it: one whose time is
+authenticated, signed by the platform or obtained from Roughtime, and
+never moves backwards. Where there is none, the sequence number still
+holds. Expiry limits how long a captured manifest can be replayed. It
+does not tell a device that a newer update is being withheld from it.
+That is the job of a TUF-style timestamp, covered below. The image
+digest and size are checked later, against the downloaded image, before
 anything is written to the inactive slot.
 
 The onboard sequence number advances only after the new image has
@@ -231,7 +263,19 @@ booted and passed its health check, as
 [CRA secure updates](/blog/security/cra-secure-updates) describes. If it
 advanced at install time, a failed boot could not fall back to the
 previous slot, because the device would then refuse the previous
-image's manifest.
+image's manifest. Three rules keep that trial window from becoming a
+way back to old firmware:
+
+- **While an image is on trial, the device accepts no new manifest.**
+  One update is in flight at a time.
+- **Committing writes to rollback-protected storage.** The device stores
+  the new sequence number in a monotonic counter or an RPMB partition,
+  and marks the old slot invalid. From then on the bootloader refuses
+  any slot whose stored manifest has a lower sequence number.
+- **The health check does not depend on reaching the platform.** It
+  checks that the image boots, runs and reads its sensors. If it needed a
+  connection, anyone able to block the network could force every trial
+  image to roll back.
 
 ## When rollout becomes a block
 
@@ -401,8 +445,14 @@ review.
 
 ### Removal: three conditions
 
-A deprecated `v1` procedure can be removed when three independent
-conditions hold:
+The update path is exempt from removal. `CheckForUpdate`,
+`ReportUpdateStatus` and the image download stay for the support period
+plus the longest expected shelf life of a device, whatever the call
+counts show. A device that spent two years in a warehouse must still
+find its way to fixed firmware.
+
+Any other deprecated `v1` procedure can be removed when three
+independent conditions hold:
 
 1. **The last caller is gone.** The call count has been zero for a window
    longer than the longest interval at which devices check in. A device
@@ -410,7 +460,9 @@ conditions hold:
 2. **No supported firmware calls it.** Some devices are offline for
    seasons. The fleet inventory from `ListDeviceVersions` says which
    firmware versions are still supported. If any of them calls the
-   procedure, it stays, whatever the metric says this month.
+   procedure, it stays, whatever the metric says this month. Every
+   firmware still able to call it must also have an update path to a
+   version that does not.
 3. **The support period and Article 13(9) allow it.** Under the Cyber
    Resilience Act, for products placed on the market from 11 December
    2027, security updates have to be provided for the whole
@@ -462,13 +514,27 @@ the same kind of rule to its support periods instead of to releases.
 A support period of many years is longer than a signing key should
 live. [CRA secure updates](/blog/security/cra-secure-updates) gives the
 minimal shape: an offline root key as the device's trust anchor, and an
-operational signing key that the root authorises. In this platform, the
-paved road's firmware key becomes that operational key. The manifest's
-`key_id` names it, and the root key is the one new piece. When the
-operational key rotates, the device learns the new one through a
-statement signed by the root. This is the two-versions-at-once pattern
-of the [secrets article](/blog/engineering/secrets-configuration-keys),
+operational signing key that the root authorises. The paved road ships
+both on the first device: the root's public key fixed at manufacture,
+and the firmware key as the operational key. The manifest's `key_id`
+names the operational key.
+
+Rotation goes through a **key-set statement**. The root signs the list
+of firmware keys the device should accept, each with its purpose, and
+gives the statement its own monotonic version. The device verifies it
+against the root, refuses a version not higher than the one it holds,
+stores it in rollback-protected storage and *replaces* its ring with it.
+A key left out of the statement is revoked. Adding the new key in one
+statement and dropping the old one in the next is the
+two-versions-at-once pattern of the
+[secrets article](/blog/engineering/secrets-configuration-keys),
 anchored in the root instead of the KMS.
+
+The root will need replacing too, so its rotation is planned as a chain,
+as TUF does it. Each new root is signed by the old one, and a device
+that missed several rotations walks the chain in order from the root it
+holds. The root fixed at manufacture stays the start of the chain, and
+the current root is kept in rollback-protected storage.
 
 The step beyond that is a framework designed for it.
 [The Update Framework](https://theupdateframework.io/) (TUF), "a CNCF
@@ -486,13 +552,21 @@ model asks for more.
 
 ## From day one
 
-- **A device that verifies a signed manifest before parsing it**,
-  checking the format version, the hardware class, a monotonic sequence
-  number and, where a trusted clock exists, the expiry.
+- **A device that verifies a signed manifest before parsing it**, with a
+  domain-separation prefix and a purpose-tagged firmware key, then
+  checks the format version, unknown fields, the hardware class, a
+  monotonic sequence number and, where a trusted clock exists, the
+  expiry.
 - **The manifest as a protobuf contract carried as signed bytes**, never
   re-serialized before verification.
-- **Root and operational firmware keys**, with the root as the device's
-  trust anchor and rotation of the operational key designed in.
+- **A manifest format reported in `CheckForUpdate`**, and each release
+  signed in every format a supported device still accepts.
+- **A trial boot that commits to rollback-protected storage**: no new
+  manifest while on trial, the old slot invalidated on commit, and a
+  health check that does not need the network.
+- **Root and operational firmware keys on the first device**, with the
+  root's public key fixed at manufacture, key-set statements that
+  replace the device's ring, and a root rotation chain designed in.
 - **A firmware version in every device's status reports and requests**,
   so the fleet's version distribution is always known.
 - **`buf breaking` at `WIRE_JSON`** with the no-delete rules, already in
@@ -500,7 +574,7 @@ model asks for more.
 - **Call counts by procedure and client version** from the existing
   observability interceptor.
 - **A written deprecation policy**, tied to the support period, even if
-  it is a single paragraph.
+  it is a single paragraph, with the update path exempt from removal.
 
 ## Can wait
 
@@ -516,8 +590,9 @@ model asks for more.
 - **A `v2` package.** Wait until a change cannot be made compatibly.
   Most never need one.
 - **TUF, or Uptane for vehicles.** Wait until the threat model includes
-  a compromised update server or repository, or until customers require
-  a recognised framework. The signal is a question your manifest design
+  a compromised update server or repository, or devices kept from
+  updates they are never told about, or until customers require a
+  recognised framework. The signal is a question your manifest design
   cannot answer, such as "what happens if the timestamp key leaks?"
 - **Delta updates.** Wait until image size or the cost of cellular data
   makes full images a measured problem.

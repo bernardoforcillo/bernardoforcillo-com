@@ -24,8 +24,12 @@ mentions:
 - Find blocks in the domain's nouns and the rules that protect them, not in
   the screens or the database tables.
 - Something earns being a block when it passes at least one of three tests:
-  two or more features need it, it carries a security or compliance
-  property, or getting its boundary wrong later would be expensive.
+  two or more features being built now need it, it carries a security or
+  compliance property, or getting its boundary wrong later would be
+  expensive.
+- Before product–market fit, the boundaries are guesses. A wrong one is
+  expensive to move once clients depend on it, so keep the first
+  contracts few and narrow.
 - Security blocks are found the same way, and they almost always pass the
   second test on day one.
 - A new product usually needs **three to six** blocks at the start. Fewer
@@ -62,6 +66,11 @@ Features change often, because they are where you learn what users want.
 Blocks change rarely, because they encode what the business *is*. The value
 of the distinction is that you can change features cheaply precisely
 because the blocks underneath them stay put.
+
+That assumes you know what the business is. Before product–market fit,
+you don't: the business is the unknown the features are probing. The
+first blocks are therefore guesses, and the rest of this article is about
+making guesses that are cheap to be wrong about.
 
 There is also a third category: things that are neither, yet. A reporting
 module, a recommendation engine, a billing integration. They may become
@@ -154,6 +163,14 @@ a device fleet, a mobile app on old versions and a partner integration all
 depend on them. That asymmetry is the whole reason to get the main lines
 roughly right early.
 
+It is worth pricing a wrong boundary. Moving an operation from one block's
+service to another's has no compatible path: the procedure's name includes
+its package and service, so to clients it is a new operation. The move
+needs the operation in the new place, both versions served side by side,
+and a migration of every client before the old one can go. The cheapest
+defence is to keep the early contracts few and narrow, with only the
+operations the current features call.
+
 ## The test for a block
 
 Not every candidate deserves to be a block at the start. Making something
@@ -165,9 +182,10 @@ supposed to avoid.
 A candidate earns being a block on day one when it passes **at least one**
 of three tests:
 
-1. **Reuse.** Two or more features you are building now, or know you will
-   build next, need it. One feature is not enough: a concept used by one
-   feature is that feature's implementation detail.
+1. **Reuse.** Two or more features you are building now need it. Features
+   you expect to build later do not count: before product–market fit, the
+   roadmap is a guess too. One feature is not enough: a concept used by
+   one feature is that feature's implementation detail.
 2. **A security or compliance property.** It enforces something that must
    hold everywhere: who may do what, data separation between customers,
    integrity of a record, retention of a log. These must not be
@@ -233,7 +251,7 @@ Applying the test gives five blocks on day one:
 | **Accounts** (customers, sites, membership) | Used by all three features; owns the tenancy boundary |
 | **Devices** (registry, claiming, lifecycle, device credentials) | Used by all three features; device identity is expensive to change once sensors ship |
 | **Telemetry** (ingest, storage, queries over readings) | Used by readings and alerts; integrity of readings matters |
-| **Alerts** (rules, raised alerts, delivery) | Has its own lifecycle and an at-least-once delivery rule; the next features (escalations, schedules) will reuse it |
+| **Alerts** (rules, raised alerts, delivery) | Used by one feature today, but its lifecycle and at-least-once delivery reach the published mobile app, which makes the boundary expensive to move |
 
 And several candidates that are **not** blocks yet:
 
@@ -269,9 +287,10 @@ And several candidates that are **not** blocks yet:
 ```
 
 Five blocks for three features looks like a lot. Look at it from the other
-direction, though: the fourth, fifth and tenth features (alert
-escalations, a site-level summary, a partner integration that reads
-telemetry) are almost entirely assembly. The MVP version of this product
+direction, though: if the next features turn out to be alert
+escalations, a site-level summary and a partner integration that reads
+telemetry, they are almost entirely assembly. If they turn out to be
+something else, the blocks were still justified by the first three. The MVP version of this product
 would have written each of those features from scratch, along with its own
 tenancy check.
 
@@ -279,8 +298,12 @@ tenancy check.
 
 - **A one-sentence description and an owner for each block.** Write it down
   in the repository, next to the contract.
-- **Three to six blocks**, chosen by the three tests: reuse, a security
-  property, or a boundary that is expensive to move.
+- **Three to six blocks**, chosen by the three tests: reuse by features
+  being built now, a security property, or a boundary that is expensive
+  to move.
+- **Narrow first contracts**: only the operations the current features
+  call. Every extra operation is one more thing to migrate if the
+  boundary turns out wrong.
 - **Identity, authorization and tenancy in one place.** Treat them as a
   block, not as checks inside other blocks.
 - **One writer per piece of data.** Other blocks read through the contract.

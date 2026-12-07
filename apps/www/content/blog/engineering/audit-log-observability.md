@@ -41,7 +41,8 @@ mentions:
 - **Audit** and **observability** are two different blocks, even though
   the same interceptors feed both.
   - Audit answers "who did what, to which resource, with what outcome".
-    It is complete, kept for a long time and tamper-evident.
+    Every committed change has its record, kept for a long time and
+    tamper-evident.
   - Observability answers "why is it slow or failing". It is sampled,
     short-lived and disposable.
 - The audit record is a contract like any other: a protobuf message with
@@ -49,13 +50,13 @@ mentions:
   It is written by an interceptor, never by features.
 - Audit by **deny-by-default** too. Every procedure is audited unless
   its schema marks it as free of side effects. Denied and unauthenticated
-  attempts are always audited.
+  attempts are audited too, best-effort, with every drop counted.
 - Never log directly what OWASP says to remove, mask, hash or encrypt,
   such as session identifiers, access tokens, passwords, keys and
   sensitive personal data. Record
   identifiers chosen from an allowlist, never the request message.
-- Make the log tamper-evident with a **hash chain**, anchored in
-  write-once storage. Move to Merkle trees, as in Certificate
+- Make the log tamper-evident with a **hash chain**. A separate job
+  anchors its position and head in write-once storage. Move to Merkle trees, as in Certificate
   Transparency, when outsiders need proof.
 - For observability, use **OpenTelemetry** (a CNCF graduated project) and
   **W3C Trace Context**. Name spans and attributes with the RPC semantic
@@ -99,14 +100,14 @@ In a block platform they are two shared blocks, fed by the same
 interceptors and kept apart from there on.
 
 ```tikz One call, two outputs: the audit record and telemetry.
-% Alt: A request passes through the interceptor chain: authentication, authorization and validation, then the handler. From the interceptors, two outputs branch off. To the left, a highlighted audit store, labelled "every call, never sampled, allowlisted fields, hash-chained, kept long". To the right, a telemetry pipeline labelled "OpenTelemetry: traces, metrics, logs; sampled; short retention". A dashed line labelled "trace ID" connects the two, showing that the audit record carries the trace ID of the same call.
+% Alt: A request passes through the interceptor chain: authentication, authorization and validation, then the handler. From the interceptors, two outputs branch off. To the left, a highlighted audit store, labelled "every change, never sampled; denials best-effort; allowlisted fields, hash-chained, kept long". To the right, a telemetry pipeline labelled "OpenTelemetry: traces, metrics, logs; sampled; short retention". A dashed line labelled "trace ID" connects the two, showing that the audit record carries the trace ID of the same call.
 \begin{tikzpicture}[st/.style={box, text width=3.2cm, font=\footnotesize}, tl/.style={box, text width=3.3cm, font=\scriptsize}]
   \node[st] (req) at (0,3.2) {ClaimDevice request};
   \node[st] (ic) at (0,1.9) {interceptors: authn, authz, validation};
   \node[st] (h) at (0,0.6) {devices handler};
   \draw[flow] (req) -- (ic);
   \draw[flow] (ic) -- (h);
-  \node[hot, text width=3.3cm, font=\scriptsize] (aud) at (-3.7,-0.9) {\textbf{audit store}: every call, never sampled, allowlisted fields, hash-chained, kept long};
+  \node[hot, text width=3.3cm, font=\scriptsize] (aud) at (-3.7,-0.9) {\textbf{audit store}: every change, never sampled; denials best-effort; allowlisted fields, hash-chained, kept long};
   \node[tl] (tel) at (3.7,-0.9) {\textbf{telemetry}: OpenTelemetry traces, metrics, logs; sampled; short retention};
   \draw[flow] (ic.west) -| (aud.north);
   \draw[flow] (ic.east) -| (tel.north);
@@ -132,7 +133,7 @@ message AuditEvent {
   repeated ResourceRef resources = 5;       // on what: device 9f3e..., site 6f1c...
   string outcome = 6;                       // Connect code name: ok, permission_denied...
   string trace_id = 7;                      // join key to observability
-  string source_ip = 8;                     // security and denied events only, short retention
+  bytes source_ip = 8;                      // security events only, sealed under a per-day key
 }
 ```
 
@@ -169,10 +170,18 @@ claim always has its record, and a rolled-back one never does.
 Only successful changes go through the outbox. Every other outcome,
 whether denied, unauthenticated, or rejected by the handler (a wrong
 claim code, a foreign site), leaves no committed transaction to carry
-its record. So the interceptor writes those records directly, through a
-local buffer that survives a slow audit store. For mutating procedures, choose a policy for when even
-the outbox cannot be written: **fail closed**. A change that cannot be
-audited is not made.
+its record. Those records are best-effort. The interceptor writes them
+through a bounded, persistent buffer, so a slow audit store does not
+block requests and a restart does not lose what was queued. The bound
+matters, because unauthenticated calls cost an attacker nothing.
+Repeated unauthenticated events are aggregated per source and time
+window, into one record with a count. When the buffer is still full,
+events are dropped, and the drops are counted and alerted on, so a gap
+is visible rather than silent.
+
+For mutating procedures, choose a policy for when even the outbox cannot
+be written: **fail closed**. A change that cannot be audited is not
+made.
 
 ### What gets audited
 
@@ -183,9 +192,10 @@ gives the audit interceptor a rule that needs no list to maintain:
 
 - **Every procedure is audited** unless its schema declares it free of
   side effects.
-- **Denied and unauthenticated attempts are always audited**, including
-  for read-only procedures. A burst of `permission_denied` from one
-  principal is exactly what an investigation looks for.
+- **Denied and unauthenticated attempts are audited too**, including
+  for read-only procedures, on the best-effort path above. A burst of
+  `permission_denied` from one principal is exactly what an
+  investigation looks for, and an aggregated count still shows it.
 - **Reads of sensitive data** can opt in to auditing with a custom
   method option, even though they have no side effects.
 
@@ -250,6 +260,14 @@ each field, and on what basis, belongs with whoever is accountable for
 data protection in your company. The platform's job is to make
 field-level, enforced retention possible.
 
+Here that cannot mean deleting the field. The record is hash-chained, as
+the next section shows, so changing its bytes breaks the chain. And
+dropping a partition removes whole rows, not one column. So `source_ip`
+is sealed under a per-day key before the record is written, and the
+chain hashes the ciphertext. When the field's retention ends, the day
+key is destroyed. The address can no longer be read, and the chain
+still verifies.
+
 ## Tamper evidence: a hash chain, then a Merkle tree
 
 An audit log is most needed exactly when someone has a reason to alter
@@ -263,8 +281,15 @@ breaks every link after it. With the Go standard library:
 
 ```go
 type Entry struct {
+	Seq      uint64 // position in the chain
 	Record   []byte // the AuditEvent exactly as written, never re-serialised
 	PrevHash []byte // hash of the previous entry, stored alongside
+}
+
+// Anchor commits to a position in the chain: the head hash after Seq.
+type Anchor struct {
+	Seq  uint64
+	Head []byte
 }
 
 func link(prev, record []byte) []byte {
@@ -274,17 +299,25 @@ func link(prev, record []byte) []byte {
 	return h.Sum(nil)
 }
 
-// Verify walks entries from a trusted checkpoint and compares the
-// result with the head anchored in storage the writer cannot modify.
-func Verify(checkpoint []byte, entries []Entry, anchoredHead []byte) bool {
-	prev := checkpoint
+// Verify walks entries from a trusted checkpoint and checks the chain
+// against every anchor in range, at its sequence number. Anchors are
+// sorted by Seq and come from storage the audit writer cannot modify.
+func Verify(checkpoint Anchor, entries []Entry, anchors []Anchor) bool {
+	prev, seq, next := checkpoint.Head, checkpoint.Seq, 0
 	for _, e := range entries {
-		if !bytes.Equal(e.PrevHash, prev) {
+		seq++
+		if e.Seq != seq || !bytes.Equal(e.PrevHash, prev) {
 			return false // a link was altered, inserted or removed
 		}
 		prev = link(prev, e.Record)
+		if next < len(anchors) && anchors[next].Seq == seq {
+			if !bytes.Equal(prev, anchors[next].Head) {
+				return false // the chain no longer matches what was anchored
+			}
+			next++
+		}
 	}
-	return bytes.Equal(prev, anchoredHead)
+	return next == len(anchors) // false if an anchored position is missing
 }
 ```
 
@@ -293,26 +326,38 @@ The code is short. The decisions around it are what make it hold:
 - **Hash the stored bytes.** Protobuf's binary encoding is not canonical:
   the same message can serialise differently across library versions and
   languages. The chain covers the exact bytes written, and verification
-  reads those bytes back. It never decodes and re-encodes them.
+  reads those bytes back. It never decodes and re-encodes them. Sealed
+  fields, such as `source_ip`, are hashed as ciphertext, which is what
+  lets their day key be destroyed later.
 - **One writer per chain.** A chain is a sequence, so something must
   serialise appends. The outbox relay is the natural sequencer, giving one
   chain per block. That is also a sensible unit for verification.
-- **Anchor the head.** On its own, a chain only proves internal
-  consistency. Someone who can rewrite the whole log can recompute every
-  hash, and the stored `PrevHash` values with them. What gives the check
-  its meaning is the comparison with an **anchored** head. Periodically,
-  for example every minute, the relay copies the latest hash to storage
-  the audit writer cannot modify: an object store with write-once
-  retention, or a separate account. An attacker would then need to
-  compromise both places, at the same time, without being noticed.
-- **Know the window.** Entries written since the last anchor can be
-  truncated without detection. The anchor interval is therefore the
-  window of undetectable loss, and should be chosen as such.
+- **Anchor positions, not just hashes.** On its own, a chain only proves
+  internal consistency. Someone who can rewrite the whole log can
+  recompute every hash, and the stored `PrevHash` values with them. An
+  anchor is a commitment to a position, not just a hash: the pair
+  (sequence number, head hash). A separate anchoring job, running under
+  its own identity, writes anchors periodically to a store the audit
+  writer cannot modify: an object store with write-once retention, or a
+  separate account. The relay does not write anchors, so compromising
+  the writer does not give control of them.
+- **Check before anchoring.** Before writing a new anchor, the job checks
+  that the chain still extends the previous one, and alerts if it does
+  not. Verification checks every anchor in range at its sequence number,
+  not only the newest. A rewrite of anything already anchored is then
+  detected, at the next anchoring run or the next verification. It is
+  not prevented.
+- **Know the window.** Without sequence numbers, a log truncated back to
+  any earlier anchor would still match that anchor's hash. With
+  retention, the blind spot was therefore the whole retention period,
+  not one anchor interval. With positions checked, what remains is the
+  entries written since the last anchor. They can be truncated without
+  detection, so the anchoring interval is the window of undetectable
+  loss, and should be chosen as such.
 - **Checkpoint for retention.** Retention deletes the oldest entries, which
-  would make verification from the first entry impossible. Each anchored
-  head doubles as a checkpoint. Verification starts from the newest
-  checkpoint older than the retained data, not from the beginning of
-  time.
+  would make verification from the first entry impossible. Each anchor
+  doubles as a checkpoint. Verification starts from the newest anchor
+  older than the retained data, not from the beginning of time.
 
 When outsiders need proof, Merkle trees are the next step: a customer
 verifying their own records, or an auditor checking that nothing was
@@ -367,8 +412,9 @@ happened during that call", and on-call can go from "this trace failed"
 to "whose request was it".
 
 The last difference is sampling. Traces can be sampled heavily, because
-statistics survive sampling. Audit records are never sampled. An
-investigation that finds 10% of the claims has found nothing.
+statistics survive sampling. Audit records of changes are never
+sampled. An investigation that finds 10% of the claims has found
+nothing. Denied attempts can be aggregated, but never dropped silently.
 
 ## Security logging and the CRA
 
@@ -387,28 +433,34 @@ vulnerability reports from outside is in the
 [disclosure policy post](/blog/security/cra-vulnerability-disclosure-policy).
 
 What the block platform contributes is the evidence. The policy table
-shows what access is allowed. The audit log shows every denied attempt.
-The tamper evidence shows nothing was removed. The trace ID links each
+shows what access is allowed. The audit log shows denied attempts, and
+counts any it had to drop. The tamper evidence shows nothing anchored
+was altered or removed. The trace ID links each
 security event to what the system was doing at the time. The same
 records serve the support team, the on-call engineer and the auditor,
 because they were designed as a contract instead of accumulating as text.
 
 ## From day one
 
-- **Two separate destinations**: an audit store (complete, long retention,
+- **Two separate destinations**: an audit store (complete for changes, long retention,
   restricted access) and a telemetry backend (sampled, short retention).
 - **An `AuditEvent` contract** with time, procedure, principal, resources,
   outcome and trace ID, built by an interceptor and written through the
   block's outbox in the same transaction as the change. Mutating calls
   fail closed if it cannot be written.
-- **Audit by default**: every procedure not marked `NO_SIDE_EFFECTS`, plus
-  every denied or unauthenticated attempt, with a lint on new
-  `NO_SIDE_EFFECTS` markings.
-- **Source IP only on security-relevant events**, with a shorter retention
-  than the rest of the record.
+- **Audit by default**: every procedure not marked `NO_SIDE_EFFECTS`, with
+  a lint on new `NO_SIDE_EFFECTS` markings.
+- **Denied and unauthenticated attempts, best-effort**: through a bounded,
+  persistent buffer, aggregated per source and window, with drops
+  counted and alerted on.
+- **Source IP only on security-relevant events**, sealed under a per-day
+  key that is destroyed when the field's retention ends.
 - **Allowlisted fields only**: never the request message, never tokens,
   secrets, claim codes or personal data beyond stable identifiers.
-- **A hash chain** with its head copied regularly to write-once storage.
+- **A hash chain** with anchors of (sequence number, head hash) written
+  by a separate job, under its own identity, to write-once storage. The
+  job checks each new anchor extends the previous one, and verification
+  checks every anchor in range.
 - **OpenTelemetry instrumentation** in the interceptors, with
   `traceparent` propagated between blocks, a fresh trace started at the
   public edge, and the RPC semantic conventions for names.

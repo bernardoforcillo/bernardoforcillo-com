@@ -44,8 +44,13 @@ mentions:
 
 - In a product built feature by feature, the cost of each new feature rises
   with the size of the product. In a product built from contract-first
-  blocks, the cost of each new block stays roughly flat, while what you can
-  build from the blocks keeps growing.
+  blocks, it stays roughly flat, and falls as the blocks cover more of the
+  domain, until it levels off.
+- "Compounding" here means **amortisation plus reuse**, not a network
+  effect: each block reuses investments made once (code generation,
+  interceptors, compatibility checks), so their cost is spread over more
+  blocks, and the gap to the feature-by-feature curve widens with every
+  feature.
 - Three mechanisms drive the compounding: **generated clients** (every
   block is immediately usable by every consumer), **interceptors** (a
   security control written once runs on every call, including calls added
@@ -56,12 +61,16 @@ mentions:
   language.
 - `buf breaking` compares the schema against its last released version.
   For a product with devices and mobile apps in the field, `WIRE_JSON` is
-  the sensible minimum.
+  the sensible minimum. It checks structure, not meaning, so tightened
+  validation, new enum values and changed meanings are breaking by review
+  rule.
 - Keep the contracts, the blocks and the generated clients in **one
-  repository**. A contract change then lands everywhere in a single atomic
-  change. Google, Meta, Microsoft and Uber all chose a monorepo for that
-  kind of reason. At their scale it took custom tooling, but at a minimum
-  scalable product's scale it takes a workspace file.
+  repository**. A contract change then lands in the schema, the server and
+  every client you deploy yourself in one reviewed change. Clients already
+  in the field still run old versions, so compatibility is checked against
+  what was released. For a small team, that is the whole case. Past one
+  team, choose by who owns what: Google and Meta chose one repository,
+  Amazon and Netflix many, and both work.
 - The compounding has limits. A bad contract compounds too, and code
   generation is tooling someone has to own.
 
@@ -71,10 +80,10 @@ secure blocks. Start with
 article is
 [Protobuf and Connect](/blog/engineering/protobuf-connect-contracts)._
 
-## Linear cost, multiplying value
+## Flat marginal cost, compounding value
 
 The [manifesto](/blog/engineering/minimum-scalable-product) claimed that a
-product built from blocks gets faster to change as it grows, while a
+product built from blocks keeps its speed of change as it grows, while a
 product built feature by feature gets slower. That is a strong claim, and
 it deserves an argument rather than a slogan.
 
@@ -93,35 +102,43 @@ on everything already there:
 
 - It can be **combined with every existing block**. With *b* blocks, the
   number of distinct subsets a feature could draw on is two to the power
-  *b*.
-  Most of those combinations are meaningless, of course, but the space of
-  possible features grows much faster than the number of blocks.
+  *b*. That number measures possibility, not value. Most combinations are
+  meaningless, and every one a feature actually uses is also an
+  integration path someone has to test and maintain.
 - It is **immediately available to every consumer**: the web app, the
   mobile apps, other blocks and later a partner integration. With *b*
-  blocks and *l* client languages there are *b* × *l* typed client libraries, and
-  none of them was written by hand.
+  blocks and *l* client languages there are *b* × *l* typed client
+  libraries. That grows linearly, but none of them was written by hand.
 - It **inherits every cross-cutting control** already in place, such as
   authentication, authorization, audit, validation and rate limiting,
   without writing any of them.
 
-This is the sense in which the value grows faster than the cost. The cost
-of the platform grows with the number of blocks. What you can build from
-it grows with the number of *useful combinations* of blocks, and in the
-best case that is exponential. In practice, the useful combinations are a
-small fraction of the possible ones, so the honest claim is
-"super-linear": every block makes the next feature cheaper, and the effect
-grows as blocks accumulate. I have no benchmark to offer for that, and I
-would distrust anyone who claimed one. What I can offer is the mechanism,
-in three parts.
+None of these mechanisms is super-linear on its own. Generated clients
+scale with blocks times languages. Interceptors spread a fixed cost over
+more blocks. A compatibility check avoids a risk on each change. The
+honest claim is about the **marginal cost** of the next feature. Without
+contracts it rises, because each feature has more existing code to work
+around. With them it stays roughly flat, because each new block reuses
+investments made once (code generation, interceptors, checks), and their
+cost is spread over more blocks. It also falls while the blocks come to
+cover more of the domain, since a feature whose blocks already exist is
+mostly assembly. Once the domain is covered, it levels off.
+
+That is what "compounding" means in this series: amortisation plus reuse,
+not a network effect. Each feature is cheaper than it would have been
+without the blocks, and the gap between the two curves widens with every
+feature shipped. I have no benchmark to offer for that, and I would
+distrust anyone who claimed one. What I can offer is the mechanism, in
+three parts.
 
 ```tikz Cost of the next feature as the product grows (qualitative).
-% Alt: A qualitative chart with no numbers. The horizontal axis is product size (features shipped); the vertical axis is the cost of the next feature. One curve, labelled "feature by feature", starts low and rises steadily, getting steeper. A second curve, labelled "contract-first blocks", starts slightly higher, because of the up-front cost of contracts, then stays roughly flat and slowly falls as more blocks exist to assemble from. The curves cross after the first few features.
+% Alt: A qualitative chart with no numbers. The horizontal axis is product size (features shipped); the vertical axis is the cost of the next feature. One curve, labelled "feature by feature", starts low and rises steadily, getting steeper. A second curve, labelled "contract-first blocks", starts slightly higher, because of the up-front cost of contracts, then stays roughly flat, falls as more blocks exist to assemble from, and levels off once the domain is covered. The curves cross after the first few features.
 \begin{tikzpicture}[x=1cm, y=1cm]
   \draw[flow] (0,0) -- (8,0) node[note, anchor=north east, yshift=-0.1cm] {product size (features shipped)};
   \draw[flow] (0,0) -- (0,4.5) node[note, anchor=south west, xshift=0.1cm] {cost of the next feature};
   \draw[thick, draw opacity=0.55] (0.2,0.6) .. controls (3,1.0) and (5.5,2.0) .. (7.6,4.2);
   \node[note, anchor=west] at (4.2,3.6) {feature by feature};
-  \draw[very thick, draw=accent] (0.2,1.3) .. controls (2.5,1.4) and (5,1.2) .. (7.6,0.9);
+  \draw[very thick, draw=accent] (0.2,1.3) .. controls (2.5,1.4) and (4.2,0.9) .. (7.6,0.9);
   \node[note, anchor=west] at (5.0,0.55) {contract-first blocks};
 \end{tikzpicture}
 ```
@@ -202,7 +219,9 @@ Two consequences follow. First, the server's interceptor is the
 authority. Client-side checks are a convenience for the user, never a
 control. Second, the rule is part of the reviewed contract. Tightening or
 loosening a constraint is a visible schema change, not an edit buried in a
-handler.
+handler. Visible is not the same as checked, though. Raising `min_len`
+from 8 to 10 rejects requests that old clients still send, and
+`buf breaking` does not flag it. The next section says how to catch it.
 
 ## Breaking changes become a CI failure
 
@@ -256,10 +275,21 @@ also `PACKAGE`), not to the wire ones, and `use` accepts individual rules as
 well as categories, so you can add them on their own.
 
 In CI, the check runs against the last released version, and a pull
-request that would break a client in the field fails before it is merged.
-`buf lint` runs in the same step with its `STANDARD` rule set, which
-enforces naming and structure conventions like the ones from the previous
-article.
+request that would break the wire format of a client in the field fails
+before it is merged. `buf lint` runs in the same step with its `STANDARD`
+rule set, which enforces naming and structure conventions like the ones
+from the previous article.
+
+The check sees structure, not meaning. It does not flag a tightened
+protovalidate rule, a new enum value that an old client has no case
+for, or a field that keeps its number and type but changes what it
+means. Those need a review rule: treat validation tightening and enum
+additions as breaking, and have the reviewer ask what each old client
+does with them. Hyrum's law applies to new contracts too. Callers come
+to depend on the order of a list, on default values and on which error
+code comes back, none of which the schema states. Writing those down in
+the schema's comments, or changing them only as deliberately as a field,
+is part of keeping the contract.
 
 For connected products this is more than hygiene. Devices and mobile apps
 on old versions are exactly the clients you cannot fix the same day. From December 2027, the
@@ -283,20 +313,30 @@ clients are published as packages that the web app, the mobile apps and
 other blocks import at some version. Adding a field means changing the
 schema, releasing it, regenerating and publishing the clients, then
 opening a pull request in every consumer to bump the version. Each step
-waits for the one before. Meanwhile, different consumers run different
-versions of the same contract, and whether it all still fits together is
-discovered in production.
+waits for the one before. The wire stays safe, because `buf breaking`
+against a schema registry works across repositories as well as inside
+one. What the split adds is latency and skew: for a while, consumers you
+deploy yourself run different versions of the same contract, and keeping
+them in step is coordination work.
 
 In a monorepo the same change is **one pull request**:
 
 - the schema change, the server implementation and the updated clients
   are reviewed together, by the people who own each part;
-- `buf breaking` runs against the main branch of the same repository, so
-  "the last released version" is never ambiguous;
+- `buf breaking` runs against the tag of the last release in the same
+  repository, not against the main branch, because devices and apps run
+  what was released, not what was merged;
 - the generated code cannot be out of date, because it is regenerated in
   the same build that tests it;
-- there is exactly one version of each contract inside the product, so no
-  consumer is stranded on an old one.
+- there is exactly one version of each contract *in source*, so no client
+  you deploy yourself, such as the web app or another block, is stranded
+  on an old one.
+
+That last point has a limit. One version in source is not one version in
+deployment. A device's firmware and a mobile app on an old release still
+run the contract they were built from, which is why compatibility is
+checked against the release. What the monorepo removes is skew between
+the clients you deploy yourself.
 
 The security mechanisms gain too. The authentication, authorization and
 audit interceptors are a library inside the same repository, so a fix to
@@ -310,7 +350,8 @@ fix through a dozen repositories at a dozen paces.
 
 This is not a fringe choice. Some of the largest engineering
 organisations in the world keep most of their code in one repository, and
-they have written about why.
+they have written about why. Their reasons are not quite a small team's,
+though.
 
 - **Google.** Rachel Potvin and Josh Levenberg described Google's model in
   *Communications of the ACM* in 2016: "Google's monolithic repository
@@ -332,15 +373,25 @@ they have written about why.
   than 100 to nearly 10,000 a month.
 
 The pattern in these stories matters more than the logos. Each company
-chose one repository for the reasons above: one source of truth, changes
-that land atomically, and code that can be reused instead of copied. Each
-then paid for that choice in **tooling**: a new source-control system at
-Meta, a virtual file system at Microsoft, a new build system at Uber.
-Those costs come from scale: tens of millions of files and thousands of
-engineers.
+chose one repository for reasons of coordination at its scale: one
+source of truth, changes that land atomically, and code that can be
+reused instead of copied, across thousands of engineers. Each then paid
+for that choice in **tooling**: a new source-control system at Meta, a
+virtual file system at Microsoft, a new build system at Uber.
 
-A minimum scalable product has the benefits without that bill. At the
-scale of a few blocks and a few clients, a monorepo needs only the
+The counter-examples are just as large. Amazon and Netflix have
+prospered with many repositories and services owned team by team. Their
+choice fits an organisation where each team owns its services end to end
+and talks to others through published interfaces. Neither model is the
+right one in general. Past one team, choose by who owns what: shared
+ownership of contracts and libraries favours one repository, separate
+ownership favours many, with a registry checking the contracts between
+them.
+
+For a small team the case is simpler, and it does not rest on Google.
+One person can change the schema, the server and the clients in one
+review, and see the whole effect before merging. At the scale of a few
+blocks and a few clients, a monorepo needs only the
 standard workspace features of the languages you already use, such as a
 `go.work` file for Go modules and a pnpm or npm workspace for TypeScript.
 The repository behind this site is a small example: a Go server and a
@@ -406,6 +457,8 @@ contracts small and treating the tooling as part of the product.
 - **`buf lint` and `buf breaking`** in CI, with breaking checks at
   `WIRE_JSON` or stricter plus the no-delete rules for services and RPCs,
   run against the last released version.
+- **A review rule for what the check cannot see**: tightened validation
+  and new enum values are treated as breaking changes.
 - **Resource-level authorization inside each block**, behind the
   interceptors, not instead of them.
 - **One repository** for the contracts, the blocks, the interceptors and

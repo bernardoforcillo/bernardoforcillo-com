@@ -294,9 +294,16 @@ Two more checks belong in the same test. The first queries the role's
 attributes, and fails if the application role owns any table or has
 `BYPASSRLS`. The second checks that the only way past the policies is
 the identity article's pair of `SECURITY DEFINER` functions for claiming
-and releasing. Their owner must have no other privileges, and the
-application role must be able to execute them and nothing like them.
-That turns a deployment mistake into a red build.
+and releasing. Their owner must hold exactly `SELECT` and `UPDATE` on
+`devices` and no other privilege. No role other than the application
+role may have `EXECUTE` on them, `PUBLIC` included, and each must set its
+own `search_path`. Calling the claim function with no tenant set must
+raise an error. That turns a deployment mistake into a red build.
+
+These tests prove that a forgotten tenant filter returns nothing. They
+do not prove more than that: a session that can run arbitrary SQL can
+set any tenant, so RLS is a backstop for bugs, not a boundary against an
+attacker inside the database.
 
 ### Every invalid claim looks the same
 
@@ -315,11 +322,15 @@ mentions "already claimed" is exactly the leak the single error code was
 meant to prevent, and only a byte comparison catches it.
 
 Timing is the other channel. A test can't prove two paths take the same
-time, but it can check the structural cause of a difference. The HMAC of
-the submitted code must be computed before the lookup, on every path:
-for a malformed serial, an unknown one and a valid one alike. A unit
-test with a counting fake for the MAC function can check that it is
-called exactly once per request, whatever the outcome.
+time, but it can check the structural cause of the largest difference.
+For every request that passes the throttle, the HMAC of the submitted
+code must be computed before the lookup, for an unknown serial and a
+valid one alike. A malformed serial never reaches the handler: it is
+`invalid_argument` from the validation rules. A unit test with a
+counting fake for the MAC function can check that it is called once per
+live key version, whatever the outcome. This removes the largest timing
+difference, not every one, which is acceptable because serials are
+printed on boxes and are not treated as secret.
 
 The throttle's answer belongs in the same table. Once a serial is
 throttled, the response must be identical whether the serial exists or
@@ -373,14 +384,17 @@ often enough to be caught.
 The [threat-model article](/blog/engineering/threat-model-the-blocks)
 found that a hard lockout per serial lets anyone lock a buyer out of
 their own device. **`TestClaimDevice_ThrottleNeverLocks`** encodes the
-decision it led to. With a fake clock, one account keeps sending wrong
-codes for a serial, and never stops. Meanwhile, another account sends
-the right code. The test asserts that the second account's delay never
-exceeds the cap on the per-serial delay, however long the attack goes
-on, and that its claim succeeds within that cap. A second assertion
-checks that the first account's attempts produced an alert event. Without a fake clock, this test would
-either sleep or not exist, so the throttle takes its clock as a
-dependency from the start.
+decision it led to. With a fake clock, many attacker accounts, in
+parallel, keep sending wrong codes for one serial, and never stop. A
+single attacker would only test the per-account limit, which is the
+easy half. Meanwhile, the buyer's account sends the right code. The test
+asserts that the buyer's delay never exceeds the cap on the per-serial
+delay, however long the attack goes on, and that the claim succeeds
+within that cap. A second assertion checks that the campaign produced an
+alert event. A third case takes the throttle's store down, and checks
+that claims still succeed or fail on the code alone and that an alert
+fires. Without a fake clock, this test would either sleep or not exist,
+so the throttle takes its clock as a dependency from the start.
 
 ### Audit fails closed
 
@@ -395,17 +409,29 @@ attempt on A's site, produces exactly one audit event with outcome
 
 ### The hash chain detects tampering
 
-The audit article's `Verify` function takes a trusted checkpoint, a run
-of entries and the anchored head. Its tests are the attacks it exists
-to detect. Starting from a valid chain, each case makes one change:
+In the audit article, an anchor is a pair of a sequence number and a
+head hash, written by a separate anchoring job under its own identity,
+not by the relay. `Verify` takes a run of entries and every anchor in
+that range, and checks the chain against each anchor at the anchor's
+sequence number, not only against the latest head. Its tests are the
+attacks it exists to detect. Starting from a valid chain, each case
+makes one change:
 
 - edit one byte of one record;
 - delete a record from the middle;
 - swap two adjacent records;
-- truncate the last record without moving the anchored head.
+- truncate the last record without moving the anchored head;
+- rewrite a middle record and recompute the rest of the chain: the new
+  head is self-consistent, so verification must fail against the
+  earlier anchors.
 
 Each modified chain must fail verification, and the original must pass.
-One more case documents a limit rather than a defence: records appended
+Two more cases check the rest of the design. Destroying the day key
+that sealed a record's `source_ip` leaves the chain verifiable, because
+the chain hashes the ciphertext. And the anchoring job, given a chain
+that does not extend its previous anchor, writes no new anchor and
+raises an alert. One more case documents a limit rather than a defence:
+records appended
 after the last anchor and then removed, together with the head, before
 the next anchor are not detected. The audit article describes this
 window, and the test pins it, so that anyone shortening the anchoring
@@ -420,8 +446,14 @@ The [secrets article](/blog/engineering/secrets-configuration-keys)
 designed for two valid key versions at once. **`TestKeyRing_Overlap`**
 signs a token with the old key, adds the new one, and checks that both
 verify. It then retires the old key and checks that its tokens are
-refused while new ones still pass. The same structure applies to the
-claim-code HMAC key and to the device CA's intermediate. Rotation that
+refused while new ones still pass, and that a `kid` dropped by the
+operator command is refused on the next request. The same structure
+applies to the device CA's intermediate. The claim-code HMAC key
+differs, because a sticker cannot be re-keyed.
+**`TestClaimCodeKey_Rotation`** makes stock under the old version,
+rotates, and makes new stock under the new one. Both batches must claim.
+Retiring the old version must be refused while any device made with it
+is unclaimed, and allowed once the last one is claimed. Rotation that
 is never exercised in a test tends to fail the first time it is needed,
 during an incident.
 
@@ -504,13 +536,16 @@ deliberate:
 - **Tenant isolation tests for reads and writes**, driven from the
   descriptors for reads.
 - **RLS tests as the application role**, against a real PostgreSQL, plus
-  a check that the role owns nothing and cannot bypass RLS.
+  a check that the role owns nothing and cannot bypass RLS, and that no
+  other role can execute the two `SECURITY DEFINER` functions.
 - **Byte-identical failure responses** for every invalid claim.
 - **The concurrent claim test**: exactly one wins.
 - **Throttle, audit and hash-chain tests**, as above, with an injected
-  clock.
-- **A key-rotation overlap test** for the token signing keys and the
-  claim-code HMAC key.
+  clock, many attacker accounts in parallel, and every anchor in range
+  checked.
+- **A key-rotation overlap test** for the token signing keys, and a
+  rotation test for the claim-code HMAC key in which the old version
+  stays verify-only until its stock is claimed.
 - **Fuzz targets for canonicalisation and the request edge**, with their
   corpora committed.
 - **ASVS Level 1** as the checklist for anything the tests don't cover.

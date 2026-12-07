@@ -1,7 +1,7 @@
 ---
 title: 'From blocks to platform, and from a monolith to blocks'
 seoTitle: 'From blocks to platform: an internal platform, or a monolith split'
-description: 'When a set of blocks becomes an internal development platform, how to measure it, and how to reach the same place from an inherited monolith: security at the edge first, the contract as it is, shadow reads, routing, and the data last.'
+description: 'When a set of blocks becomes an internal development platform, how to measure it, and how to reach the same place from an inherited monolith: security at the edge first, the contract as it is, a translation layer, shadow reads, routing, and the data last.'
 date: 2026-12-06
 tags:
   - platform engineering
@@ -52,11 +52,13 @@ mentions:
   boundaries is a valid, often better, way to run them. Split a block
   out when its scaling or release cadence demands it.
 - From an inherited monolith, the order matters:
-  1. security at the edge first;
+  1. security at the edge first, in report-only mode until every route
+     has a rule;
   2. then the contract as the system behaves today, quirks included;
-  3. then shadow reads compared on decoded messages;
-  4. then routing, one procedure at a time;
-  5. the data last.
+  3. then a translation between the old routes and the new procedures;
+  4. then shadow reads compared on decoded messages;
+  5. then routing, one procedure at a time;
+  6. the data last.
 
 _Part of a series on building digital products as small platforms of
 secure blocks. Start with
@@ -152,6 +154,11 @@ records. The other three need incidents linked to the deployments that
 caused them, which is a habit of the incident process rather than a
 feature of the pipeline.
 
+The metrics show trends, not causes. A better lead time does not say
+whether the platform or a quieter quarter produced it. With a handful of
+deployments a week, the numbers are noisy: read them over quarters, not
+weeks, and next to the adoption numbers below.
+
 The platform's own health has numbers too, and the earlier articles
 already produce them:
 
@@ -232,7 +239,11 @@ have started with a monolith that got too big and was broken up". A
 platform of blocks is a monolith that was built to be broken up. Split a
 block into its own deployment when its scaling, its release cadence or
 its failure isolation clearly differs from the rest. The contract makes
-the split a deployment change, not a rewrite.
+the split a deployment change for the interface, not a rewrite. It does
+not make it free. A call that was in-process now has latency and can
+fail partially, so timeouts, retries and the caller's failure handling
+need redesign, and any transaction that spanned the two blocks has to
+become something else, such as an outbox and a compensating step.
 
 ## From an inherited monolith to blocks
 
@@ -250,16 +261,18 @@ which "we move bits of behavior from the legacy system into the new code
 base". The steps below apply it with the tools of this series.
 
 ```tikz Extracting a block from an inherited monolith, in order.
-% Alt: Five stages in a vertical flow. First, put the platform's edge in front of the monolith: authentication, policy and audit interceptors, so security improves before anything moves. Second, write the contract for one capability as the system behaves today, including its quirks. Third, build the new block and shadow read-only calls to it, comparing decoded responses without serving them. Fourth, route procedures to the new block one at a time, with internal callers moved behind an abstraction. Fifth, move the data last, filled from the monolith through an outbox or change capture, never by dual writes.
+% Alt: Six stages in a vertical flow. First, put the platform's edge in front of the monolith: authentication, policy and audit interceptors, in report-only mode until every route has a rule, so security improves before anything moves. Second, write the contract for one capability as the system behaves today, including its quirks. Third, translate between the monolith's old routes and the new procedures, by transcoding at the gateway or by limiting the next steps to callers moved to the generated client. Fourth, build the new block and shadow read-only calls to it, comparing decoded responses without serving them. Fifth, route procedures to the new block one at a time, with internal callers moved behind an abstraction. Sixth, move the data last, filled from the monolith through an outbox or change capture, never by dual writes.
 \begin{tikzpicture}[node distance=0.4cm, st/.style={box, text width=4.2cm, font=\footnotesize}, side/.style={note, anchor=west, text width=3.6cm}]
   \node[st] (a) {1. Edge first: identity, policy, audit};
   \node[st, below=of a] (b) {2. Contract as it behaves today};
-  \node[st, below=of b] (c) {3. Shadow reads, compare decoded};
-  \node[st, below=of c] (d) {4. Route procedures one by one};
-  \node[hot, text width=4.2cm, font=\footnotesize, below=of d] (e) {5. Data last: outbox or change capture};
-  \foreach \u/\v in {a/b, b/c, c/d, d/e}{\draw[flow] (\u) -- (\v);}
-  \node[side] at ([xshift=0.3cm]a.east) {security improves before anything moves};
+  \node[st, below=of b] (t) {3. Translate old routes to procedures};
+  \node[st, below=of t] (c) {4. Shadow reads, compare decoded};
+  \node[st, below=of c] (d) {5. Route procedures one by one};
+  \node[hot, text width=4.2cm, font=\footnotesize, below=of d] (e) {6. Data last: outbox or change capture};
+  \foreach \u/\v in {a/b, b/t, t/c, c/d, d/e}{\draw[flow] (\u) -- (\v);}
+  \node[side] at ([xshift=0.3cm]a.east) {report-only until every route has a rule};
   \node[side] at ([xshift=0.3cm]b.east) {Hyrum's law: quirks are part of it};
+  \node[side] at ([xshift=0.3cm]t.east) {transcode, or migrated callers only};
   \node[side] at ([xshift=0.3cm]c.east) {only NO\_SIDE\_EFFECTS procedures};
   \node[side] at ([xshift=0.3cm]e.east) {never dual writes};
 \end{tikzpicture}
@@ -281,6 +294,13 @@ descriptor walk becomes a walk over the monolith's routes. Every denied
 call is audited. The routes nobody can account for show up immediately,
 as policy entries with no owner in the code-owners rules.
 
+Deny by default cannot be switched on in front of a system that already
+serves traffic, because on the first day most routes have no rule. The
+gateway starts in report-only mode: it evaluates every policy and
+records what it would have denied, but lets the call through. When
+every route has a rule and the report has stayed clean, it starts to
+enforce.
+
 ### 2. The contract as the system behaves today
 
 The next step writes the `.proto` contract for one capability, starting
@@ -298,7 +318,31 @@ version too. Improvements come later, through the deprecation
 process of the [lifecycle article](/blog/engineering/updates-and-lifecycle),
 once the callers can be counted.
 
-### 3. Shadow the reads, compare decoded messages
+### 3. Translate between the old routes and the new procedures
+
+The existing callers speak the monolith's REST shape, not Connect. A
+request to `GET /api/devices/42` is not a call to
+`/devices.v1.DeviceService/GetDevice`, and nothing in the later steps
+works until something maps one to the other. There are two ways to do
+it.
+
+- **Transcode at the gateway.** HTTP annotations (`google.api.http`) on
+  the contract map each procedure to the old route, and a transcoder such
+  as [Vanguard](https://github.com/connectrpc/vanguard-go), from the
+  Connect project, serves the old REST shape in front of the new
+  procedures. Old callers do not change.
+- **Move callers first.** The shadow and routing steps apply only to
+  callers moved to the generated client. The rest keep calling the
+  monolith's routes until they move.
+
+For callers that still speak the old shape, compare at the level of the
+old route: the same REST request goes to the monolith and, through the
+transcoder, to the new block, and the two REST answers are compared. The
+shadow handler below is written for that position too. Its candidate is
+then the transcoder with the new block behind it, and `readOnly` maps the
+old route to the procedure it stands for.
+
+### 4. Shadow the reads, compare decoded messages
 
 Before any caller depends on the new block, it can be tested against
 real traffic. For read-only unary procedures, the gateway serves every
@@ -371,12 +415,12 @@ comparison reports differences that are not there. The differences that
 remain after decoding are the quirks from step 2, found before a caller
 finds them.
 
-### 4. Route procedures one at a time
+### 5. Route procedures one at a time
 
 When a procedure's shadow differences reach zero, the gateway routes it
 to the new block. Routing is per procedure, so a rollback is a one-line
 change. Read procedures move first. A write procedure can move too, but
-until step 5 the new block implements it by calling back into the
+until step 6 the new block implements it by calling back into the
 monolith, which stays the only writer of the data. External callers move by routing. Code inside the monolith that
 calls the capability directly moves by
 [branch by abstraction](https://martinfowler.com/bliki/BranchByAbstraction.html),
@@ -385,7 +429,7 @@ gradual way". The monolith's internal callers go through an interface
 first, the interface switches to the new block's generated client, and
 the old implementation is deleted when nothing uses it.
 
-### 5. The data last
+### 6. The data last
 
 The hardest part of every extraction is the data, which is why it comes
 last. Until this step, the new block reads the monolith's data through
@@ -426,9 +470,12 @@ one reused what the earlier articles had built. The table at the top of
 this article is the result.
 
 The price of building it this way is paid early, and it is mostly
-discipline rather than infrastructure. Every "From day one" list in the
-series is short, and every "Can wait" list names the signal that ends
-the wait. That pairing is the method: build the blocks that are expensive
+discipline rather than infrastructure. Each "From day one" list in the
+series is short on its own. Added up, they are not small. For a team of
+two or three, take the lists of the first four articles on day one, and
+treat the rest as the next quarter's work, in the order the
+[threat model](/blog/engineering/threat-model-the-blocks) puts them.
+Every "Can wait" list names the signal that ends the wait. That pairing is the method: build the blocks that are expensive
 to add later, defer everything else, and know what will tell you it is
 time.
 
@@ -442,8 +489,11 @@ time.
 - **Boundaries enforced inside one deployment**: blocks call each other
   only through generated clients, checked from the import graph.
 - **For an inherited system**:
-  - the edge interceptors in front of it before any extraction;
+  - the edge interceptors in front of it before any extraction, in
+    report-only mode until every route has a rule;
   - a contract written from current behaviour;
+  - a translation between old routes and new procedures, or a scope
+    limited to callers moved to the generated client;
   - shadowing for read-only procedures;
   - the outbox or change capture instead of dual writes.
 

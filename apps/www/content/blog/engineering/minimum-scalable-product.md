@@ -1,7 +1,7 @@
 ---
 title: 'Build a minimum scalable product, not a minimum viable one'
 seoTitle: 'Minimum scalable product: a small platform, not a small app'
-description: 'Why the MVP never gets thrown away, and how to start with a few secure, contract-first building blocks so every iteration gets faster.'
+description: 'Why the MVP that is code rarely gets thrown away, and how to start the codebase you keep with a few secure, contract-first building blocks.'
 date: 2026-12-05
 tags:
   - minimum scalable product
@@ -33,15 +33,21 @@ mentions:
 
 **Key takeaways**
 
-- The MVP is sold as a disposable experiment. In practice it ships, gains
-  users and becomes the foundation. Its shortcuts become everyone's starting
-  point.
+- An MVP is an experiment, and the best ones are often no code at all.
+  When it is code, it often ships, gains users and becomes the foundation.
+  Its shortcuts become everyone's starting point.
+- A minimum scalable product applies from the **first codebase you intend
+  to keep**. It is a bet that the product survives, and its cost is paid
+  even when it doesn't.
 - A **minimum scalable product** keeps the feature scope just as small but
   builds a different thing: a small **platform** of a few building blocks,
   each a domain concept behind a clear contract. Features are assembled
   from blocks.
-- The value of that shape compounds. Every block added makes the next
-  feature cheaper, because the next feature is mostly assembly.
+- The value of that shape compounds, in a precise sense: code generation,
+  security checks and compatibility checks are built once and reused by
+  every block. The cost of the next feature stays roughly flat instead of
+  rising, and falls as the blocks cover more of the domain, because the
+  next feature is mostly assembly.
 - Security belongs **inside** the blocks: identity, authorization, audit
   and validation are blocks too, and update signing keys have exactly one
   owner. Whoever assembles a feature
@@ -58,7 +64,7 @@ _This is the first article in a series on building digital products as
 small platforms of secure blocks. The full list is
 [at the end](#the-series)._
 
-## Why the MVP doesn't get thrown away
+## Why the MVP often doesn't get thrown away
 
 Eric Ries defined the minimum viable product as "that version of a new
 product which allows a team to collect the maximum amount of validated
@@ -66,7 +72,15 @@ learning about customers with the least effort". That is a definition of an
 *experiment*, and Ries is explicit that it "is not about creating minimal
 products". The point is to learn, not to ship something small.
 
-What often happens is different. The experiment works, or works
+Many good MVPs, including several of Ries's own examples, involve no
+product code at all: a landing page, a concierge service run by hand, a
+"Wizard of Oz" front end with people doing the work behind it. Nothing in
+this series argues against them. Before you know anyone wants the product,
+run the experiment without code, or with code you actually mean to throw
+away.
+
+The trouble starts when the MVP is code. What often happens then is
+different. The experiment works, or works
 well enough, and the team is asked to keep going. Nobody schedules the
 rewrite, because the product is now earning, and a rewrite earns nothing
 until it is finished. So the experiment becomes the product, and every
@@ -89,10 +103,19 @@ away. The cost of that assumption is paid in every later iteration, and it
 grows: each feature is built on top of the shortcuts, so each one adds more
 to the pile it has to work around.
 
-The usual answer is "we'll pay down the debt later". That works only if the
-debt is local. Shortcuts in the *shape* of the system, such as where
+The usual answer is "we'll pay down the debt later". That works well when
+the debt is local. Shortcuts in the *shape* of the system, such as where
 security is enforced or how components talk to each other, are not local.
-They are in every feature.
+They are in every feature. Shape debt can still be paid down, step by
+step, as the [last article](/blog/engineering/from-blocks-to-platform#from-an-inherited-monolith-to-blocks)
+of the series shows, but each step touches every feature that depends on
+the shape, and the bill is far larger than drawing the edges at the start.
+
+That sets the scope of the idea. A minimum scalable product applies from
+the first codebase you intend to keep. It is a bet that the product
+survives. Like any bet, its cost is paid even when it loses, which is why
+the scope of what is built up front stays as small as the series can make
+it.
 
 ## A small platform, not a small app
 
@@ -115,8 +138,9 @@ and the tenth. In an app built feature by feature, each new feature reaches
 into the internals of the ones before it, and the cost of change rises with
 the number of features. In a product built from blocks, each new feature is
 mostly assembly of blocks that already exist. The cost of change should
-stay roughly flat, and can fall, because the set of blocks keeps getting
-richer. That is a claim worth arguing properly, limits included, and the
+stay roughly flat, and can fall while the blocks come to cover more of the
+domain, then level off once they cover it. That is a claim worth arguing
+properly, limits included, and the
 [fourth article](/blog/engineering/compounding-value-of-contracts) does.
 
 Over time the set of blocks turns into something larger than any one
@@ -176,9 +200,12 @@ transport is **ConnectRPC**. I picked them for properties, not fashion:
   and HTTP/3, and Connect servers handle gRPC-Web requests from browsers
   "without a translating proxy". A minimum scalable product does not need
   new infrastructure to adopt it.
-- Tooling such as `buf breaking` compares a schema against its previous
-  version and fails the build when a change would break existing clients.
-  The contract cannot drift silently.
+- Tooling such as `buf breaking` compares a schema against its released
+  version and fails the build when a change would break the wire format
+  or the generated code of existing clients. It checks structure, not
+  meaning: a tightened validation rule or a field whose meaning changed
+  still needs a reviewer who treats it as breaking. The contract's shape
+  cannot drift silently. Its meaning is guarded by review.
 
 The argument does not depend on these two tools. The same case can be made
 with OpenAPI or GraphQL and a strict compatibility check. What matters is
@@ -245,7 +272,11 @@ Here is what a minimum scalable product does **not** require:
   blocks maintained by the same people who build features.
 - **Every block up front.** Blocks are found, not planned in a workshop.
   You extract one when a second feature needs it, or when it carries a
-  security property that must not be re-implemented.
+  security property that must not be re-implemented. Before
+  product–market fit the business itself is the unknown, so the first
+  boundaries are guesses. Keep the first contracts few and narrow:
+  moving an operation from one block to another later has no compatible
+  path, only a migration of every client.
 
 The discipline is the reverse of gold-plating: build the *edges* early and
 the *volume* late. Edges are boundaries, contracts and the security
@@ -279,8 +310,11 @@ can't wait any longer.
 
 ## From day one
 
-These are small and mostly one-time: days of setup at the start, not a
-quarter of platform work.
+This list is short, and so is each later article's. Added up across the
+series, though, the day-one lists are not small. For a team of two or
+three, take the lists of the first four articles on day one, and treat
+the rest as the next quarter's work, in the order the
+[threat model](/blog/engineering/threat-model-the-blocks) puts them.
 
 - **A short list of blocks**, three to six, each named after a domain
   concept, with a written boundary: what it owns and what it doesn't.
@@ -290,12 +324,13 @@ quarter of platform work.
   denying by default.
 - **Validation declared in the contract**, not in the client.
 - **A compatibility check in CI** that fails when a contract change would
-  break an existing client.
+  break an existing client, plus a review rule for the changes it cannot
+  see.
 - **One way to log state-changing calls**, shared by every block.
 - **One repository** for the contracts, the blocks and the clients, so a
-  contract change lands everywhere at once. The
+  contract change lands in every client you deploy yourself at once. The
   [fourth article](/blog/engineering/compounding-value-of-contracts#one-repository-the-multiplier-on-all-three)
-  explains why Google, Meta, Microsoft and Uber work this way.
+  explains why that suits a small team, and where the case for it ends.
 
 ## Can wait
 

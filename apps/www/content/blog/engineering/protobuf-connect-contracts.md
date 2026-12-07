@@ -34,7 +34,8 @@ mentions:
   client: web, mobile, device firmware and other blocks.
 - **Protocol Buffers** give you a compact schema with explicit rules for
   evolving it: field numbers are never reused, deleted ones are reserved,
-  new fields are ignored by old readers.
+  new fields are skipped by old binary readers. JSON codecs and
+  full-object updates need care of their own.
 - **ConnectRPC** serves that contract over plain HTTP. One handler accepts
   the Connect protocol, gRPC and gRPC-Web, and browsers can call it without
   a translating proxy.
@@ -84,7 +85,10 @@ contract that already exists, instead of the contract being reverse
 engineered from an implementation. Three things follow:
 
 1. There is **one source of truth**. The schema file is the contract. Every
-   client is generated from the same file, so they cannot disagree.
+   client is generated from the same file, so clients built from the same
+   version of it cannot disagree. Clients already deployed, such as an old
+   app version or a device's firmware, still run the version they were
+   built from. The evolution rules below exist for them.
 2. **Changes are visible.** A change to the contract is a diff to a schema
    file, which is reviewed, and which a machine can check for
    compatibility. The [next article](/blog/engineering/compounding-value-of-contracts)
@@ -173,7 +177,15 @@ generated like everything else.
 **Versioning.** Protobuf has explicit rules for evolving a message without
 breaking the code that reads it:
 
-- Adding a field is safe. Old readers ignore fields they don't know.
+- Adding a field is safe on the binary wire: old readers skip fields they
+  don't know. Two things make it safe in practice too. JSON decoders must
+  discard unknown fields rather than reject them, and in several protobuf
+  libraries that is a setting to check. And an old client must not be
+  able to read a whole object and write it back through a full-object
+  update, silently clearing the field it never knew about. Prefer
+  specific operations (`ClaimDevice`) or updates with a field mask.
+  Where "not set" must differ from the zero value, declare the field
+  `optional`, so proto3 tracks its presence.
 - Field numbers "should never be reused". When a field is deleted, its
   number must be reserved, so nobody adds a different field with the same
   number later.

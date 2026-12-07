@@ -55,7 +55,8 @@ mentions:
   - the key that protects claim codes at rest.
 - **Rotation is a feature, not an incident.** Every secret and key is
   rotated the same way: publish the new version, accept both, switch,
-  retire the old one. Design for two valid versions at once from day one.
+  retire the old one once nothing depends on it. Design for two valid
+  versions at once from day one.
 - Use **envelope encryption** for data at rest. A fresh data key encrypts
   each record. A key-encryption key that never leaves the key management
   service wraps it.
@@ -116,7 +117,7 @@ Before choosing tools, list what a single request depends on. For
 | Device private key | key | each device | the device's secure element | that one device can be impersonated |
 | Device CA signing key | key | *devices* block | KMS or HSM, never exported | every device can be impersonated |
 | Database credentials of *devices* | secret | *devices* block | secret store | the block's data is readable |
-| HMAC key for claim codes | key | *devices* block | KMS, used for MAC operations only | unclaimed devices can be hijacked |
+| HMAC key for claim codes | key | *devices* block | KMS, used for MAC operations only | with the code table: unclaimed codes can be guessed offline, and must be reissued |
 | Firmware update signing key | key | *devices* block, used by the release pipeline | offline or HSM | the fleet can be taken over |
 
 Two things stand out. First, the consequences vary by orders of
@@ -166,8 +167,9 @@ to sign its digest, and gets a signature back. A leaked environment,
 crash dump or backup then contains nothing that can mint a device
 certificate. One caution comes with it. While the block is compromised,
 it can still ask for signatures, so the block must validate what it asks
-to have signed: a known device serial, the expected subject format, a
-bounded validity period. The key management service's own logs of each
+to have signed. The subject comes from the authenticated client
+certificate on the connection, never from the request. The serial must
+be a known device, and the validity period is bounded. The key management service's own logs of each
 signing request are what show afterwards whether that happened. A managed
 private certificate authority from your cloud provider packages this
 pattern, and is a reasonable first choice.
@@ -195,7 +197,7 @@ pattern: **two valid versions at once**.
 3. **Switch** signers and writers to the new version.
 4. **Retire** the old version once nothing uses it any more: its tokens
    have expired, its certificates have been renewed, its connections have
-   closed.
+   closed, the stock it protects has been claimed.
 
 The pattern recurs across the inventory:
 
@@ -205,7 +207,11 @@ The pattern recurs across the inventory:
   selects keys by `kid` and refreshes the set on an unknown `kid`, the
   platform accepts the new tokens the moment they appear. This is the case
   RFC 7517 describes when it says `kid` is used "to choose among a set of
-  keys within a JWK Set during key rollover".
+  keys within a JWK Set during key rollover". Retirement runs the other
+  way: the interceptor also refreshes the set on a fixed maximum age of 5
+  to 15 minutes, so a key the provider removes stops being accepted within
+  that time. A compromised key cannot wait that long, and an operator
+  command drops its `kid` at once.
 - **Database credentials.** Keep two database users per block and
   alternate between them. Rotate the idle one, switch the block to it, and
   then rotate the other.
@@ -214,19 +220,31 @@ The pattern recurs across the inventory:
   expiry, by calling a `RenewCertificate` procedure over a connection
   authenticated with its current certificate. It generates the new key
   pair inside its secure element, so the private key never leaves the
-  device. The *devices* block issues the new certificate only for a device
-  in a good state, and records the old one as superseded. Three details
-  matter on real hardware:
+  device. The *devices* block takes the subject from the authenticated
+  certificate, issues the new certificate only for a device in a good
+  state, and records the old one as superseded. Only the device's current
+  certificate may renew. A renewal presented with a superseded certificate
+  is refused and raises an alert, because two holders of one device's
+  identity are the likely sign of a clone. Three details matter on real
+  hardware:
   - **Clocks.** Many devices boot without a trustworthy clock. Renew on a
     schedule the server drives, and accept a bounded clock skew when
     validating, rather than trusting the device to know when its
     certificate expires.
   - **Revocation.** Revocation is the registry lookup described in the
     [previous article](/blog/engineering/identity-and-authorization-block).
-    A compromised or retired device's certificate is refused on its next
-    connection, whatever its expiry date.
+    It is made on every request, or the device's connections are closed
+    when it is revoked, so a compromised or retired device's certificate
+    stops working at once, whatever its expiry date.
   - **Intermediates.** The CA can carry an old and a new intermediate
     during a rollover.
+- **The claim-code MAC key.** A sticker cannot be rotated, so this key
+  rotates by stock. Each device row stores the version of the key that
+  MACed its code, and new stock is made with the new version. An old
+  version stays, for verification only, until every device made with it
+  has been claimed. It cannot be retired earlier. While two versions are
+  live, the block computes the submitted code's MAC under each, so every
+  claim costs the same whatever the serial.
 - **Key-encryption keys in a KMS.** Managed services handle the versions
   for you. AWS KMS, for instance, decrypts with "the key material that was
   used to encrypt it" and encrypts with "the current key material". When
@@ -298,7 +316,12 @@ values that anyone holding a leaked table of hashes can try them all
 offline. Store an **HMAC** of the code instead, keyed with a key that
 lives in the KMS and is used only for MAC operations. A leaked table is
 then useless without the key, and every verification can be logged at
-the KMS.
+the KMS. Two limits come with it. Each verification is a KMS call with
+a quota, so the claim throttle must run before it, or guessing traffic
+can exhaust the quota and stop real buyers from claiming. And a leak of
+the key together with the table puts every unclaimed code back within
+reach of offline guessing. The remedy is to reissue codes for the
+unclaimed stock under a new key version.
 
 **Values you need to read back.** A customer's integration credentials,
 for example, must be recoverable, so they are encrypted.
@@ -450,14 +473,19 @@ deserves explicit guards:
 - **An inventory** of the material each block depends on, with owner,
   location and blast radius. A table in the repository is enough.
 - **Two valid versions at once** for every key and credential: key rings
-  by ID on the verifying side, two database users per block, certificate
-  renewal before expiry.
+  by ID on the verifying side, refreshed on a maximum age and with an
+  operator command to drop a `kid`, two database users per block,
+  certificate renewal before expiry.
 - **Keyed hashes (HMAC) for values you only compare**, such as claim
-  codes, and **envelope encryption** for values you read back, with a fresh
-  data key per write and the tenant and record IDs as authenticated data.
+  codes, with the key version stored per row and the throttle in front of
+  the KMS call, and **envelope encryption** for values you read back, with
+  a fresh data key per write and the tenant and record IDs as
+  authenticated data.
 - **A two-level device CA**, managed if possible, a separate
   firmware-signing key, neither ever on a developer machine, and device
-  certificate renewal driven by the server.
+  certificate renewal driven by the server: subject from the
+  authenticated certificate, renewal only from the current certificate,
+  and revocation effective on every request.
 - **Typed, validated configuration** that refuses to start when invalid,
   and refers to secrets instead of containing them.
 - **Secret scanning** before commit and in CI.

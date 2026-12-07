@@ -52,8 +52,9 @@ mentions:
   runs.
 - The **SBOM comes from the build**, which knows exactly what went into
   the binary. A scan after the fact can only guess.
-- **Firmware takes a separate lane**: one release job, the only identity
-  allowed to use the firmware signing key, and a human approval.
+- **Firmware takes a separate lane**: one approved release workflow, the
+  only one allowed to use the firmware signing key, and a human approval.
+  Every device ships with a root key that authorises that signing key.
 
 _Part of a series on building digital products as small platforms of
 secure blocks. Start with
@@ -135,7 +136,7 @@ block. It needs to know that `build` produces one artefact, and that
 `test` fails when something is wrong.
 
 ```tikz The paved road from a pull request to a running block, with a separate lane for firmware.
-% Alt: A vertical flow of six stages. A pull request goes through contract checks (buf lint, buf breaking, generated-code drift and a surface diff), then affected-only tests chosen from the import graph, then a vulnerability scan that prioritises reachable code, then a single build of one artefact, then provenance, a keyless signature and an SBOM attached to that artefact, and finally verification at deploy time before it runs. A side lane on the right shows firmware: a release job, the only identity allowed to use the HSM-backed firmware signing key, with a human approval.
+% Alt: A vertical flow of six stages. A pull request goes through contract checks (buf lint, buf breaking, generated-code drift and a surface diff), then affected-only tests chosen from the import graph, then a vulnerability scan that prioritises reachable code, then a single build of one artefact, then provenance, a keyless signature and an SBOM attached to that artefact, and finally verification at deploy time before it runs. A side lane on the right shows firmware: an approved release workflow, the only one allowed to use the HSM-backed firmware signing key, with a human approval.
 \begin{tikzpicture}[node distance=0.4cm, st/.style={box, text width=3.9cm, font=\footnotesize}, side/.style={note, anchor=west, text width=3.5cm}]
   \node[st] (a) {Pull request};
   \node[st, below=of a] (b) {Contracts: lint, breaking, drift, surface diff};
@@ -235,16 +236,25 @@ the descriptor walk and the tenant-isolation tests. Fine-grained
 selection saves time on the changes that are local, and gives up nothing
 on the ones that are not.
 
-Three rules keep the selection honest:
+Selection must fail closed. Four rules keep it honest:
 
-- **Non-Go inputs are mapped explicitly.** The import graph cannot see
-  SQL migrations, where the row-level security policies live, or
-  `.proto` files, or embedded files. A change to a block's migrations
+- **Every changed file is mapped to a package, or everything runs.** The
+  same `go list` output gives each package's directory and its
+  `GoFiles`, `TestGoFiles`, `XTestGoFiles`, `EmbedFiles` and
+  `TestEmbedFiles`. A file in a package's directory and in one of those
+  lists selects that package. A file that maps to no package selects
+  everything: a Dockerfile, `buf.gen.yaml`, a file under `testdata`, a
+  Go file behind a build tag the CI does not set.
+- **Non-Go inputs are mapped explicitly, or they select everything.** The
+  import graph cannot see SQL migrations, where the row-level security
+  policies live, or `.proto` files. A change to a block's migrations
   selects that block. A change to a `.proto` file selects everything
-  generated from it.
+  generated from it. A non-Go file with no explicit mapping falls under
+  the previous rule.
 - **Some changes select everything.** These are a change to `go.mod`,
   the lockfile or the CI configuration itself.
-- **The full suite still runs on the main branch after merge**, so a
+- **The full suite runs on the main branch after merge**, and an
+  artefact from that commit is promoted only once it has passed. A
   mistake in the selection logic costs one late signal, not a hole.
 
 Tests run with the race detector. Go's documentation is precise about
@@ -278,6 +288,11 @@ anything unreachable. That is the right input for a pipeline gate:
   calls [VEX](/blog/security/cra-sbom-requirements#vex-where-the-vulnerability-status-lives), and it answers the
   question a customer will ask when an advisory makes the news.
 
+The gate has a known edge. govulncheck reads only the Go vulnerability
+database, and it sees only Go code. A container's base image and system
+packages are outside it, and so is firmware. Those are covered by the
+SBOM in Stage 6 and by its daily rescan.
+
 The same stage runs the secret scanner from the
 [secrets article](/blog/engineering/secrets-configuration-keys), as the
 backstop for the pre-commit hook. In a monorepo, dependencies are shared,
@@ -293,8 +308,11 @@ and a production build from the same commit can differ, through a
 dependency fetched at a different time or a different build machine.
 
 The road builds each affected block once, on the main branch, and
-identifies the result by its digest. Promotion from staging to
-production moves the digest, never the source.
+identifies the result by its digest. That digest becomes promotable only
+after the full suite has passed on the same commit, so the affected-only
+selection of a pull request never decides what reaches production.
+Promotion from staging to production moves the digest, never the
+source.
 
 Reproducibility is the next step beyond that. The
 [Reproducible Builds](https://reproducible-builds.org/docs/definition/)
@@ -341,7 +359,10 @@ rather than keys, with an artifact signature." The CI job's own OpenID
 Connect identity is the signer. "Fulcio issues short-lived certificates
 binding an ephemeral key to an OpenID Connect identity", and "Signing
 events are logged in Rekor, a signature transparency log". The pipeline
-holds no signing key, so no signing key can leak from it.
+holds no long-lived signing key. It holds something shorter-lived: a
+stolen OIDC token is a signing credential for as long as it is valid. So
+`id-token: write` is granted only to a signing job that runs no project
+code, and every merge to main is reviewed.
 
 Hosted CI platforms increasingly offer this as a feature. GitHub's
 [artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations),
@@ -351,16 +372,20 @@ isolates the build can meet Build Level 3. For private repositories,
 they use GitHub's own Sigstore instance rather than the public
 transparency log. Build L2 from a hosted feature is the right day-one
 target for a minimum scalable product. It costs a few lines of
-configuration.
+configuration. Its limit should be stated as plainly: L2 shows where an
+artefact was built. It does not defend against someone who can change
+main or the workflow, because the platform will build and sign whatever
+they put there. Review on main covers that, not provenance.
 
 ### Verify before it runs
 
 Provenance that nobody checks is decoration. The last stage of the road
 is at the other end, in the deploy job. It refuses any artefact unless:
 
-- its signature verifies against the expected **identity**, meaning this
-  repository's workflow on the main branch, not merely "some valid
-  Sigstore signature";
+- its signature verifies against the expected **identity**: the exact
+  signer workflow file and ref, such as
+  `.github/workflows/release.yml@refs/heads/main` in this repository,
+  not merely this repository or "some valid Sigstore signature";
 - its provenance names the expected **source repository and builder**;
 - its digest matches the one being deployed.
 
@@ -409,6 +434,18 @@ link time, so it describes the binary that was built, not the source tree
 it came from. It includes the Go toolchain itself, whose standard library
 is a component with vulnerabilities of its own.
 
+That list covers the Go binary and nothing else. A container also
+carries a base image and system packages, which the Go toolchain never
+saw. For those parts a scan of the image layers is the best source there
+is, so the road merges the module list with an SBOM generated from the
+layers. Firmware gets its SBOM from its own build system, which knows
+the RTOS, the bootloader and the modem firmware that went into the
+image.
+
+Advisories keep arriving after a release ships. The road rescans every
+released SBOM daily against current advisories, and opens each new
+finding against the release it affects, not only against main.
+
 The road then treats the SBOM like the provenance. It is attached to the
 artefact's digest, signed by the same identity and stored with the
 release. That is close to word for word what NIST's
@@ -436,32 +473,50 @@ a reliable network connection at the moment of checking.
 
 That rules out keyless signing for firmware. A device cannot be expected
 to check a short-lived certificate and a transparency log at boot. It
-needs a stable key whose public half it holds. That key is the firmware
-signing key from the
-[secrets article](/blog/engineering/secrets-configuration-keys): owned by
-the *devices* block, kept offline or in an HSM (for example as a
-non-exportable, HSM-backed key in a cloud KMS), never on a developer's
-machine.
+needs stable keys whose public halves it already holds:
 
-The road gives it a separate lane with three properties:
+- **A root key** is the device's trust anchor. Its public half is fixed
+  at manufacture in storage the firmware cannot rewrite: one-time
+  programmable fuses (OTP), or a region the bootloader protects. Its
+  private half stays offline and is used rarely.
+- **The firmware signing key** is an operational key that the root
+  authorises. It is the key from the
+  [secrets article](/blog/engineering/secrets-configuration-keys): owned
+  by the *devices* block, kept in an HSM (for example as a
+  non-exportable, HSM-backed key in a cloud KMS), never on a
+  developer's machine.
 
-- **One identity may sign.** Only the release job's workload identity
-  has permission to use the firmware key. Developers, other
-  pipelines and the services themselves have none. Every use appears in
-  the audit log of the key service.
-- **A human approves.** A firmware release waits for an approval from
-  someone other than the author of the change. An unreviewed change to
-  firmware that ships to thousands of devices is the one deployment that
-  should never be automatic.
+Both ship on the first device. A trust anchor cannot be added later: a
+device can only learn a new key through an update, and that update would
+be signed by the very key the root was meant to back up.
+
+The road gives the firmware key a separate lane with three properties:
+
+- **Only the approved workflow may sign.** The KMS key's sign permission
+  is bound to the OIDC claims of one environment and one workflow file:
+  `sub` must be `repo:ORG/REPO:environment:firmware-release`, and
+  `job_workflow_ref` must name that workflow file on main. Developers,
+  other workflows and the services themselves have no permission. Every
+  use appears in the key service's audit log, and any IAM change to the
+  key raises an alert.
+- **A human approves the digest.** The image is built in one job. A
+  second job signs it: it receives only the digest, runs no project
+  code, and is the only job in the `firmware-release` environment. That
+  environment has required reviewers, and self-review is blocked, so the
+  approver is never the author, and the approver sees the digest being
+  signed. An unreviewed change to firmware that ships to thousands of
+  devices is the one deployment that should never be automatic.
 - **The same provenance and SBOM.** The firmware image gets an
-  attestation and a component list like every other artefact. The device
-  verifies the firmware key's signature, and the platform keeps the
-  rest for audits and incident response.
+  attestation and a component list like every other artefact, the list
+  coming from the firmware build system. The device verifies the
+  firmware key's signature, and the platform keeps the rest for audits
+  and incident response.
 
 What the update itself looks like on the wire, and how devices handle
 rollback, belongs to the series' article on updates. The CRA's view is
 in [secure updates](/blog/security/cra-secure-updates). The pipeline's
-job ends at a signed image that only one identity could have produced.
+job ends at a signed image that only this approved workflow, or a KMS
+administrator, could have produced.
 
 ## What the road gives back
 
@@ -485,17 +540,33 @@ paid once, and every block built after it is cheaper and safer to ship.
 - **Contract checks**: `buf lint`, `buf breaking` against main, a
   generated-code drift check, and a committed surface file with a
   code-owners rule.
-- **Affected-only testing** from the import graph, with shared code
-  selecting everything and a full run after merge.
+- **Affected-only testing** from the import graph, failing closed: shared
+  code and any file that maps to no package select everything.
 - **The race detector** on every test run.
 - **A reachability-aware vulnerability scan** that blocks on reachable
   findings, and records the status of the rest.
-- **Build once and promote by digest.**
+- **Build once and promote by digest**, and only after the full suite has
+  passed on that main-branch commit.
 - **SLSA Build L2 provenance and keyless signatures** from the hosted CI
-  platform, verified for identity and source at deploy.
-- **An SBOM generated by the build**, signed and stored with each release.
-- **A separate firmware lane**: one signing identity, an HSM-backed key and a
-  human approval.
+  platform, verified at deploy against the exact signer workflow and
+  ref, with `id-token: write` only in a signing job that runs no project
+  code.
+- **Signature verification in the cluster's admission control** as well
+  as the deploy job. A credential that can deploy around the deploy job,
+  such as a person's cluster access, usually exists from the first day.
+- **An SBOM for each release**: the Go module list merged with an
+  image-layer SBOM for containers, and one from the firmware build
+  system for firmware, signed and stored with the release.
+- **A daily rescan of every released SBOM** against current advisories,
+  with findings opened against the release. It is cheap, and it is how
+  old releases learn about new advisories.
+- **A root key on every device from the first one**, fixed at
+  manufacture in OTP or a bootloader-protected region, authorising the
+  firmware signing key.
+- **A separate firmware lane**: an HSM-backed key whose sign permission
+  is bound to one environment and one workflow file on main, a build job
+  and a signing job that sees only the digest, required reviewers with
+  self-review blocked, and an alert on any IAM change to the key.
 
 ## Can wait
 
@@ -512,9 +583,6 @@ paid once, and every block built after it is cheaper and safer to ship.
   that assesses a number of important heuristics" of a project's security
   practices. Add it when the repository, or parts of it, are published
   as open source.
-- **Verification in the cluster's admission control**, in addition to
-  the deploy job. Wait until artefacts can reach production by more than
-  one path.
 - **SLSA's Source track**, added in version 1.2. Wait until branch
   protection and review rules are no longer enough to answer "who could
   have changed this code?".
