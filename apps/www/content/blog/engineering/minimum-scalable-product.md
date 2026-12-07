@@ -72,9 +72,11 @@ learning about customers with the least effort". That is a definition of an
 *experiment*, and Ries is explicit that it "is not about creating minimal
 products". The point is to learn, not to ship something small.
 
-Many good MVPs, including several of Ries's own examples, involve no
-product code at all: a landing page, a concierge service run by hand, a
-"Wizard of Oz" front end with people doing the work behind it. Nothing in
+Many good MVPs involve no product code at all. In *The Lean Startup*
+(2011, chapter 6), Ries describes a "concierge" MVP at Food on the Table,
+whose founder served the first customers by hand, and Aardvark, where
+people did the work behind what users took for software. A landing page
+or a smoke test does the same job. Nothing in
 this series argues against them. Before you know anyone wants the product,
 run the experiment without code, or with code you actually mean to throw
 away.

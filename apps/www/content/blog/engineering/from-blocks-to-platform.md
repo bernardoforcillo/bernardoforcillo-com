@@ -329,7 +329,7 @@ it.
 - **Transcode at the gateway.** HTTP annotations (`google.api.http`) on
   the contract map each procedure to the old route, and a transcoder such
   as [Vanguard](https://github.com/connectrpc/vanguard-go), from the
-  Connect project, serves the old REST shape in front of the new
+  Connect project and still marked alpha, serves the old REST shape in front of the new
   procedures. Old callers do not change.
 - **Move callers first.** The shadow and routing steps apply only to
   callers moved to the generated client. The rest keep calling the

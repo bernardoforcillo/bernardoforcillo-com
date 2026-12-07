@@ -462,6 +462,13 @@ Readings taken while A owned the device stay in A's tenant until A's
 retention period or erasure removes them, and row-level security never
 shows them to B.
 
+Dropping stale epochs has a cost: readings still buffered on the device
+when A releases it are lost to A. Filing them under A instead would be
+worse. A device that has not yet heard of its release keeps stamping A's
+epoch, possibly already in the new owner's building, and those readings
+would leak to A. The cost is kept small by asking the device to flush
+its buffer before release completes, when it is online.
+
 The Data Act article names this case, resale and transfer, as the
 moment a previous owner's access must end. In a block platform that is
 part of the release procedure, not something someone has to remember.

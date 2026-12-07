@@ -301,7 +301,8 @@ func link(prev, record []byte) []byte {
 
 // Verify walks entries from a trusted checkpoint and checks the chain
 // against every anchor in range, at its sequence number. Anchors are
-// sorted by Seq and come from storage the audit writer cannot modify.
+// sorted by Seq, lie after the checkpoint, and come from storage the
+// audit writer cannot modify.
 func Verify(checkpoint Anchor, entries []Entry, anchors []Anchor) bool {
 	prev, seq, next := checkpoint.Head, checkpoint.Seq, 0
 	for _, e := range entries {

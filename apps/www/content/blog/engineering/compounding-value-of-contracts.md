@@ -380,7 +380,13 @@ for that choice in **tooling**: a new source-control system at Meta, a
 virtual file system at Microsoft, a new build system at Uber.
 
 The counter-examples are just as large. Amazon and Netflix have
-prospered with many repositories and services owned team by team. Their
+prospered with many repositories and services owned team by team. At
+Amazon, [two-pizza teams](https://aws.amazon.com/executive-insights/content/amazon-two-pizza-team/)
+"have single-threaded ownership over a specific product or service", and
+the Builders' Library describes service changes as
+["version controlled in individual source code repositories"](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/).
+Netflix says it operates
+["using a polyrepo strategy with tens of thousands of Java repositories"](https://netflixtechblog.com/scaling-archunit-with-nebula-archrules-b4642c464c5a). Their
 choice fits an organisation where each team owns its services end to end
 and talks to others through published interfaces. Neither model is the
 right one in general. Past one team, choose by who owns what: shared

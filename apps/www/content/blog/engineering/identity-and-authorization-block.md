@@ -457,6 +457,7 @@ tenant from the transaction's setting, not from a parameter, and refuses
 to run without one. It contains exactly one conditional `UPDATE`:
 
 ```sql
+BEGIN; -- so PUBLIC never holds EXECUTE, even briefly
 CREATE FUNCTION claim_device(p_serial text, p_site_id uuid, p_code_macs bytea[])
 RETURNS boolean
 LANGUAGE plpgsql
@@ -479,6 +480,7 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION claim_device(text, uuid, bytea[]) FROM PUBLIC;
 GRANT  EXECUTE ON FUNCTION claim_device(text, uuid, bytea[]) TO app; -- the application role
+COMMIT;
 ```
 
 PostgreSQL grants `EXECUTE` on every new function to `PUBLIC`, so
