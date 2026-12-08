@@ -377,7 +377,7 @@ chose one repository for reasons of coordination at its scale: one
 source of truth, changes that land atomically, and code that can be
 reused instead of copied, across thousands of engineers. Each then paid
 for that choice in **tooling**: a new source-control system at Meta, a
-virtual file system at Microsoft, a new build system at Uber.
+virtual file system at Microsoft, a move to Bazel at Uber.
 
 The counter-examples are just as large. Amazon and Netflix have
 prospered with many repositories and services owned team by team. At

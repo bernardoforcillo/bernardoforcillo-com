@@ -502,9 +502,12 @@ The road gives the firmware key a separate lane with three properties:
 - **A human approves the digest.** The image is built in one job. A
   second job signs it: it receives only the digest, runs no project
   code, and is the only job in the `firmware-release` environment. That
-  environment has required reviewers, and self-review is blocked, so the
-  approver is never the author, and the approver sees the digest being
-  signed. An unreviewed change to firmware that ships to thousands of
+  environment has required reviewers, and self-review is prevented, so
+  the person who started the run cannot approve it. That is not the same
+  as excluding the change's author, so approvers are named and leave the
+  author off where the team is large enough. The build job writes the
+  digest to its run summary, where the approver reads it before
+  approving. An unreviewed change to firmware that ships to thousands of
   devices is the one deployment that should never be automatic.
 - **The same provenance and SBOM.** The firmware image gets an
   attestation and a component list like every other artefact, the list
@@ -566,7 +569,7 @@ paid once, and every block built after it is cheaper and safer to ship.
 - **A separate firmware lane**: an HSM-backed key whose sign permission
   is bound to one environment and one workflow file on main, a build job
   and a signing job that sees only the digest, required reviewers with
-  self-review blocked, and an alert on any IAM change to the key.
+  self-review prevented, and an alert on any IAM change to the key.
 
 ## Can wait
 
