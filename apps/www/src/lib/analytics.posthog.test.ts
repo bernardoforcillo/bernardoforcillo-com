@@ -79,6 +79,7 @@ describe('initPostHog consent handling', () => {
     await flush();
 
     // Withdrawn before the import resolves: the cookie now says no.
+    // biome-ignore lint/suspicious/noDocumentCookie: jsdom has no Cookie Store API
     document.cookie = consentCookie(false);
     window.dispatchEvent(
       new CustomEvent('consent:change', { detail: { analytics: false } }),
