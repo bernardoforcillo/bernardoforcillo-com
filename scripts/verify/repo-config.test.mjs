@@ -137,10 +137,10 @@ test('the Dockerfile has the five expected stages and base images', () => {
   );
   assert.deepEqual(stages, ['base', 'deps', 'builder', 'gobuilder', 'runner']);
   assert.match(dockerfile, /^FROM node:24-alpine AS base$/m);
-  assert.match(dockerfile, /^FROM golang:1\.25-alpine AS gobuilder$/m);
+  assert.match(dockerfile, /^FROM golang:1\.27-alpine AS gobuilder$/m);
   assert.match(
     dockerfile,
-    /^FROM gcr\.io\/distroless\/static-debian12:nonroot AS runner$/m,
+    /^FROM gcr\.io\/distroless\/static-debian13:nonroot AS runner$/m,
   );
   assert.match(dockerfile, /^USER 65532:65532$/m);
   assert.match(dockerfile, /^EXPOSE 3000$/m);
