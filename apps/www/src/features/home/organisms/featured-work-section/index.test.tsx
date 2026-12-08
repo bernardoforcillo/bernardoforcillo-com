@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FeaturedWorkSection } from '.';
 import { LatestWritingSection } from '../latest-writing-section';
+import { FeaturedWorkSection } from '.';
 
 describe('home sections with no content', () => {
   it('FeaturedWorkSection renders nothing for no projects', () => {

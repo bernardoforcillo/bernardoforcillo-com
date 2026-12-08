@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
 import { basename, isAbsolute, resolve } from 'node:path';
-import { createServer } from 'vite';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
+import { createServer } from 'vite';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
-import { loadContent } from './content';
 import type { ContentOptions } from './content';
+import { loadContent } from './content';
 import { atomToXml, jsonFeedToJson, rssToXml } from './feed';
 import { llmsFullToTxt, llmsToTxt, markdownForEntry } from './llms';
-import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 import type { PrerenderOptions } from './prerender';
+import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 import { buildSeoRoutes } from './routes';
 import { manifestToJson, robotsToTxt, sitemapToXml } from './serialize';
 

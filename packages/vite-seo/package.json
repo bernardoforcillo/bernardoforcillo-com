@@ -18,7 +18,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "files": ["dist", "changelog.md"],
+  "files": [
+    "dist",
+    "changelog.md"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
