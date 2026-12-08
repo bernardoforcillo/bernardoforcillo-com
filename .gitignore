@@ -175,3 +175,6 @@ crash.log
 
 # Playwright MCP artifacts
 .playwright-mcp/
+
+# Paraglide 3 project cache
+**/project.inlang/cache/

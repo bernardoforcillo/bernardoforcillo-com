@@ -1,12 +1,12 @@
 # ---------------------------------------------------------------------------
 # base: shared JS toolchain.
-# node:24 and not node:26 - node:26-alpine no longer bundles corepack, which
-# `corepack enable` (and therefore the pinned pnpm 10.6.2) depends on.
+# node:26-alpine no longer bundles corepack, so it is installed from npm before
+# `corepack enable` picks up the pinned pnpm from `packageManager`.
 # There is deliberately no `# syntax=` directive: Podman does not fetch
 # BuildKit frontends, and this image is built locally with whichever engine
 # scripts/container-engine.mjs resolves.
 # ---------------------------------------------------------------------------
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV CI="1"
@@ -24,7 +24,7 @@ FROM base AS deps
 # (11.21.0), whose global bin directory is $PNPM_HOME/bin rather than
 # $PNPM_HOME, and `pnpm install -g` then aborts with "not in PATH".
 COPY package.json ./
-RUN pnpm install -g turbo@2.9.6
+RUN pnpm install -g turbo@2.11.14
 COPY . .
 RUN turbo prune @bernardoforcillo-com/www --docker
 
@@ -52,7 +52,7 @@ RUN test ! -e apps/www/dist/client/pages.json \
 # go.work plus both module directories are copied explicitly; go:embed can only
 # reach files inside its own module, so dist/client lands in server/dist first.
 # ---------------------------------------------------------------------------
-FROM golang:1.25-alpine AS gobuilder
+FROM golang:1.27-alpine AS gobuilder
 WORKDIR /src
 COPY go.work* ./
 COPY packages/static-server/go.* ./packages/static-server/
@@ -71,7 +71,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 # ---------------------------------------------------------------------------
 # runner: the binary and nothing else.
 # ---------------------------------------------------------------------------
-FROM gcr.io/distroless/static-debian12:nonroot AS runner
+FROM gcr.io/distroless/static-debian13:nonroot AS runner
 WORKDIR /
 COPY --from=gobuilder /out/server /server
 USER 65532:65532

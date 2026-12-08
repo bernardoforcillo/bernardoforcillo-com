@@ -86,16 +86,17 @@ test('the Go library package is wired into turbo build, test and clean', () => {
 
 test('biome leaves the generated route tree alone', () => {
   const biome = readJson('biome.json');
-  // linter.ignore is plan 1 Task 15's edit, asserted here as a post-condition.
-  assert.ok(biome.linter.ignore.includes('**/routeTree.gen.ts'));
-  assert.ok(biome.formatter.ignore.includes('**/routeTree.gen.ts'));
-  // files.ignore is the only list that also silences organizeImports, which is
-  // a third analyzer alongside the formatter and the linter and has no ignore
-  // list of its own. Dropping this entry reverts commit eb2d196 and reopens the
+  // The linter exclusion is plan 1 Task 15's edit, asserted here as a
+  // post-condition. Biome 2 spells every exclusion as a negated `includes` entry.
+  assert.ok(biome.linter.includes.includes('!**/routeTree.gen.ts'));
+  assert.ok(biome.formatter.includes.includes('!**/routeTree.gen.ts'));
+  // files.includes is the only list that also silences organizeImports, which
+  // is a third analyzer alongside the formatter and the linter and has no
+  // exclusion list of its own. Dropping this entry reverts commit eb2d196 and reopens the
   // 218-line churn loop, so it is asserted, not forbidden.
   assert.ok(
-    biome.files.ignore.includes('**/routeTree.gen.ts'),
-    'files.ignore is the only list organizeImports honours',
+    biome.files.includes.includes('!**/routeTree.gen.ts'),
+    'files.includes is the only list organizeImports honours',
   );
 });
 
@@ -136,11 +137,11 @@ test('the Dockerfile has the five expected stages and base images', () => {
     (match) => match[1],
   );
   assert.deepEqual(stages, ['base', 'deps', 'builder', 'gobuilder', 'runner']);
-  assert.match(dockerfile, /^FROM node:24-alpine AS base$/m);
-  assert.match(dockerfile, /^FROM golang:1\.25-alpine AS gobuilder$/m);
+  assert.match(dockerfile, /^FROM node:26-alpine AS base$/m);
+  assert.match(dockerfile, /^FROM golang:1\.27-alpine AS gobuilder$/m);
   assert.match(
     dockerfile,
-    /^FROM gcr\.io\/distroless\/static-debian12:nonroot AS runner$/m,
+    /^FROM gcr\.io\/distroless\/static-debian13:nonroot AS runner$/m,
   );
   assert.match(dockerfile, /^USER 65532:65532$/m);
   assert.match(dockerfile, /^EXPOSE 3000$/m);

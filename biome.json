@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": {
     "enabled": false,
     "clientKind": "git",
@@ -7,27 +7,29 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "ignore": [
-      "**/node_modules/**",
-      "**/dist/**",
-      "**/build/**",
-      "**/.turbo/**",
-      "**/.next/**",
-      "**/.content-collections/**",
-      "**/src/i18n/paraglide/**",
-      "**/pnpm-lock.yaml",
-      "**/package-lock.json",
-      "**/yarn.lock",
-      "**/routeTree.gen.ts",
-      "**/test-results/**",
-      "**/playwright-report/**",
-      "**/blob-report/**",
-      "**/.tanstack/**"
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/build",
+      "!**/.turbo",
+      "!**/.next",
+      "!**/.content-collections",
+      "!**/src/i18n/paraglide",
+      "!**/project.inlang/cache",
+      "!**/pnpm-lock.yaml",
+      "!**/package-lock.json",
+      "!**/yarn.lock",
+      "!**/routeTree.gen.ts",
+      "!**/test-results",
+      "!**/playwright-report",
+      "!**/blob-report",
+      "!**/.tanstack"
     ]
   },
   "formatter": {
     "enabled": true,
-    "ignore": ["**/routeTree.gen.ts"],
+    "includes": ["**", "!**/routeTree.gen.ts"],
     "useEditorconfig": true,
     "formatWithErrors": false,
     "indentStyle": "space",
@@ -37,19 +39,27 @@
     "attributePosition": "auto",
     "bracketSpacing": true
   },
-  "organizeImports": {
-    "enabled": true
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "identifierOrder": "lexicographic"
+          }
+        }
+      }
+    }
   },
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "complexity": {
         "noExtraBooleanCast": "error",
-        "noMultipleSpacesInRegularExpressionLiterals": "error",
         "noUselessCatch": "error",
-        "noWith": "error",
-        "useArrowFunction": "off"
+        "useArrowFunction": "off",
+        "noAdjacentSpacesInRegex": "error"
       },
       "correctness": {
         "noConstAssign": "error",
@@ -74,7 +84,8 @@
         "noUnusedVariables": "warn",
         "useIsNan": "error",
         "useValidForDirection": "error",
-        "useYield": "error"
+        "useYield": "error",
+        "useValidTypeof": "error"
       },
       "style": {
         "useBlockStatements": "off"
@@ -103,14 +114,15 @@
         "noSparseArray": "error",
         "noUnsafeNegation": "error",
         "useGetterReturn": "error",
-        "useValidTypeof": "error"
+        "noWith": "error"
       }
     },
-    "ignore": [
-      ".next/**",
-      "**/.eslintrc.js",
-      "**/*.config.*js",
-      "**/routeTree.gen.ts"
+    "includes": [
+      "**",
+      "!**/.next",
+      "!**/.eslintrc.js",
+      "!**/*.config.*js",
+      "!**/routeTree.gen.ts"
     ]
   },
   "javascript": {
@@ -129,8 +141,31 @@
   },
   "overrides": [
     {
-      "include": ["packages/vite-seo/**"],
-      "linter": { "enabled": false }
+      "includes": ["**/packages/vite-seo/**"],
+      "linter": {
+        "enabled": false
+      }
     }
-  ]
+  ],
+  "css": {
+    "formatter": {
+      "enabled": false
+    },
+    "linter": {
+      "enabled": false
+    },
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": false
+    }
+  }
 }

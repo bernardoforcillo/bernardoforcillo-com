@@ -13,6 +13,7 @@ export default defineConfig({
       project: './project.inlang',
       outdir: './src/i18n/paraglide',
       emitTsDeclarations: true,
+      outputStructure: 'message-modules',
       strategy: ['baseLocale'],
     }),
   ],

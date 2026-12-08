@@ -111,6 +111,16 @@ export const loadGtm = (): void => {
   document.head.appendChild(script);
 };
 
+/**
+ * The one place this module writes a cookie. The Cookie Store API is async and
+ * not in every supported browser, and saveConsent must be readable by
+ * readConsent on the next line, so the synchronous setter stays.
+ */
+const writeCookie = (cookie: string): void => {
+  // biome-ignore lint/suspicious/noDocumentCookie: must be synchronous, see above
+  document.cookie = cookie;
+};
+
 /** Whether a cookie or storage key belongs to Google Analytics or PostHog. */
 export const isAnalyticsKey = (name: string): boolean =>
   name === '_ga' ||
@@ -136,9 +146,9 @@ const clearAnalyticsCookies = (): void => {
   const labels = window.location.hostname.split('.');
   const domains = labels.map((_, i) => labels.slice(i).join('.'));
   for (const name of names) {
-    document.cookie = `${name}=; Max-Age=0; Path=/`;
+    writeCookie(`${name}=; Max-Age=0; Path=/`);
     for (const domain of domains) {
-      document.cookie = `${name}=; Max-Age=0; Path=/; Domain=.${domain}`;
+      writeCookie(`${name}=; Max-Age=0; Path=/; Domain=.${domain}`);
     }
   }
 };
@@ -151,7 +161,9 @@ export const saveConsent = (analytics: boolean): ConsentChoice => {
     date: new Date().toISOString(),
   };
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${CONSENT_COOKIE}=${serializeConsent(choice)}; Max-Age=${CONSENT_MAX_AGE_SECONDS}; Path=/; SameSite=Lax${secure}`;
+  writeCookie(
+    `${CONSENT_COOKIE}=${serializeConsent(choice)}; Max-Age=${CONSENT_MAX_AGE_SECONDS}; Path=/; SameSite=Lax${secure}`,
+  );
 
   const w = window as ConsentWindow;
   w.gtag?.('consent', 'update', toConsentMode(analytics));
