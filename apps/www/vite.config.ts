@@ -26,6 +26,10 @@ export default createAppConfig({
       project: './project.inlang',
       outdir: './src/i18n/paraglide',
       emitTsDeclarations: true,
+      // Paraglide 3 defaults Vite builds to virtual modules, which the vite-seo
+      // prerender cannot resolve when it loads the route tree. Keep the
+      // physical files Paraglide 2 wrote.
+      outputStructure: 'message-modules',
       // No url, cookie or preferredLanguage detection: `en` is the only locale
       // and there is no locale routing yet.
       strategy: ['baseLocale'],
