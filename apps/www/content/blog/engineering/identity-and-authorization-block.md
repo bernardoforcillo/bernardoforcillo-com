@@ -179,14 +179,7 @@ rejected, with `unauthenticated`, unless every one of these holds:
    from your configuration, or from the issuer's metadata fetched over
    TLS. **Never** from the token: headers such as `jku`, `x5u` or an
    embedded `jwk` let the token name its own verification key, and must be
-   ignored. Cache the key set, and refresh it when an unknown `kid`
-   arrives, at most every few minutes, so that random `kid`s cannot be used
-   to hammer the issuer. Refresh it also on a fixed maximum age, between 5
-   and 15 minutes, so a key the issuer withdraws stops being accepted
-   within that time. For a key known to be compromised, keep an operator
-   command that drops its `kid` at once and keeps it out across refreshes.
-   How keys rotate is the subject of the
-   [next article](/blog/engineering/secrets-configuration-keys).
+   ignored.
 4. **The signature verifies** with that key.
 5. **The issuer matches exactly.** RFC 9068 requires the `iss` value to
    "exactly match" the expected issuer. No prefix matching, no "any
@@ -194,13 +187,16 @@ rejected, with `unauthenticated`, unless every one of these holds:
 6. **The audience is you.** RFC 9068 requires the resource server to
    check that `aud` contains the identifier it expects for itself, and
    RFC 8725 requires an `aud` claim whenever one issuer serves more than
-   one relying party. RFC 9700, the OAuth security best
-   current practice, says access tokens "SHOULD be audience-restricted to
-   a specific resource server". This check prevents a token issued for
+   one relying party. This check prevents a token issued for
    another API from being replayed against yours.
 7. **The token is current.** Check `exp`, `nbf` when present, and use
    `iat` to reject tokens from the future, with a leeway of seconds, not
    minutes.
+
+Cache the key set. Refresh it on an unknown `kid` (at most every few
+minutes) and on a maximum age of 5 to 15 minutes, and keep an operator
+command that drops a compromised `kid` at once. Rotation is covered in the
+[next article](/blog/engineering/secrets-configuration-keys).
 
 RFC 9068 also makes `sub`, `client_id` and `jti` required. `sub` is the
 user, `client_id` is the application acting for them (here, the mobile
@@ -270,11 +266,11 @@ balancer. Otherwise anyone can send a forged header and claim to be any
 device. Second, a device certificate is only as trustworthy as the ability
 to withdraw it. The *devices* block must be able to mark a device
 compromised or retired, so that its certificate is refused from that
-moment, whatever its expiry date. In practice that is a lookup in
-the block's own registry, not a public revocation list, made on every
-request, or else the device's open connections are closed when it is
-revoked. A check made only when a connection opens leaves a long-lived
-connection working after revocation. How device
+moment, whatever its expiry date. In practice that is a lookup in the
+block's own registry, not a public revocation list. Make it on every
+request, or close the device's open connections when it is revoked; a
+check made only at connection time leaves a long-lived connection
+working. How device
 certificates are issued, renewed and revoked is part of the
 [next article](/blog/engineering/secrets-configuration-keys).
 
@@ -374,15 +370,12 @@ about. Concretely, put the check where it cannot be forgotten:
   and adds it to every query, instead of accepting it as a parameter.
 - Enforce the same rule underneath with the database, if it supports
   row-level security. It turns a query that forgot the tenant filter into
-  an empty result. It does not stop a session that can run arbitrary SQL,
-  because any role can `SET` the tenant setting the policies read. In
-  PostgreSQL, for example, enforcing it means policies on
-  every tenant table with `FORCE ROW LEVEL SECURITY`, an application role
-  that is not a superuser, does not own the tables and lacks `BYPASSRLS`
-  (superusers and bypass roles always skip the policies, and owners skip
-  them unless `FORCE` is set), and the tenant set per transaction with
-  `SET LOCAL`, so a pooled connection never carries the previous
-  request's tenant.
+  an empty result, and does not stop a session that can run arbitrary
+  SQL. In PostgreSQL that means: policies on every tenant table with
+  `FORCE ROW LEVEL SECURITY`; an application role that is not a
+  superuser, owns no tables and lacks `BYPASSRLS`; and the tenant set per
+  transaction with `SET LOCAL`, so a pooled connection never carries the
+  previous tenant.
 - Every record carries its tenant, including the ones that "obviously"
   belong to one through a parent.
 
@@ -400,15 +393,15 @@ because that depends on data only the block holds:
 
 - **The claim code must match.** The sticker carries the device's serial
   number and its claim code. The block looks the device up by serial, never
-  by code, and compares the code against a keyed hash stored at
-  manufacture. The keyed hash is computed on every path, whether or not
-  the serial exists. That removes the largest timing difference between
-  real and invented serials, not every one, and it is enough: serials are
-  printed on boxes and are not treated as secret. The code is single-use,
-  and attempts are rate-limited per caller and per serial, before the
-  keyed hash is computed. A short code
-  like `7KQ2-M9XD` has too little entropy to survive offline guessing if a
-  plain hash leaked, which is why the hash is keyed. The key lives in the
+  by code, and compares the code against a keyed hash (MAC) stored at
+  manufacture. The MAC is computed on every path, whether or not the
+  serial exists, so response times reveal little about which serials are
+  real. That is enough: serials are printed on boxes and are not treated
+  as secret. The code is single-use, and
+  attempts are rate-limited per caller and per serial, before the MAC is
+  computed. A short code like `7KQ2-M9XD` has too little entropy to
+  survive offline guessing if a plain hash leaked, which is why it is
+  stored as a MAC. The key lives in the
   key management service, as the
   [next article](/blog/engineering/secrets-configuration-keys) explains.
 - **The site must belong to account A.** This is resource-level
@@ -437,8 +430,33 @@ WHERE  serial = $3 AND state = 'unclaimed' AND claim_code_mac = ANY ($4);
 -- exactly one row updated: claimed. zero rows: reject.
 ```
 
-This statement has to be reconciled with the row-level security of
-Step 4. An unclaimed device has no tenant yet, so a policy that shows each
+If no row was updated, the claim fails. The client gets one answer,
+`failed_precondition` ("this device cannot be claimed"), whether the code
+was wrong, the device was already claimed or the serial does not exist.
+Separate answers would turn the endpoint into an oracle that tells an
+attacker which serials exist and which are still unclaimed. A site outside
+the caller's tenant answers `not_found`, as above. A malformed serial or
+code never gets this far, and so is never checked: it is
+`invalid_argument`, caught by the
+[validation rules](/blog/engineering/compounding-value-of-contracts) in
+the contract.
+
+This split, coarse checks in interceptors and fine checks in the block, is
+also what Annex I of the Cyber Resilience Act asks for in its own terms.
+Where the risk assessment makes it applicable, point 2(d) requires
+protection from unauthorised access "by appropriate
+control mechanisms, including but not limited to authentication,
+identity or access management systems", and reporting on possible
+unauthorised access. I cover the requirement in the
+[Annex I reference](/blog/security/cra-annex-i-requirements). In a block
+platform, the evidence for it is the policy table, its tests and the
+access-denied events that the
+[audit article](/blog/engineering/audit-log-observability) records.
+
+### Crossing the tenant boundary
+
+The conditional `UPDATE` has to be reconciled with the row-level
+security of Step 4. An unclaimed device has no tenant yet, so a policy that shows each
 tenant only its own rows hides it from every claimant, and the `UPDATE`
 matches nothing. Loosening the policy so that every tenant can see
 unclaimed devices would let any account list them. The narrower answer
@@ -488,38 +506,13 @@ without the `REVOKE` any role could call it. The release function has
 the same shape, and its `UPDATE` also requires `tenant_id` to equal the
 current tenant, so a caller can release only its own devices. The
 application role may execute the two functions, and that is its only way
-to touch a row outside its tenant. Like the policies, the functions stop
-a query that forgot its tenant, not a session that can run arbitrary SQL
-and set any tenant it likes.
+to touch a row outside its tenant.
 
 Releasing is also what a stolen session would use to take a device from
 its owner. `ReleaseDevice` therefore requires a step-up: the token's
 `auth_time` must be recent and its `acr` must show the expected
 authentication strength, and the account's admins are notified of every
 release.
-
-If no row was updated, the claim fails. The client gets one answer,
-`failed_precondition` ("this device cannot be claimed"), whether the code
-was wrong, the device was already claimed or the serial does not exist.
-Separate answers would turn the endpoint into an oracle that tells an
-attacker which serials exist and which are still unclaimed. A site outside
-the caller's tenant answers `not_found`, as above. A malformed serial or
-code never gets this far, and so is never MACed: it is
-`invalid_argument`, caught by the
-[validation rules](/blog/engineering/compounding-value-of-contracts) in
-the contract.
-
-This split, coarse checks in interceptors and fine checks in the block, is
-also what Annex I of the Cyber Resilience Act asks for in its own terms.
-Where the risk assessment makes it applicable, point 2(d) requires
-protection from unauthorised access "by appropriate
-control mechanisms, including but not limited to authentication,
-identity or access management systems", and reporting on possible
-unauthorised access. I cover the requirement in the
-[Annex I reference](/blog/security/cra-annex-i-requirements). In a block
-platform, the evidence for it is the policy table, its tests and the
-access-denied events that the
-[audit article](/blog/engineering/audit-log-observability) records.
 
 ## Calls between blocks
 
@@ -569,9 +562,9 @@ in-process. They are cheap, and they keep the boundary real.
 - **An authentication interceptor** that enforces `typ`, an algorithm
   allowlist bound per key, key selection by `kid` from a configured JWK
   Set (never from token headers), exact `iss`, your own `aud`, and
-  `exp`/`nbf`/`iat` with seconds of leeway.
-- **A key set refreshed on a maximum age** of 5 to 15 minutes as well as
-  on an unknown `kid`, and an operator command that drops a `kid` at once.
+  `exp`/`nbf`/`iat` with seconds of leeway. It refreshes the key set on an
+  unknown `kid` and on a maximum age of 5 to 15 minutes, with an operator
+  command that drops a `kid` at once.
 - **One principal type** for users, services and devices, carried in the
   request context. Roles and tenant are resolved by your own blocks, and
   users are keyed by (`iss`, `sub`), never `sub` alone.
@@ -586,12 +579,8 @@ in-process. They are cheap, and they keep the boundary real.
   layer, with `not_found` for cross-tenant access.
 - **Resource checks in the block**, enforced by conditional writes, with
   one error for every kind of invalid claim.
-- **Two `SECURITY DEFINER` functions** as the only way across the tenant
-  boundary: `EXECUTE` revoked from `PUBLIC` and granted to the application
-  role alone, an explicit `search_path` ending in `pg_temp`, no run
-  without a tenant, and release limited to the caller's own tenant.
-- **A step-up for `ReleaseDevice`**: recent `auth_time`, the expected
-  `acr`, and a notice to the account's admins.
+- **Two narrow `SECURITY DEFINER` functions** for claim and release, the
+  release behind a step-up.
 - **An outbox** for every follow-up that another block must see, instead
   of a direct call after the commit.
 
@@ -612,10 +601,8 @@ in-process. They are cheap, and they keep the boundary real.
   a realistic threat for your users, for example with high-value
   operations or a partner API. For devices, plan for it from the start.
 - **Enterprise single sign-on per customer.** Wait until a customer asks
-  for it. With users keyed by (`iss`, `sub`) from day one, or with every
-  customer's identity provider federated through your one identity
-  provider, it is configuration, not a redesign, and one customer's
-  identity provider cannot mint another customer's user.
+  for it. With users keyed by (`iss`, `sub`) from day one, it is
+  configuration, not a redesign.
 - **Workload identity infrastructure** such as SPIFFE. Wait until blocks
   run as separate deployments that call each other over the network.
 

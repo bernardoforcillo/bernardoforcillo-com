@@ -160,11 +160,10 @@ And some signals that it isn't:
 None of this needs to be perfect on day one. Boundaries can move. They move
 cheaply while the contracts have one or two consumers, and expensively once
 a device fleet, a mobile app on old versions and a partner integration all
-depend on them. That asymmetry is the whole reason to get the main lines
-roughly right early.
+depend on them.
 
-It is worth pricing a wrong boundary. Moving an operation from one block's
-service to another's has no compatible path: the procedure's name includes
+Moving an operation from one block's service to another's has no
+compatible path: the procedure's name includes
 its package and service, so to clients it is a new operation. The move
 needs the operation in the new place, both versions served side by side,
 and a migration of every client before the old one can go. The cheapest
@@ -251,17 +250,15 @@ Applying the test gives five blocks on day one:
 | **Accounts** (customers, sites, membership) | Used by all three features; owns the tenancy boundary |
 | **Devices** (registry, claiming, lifecycle, device credentials) | Used by all three features; device identity is expensive to change once sensors ship |
 | **Telemetry** (ingest, storage, queries over readings) | Used by readings and alerts; integrity of readings matters |
-| **Alerts** (rules, raised alerts, delivery) | Used by one feature today, but its lifecycle and at-least-once delivery reach the published mobile app, which makes the boundary expensive to move |
+| **Alerts** (rules, raised alerts, delivery) | One feature today, but its lifecycle and delivery guarantees reach the published mobile app: expensive to move |
 
 And several candidates that are **not** blocks yet:
 
-- **Firmware update rollout.** The security-critical part of updates,
-  meaning the signing keys and the device's check of each update's
-  signature, *is* day-one work and belongs with device identity in the
-  *devices* block. What can wait is rollout as a product feature: in the
-  first release, a small, well-secured pipeline can push updates outside
-  the product's API. Rollout becomes a block when customers need to see or
-  control it. (The series has a whole article on updates.)
+- **Firmware update rollout.** Signing keys and the device's signature
+  check are day-one work in *devices*. Rollout as a product feature can
+  wait: a small, well-secured pipeline outside the API is enough until
+  customers need to see or control it
+  ([Updates and lifecycle](/blog/engineering/updates-and-lifecycle)).
 - **Billing.** One plan, invoiced by hand, is a feature at most. It becomes
   a block when pricing depends on usage the other blocks measure.
 - **Reports.** Exports from the readings screen are a feature over

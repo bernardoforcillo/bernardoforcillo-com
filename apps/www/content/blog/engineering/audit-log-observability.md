@@ -48,16 +48,17 @@ mentions:
 - The audit record is a contract like any other: a protobuf message with
   the caller, the procedure, the resource, the outcome and the trace ID.
   It is written by an interceptor, never by features.
-- Audit by **deny-by-default** too. Every procedure is audited unless
-  its schema marks it as free of side effects. Denied and unauthenticated
-  attempts are audited too, best-effort, with every drop counted.
+- Audit by **deny-by-default**: every procedure is audited unless its
+  schema marks it as free of side effects. Denied and unauthenticated
+  attempts are recorded best-effort, with every drop counted.
 - Never log directly what OWASP says to remove, mask, hash or encrypt,
   such as session identifiers, access tokens, passwords, keys and
   sensitive personal data. Record
   identifiers chosen from an allowlist, never the request message.
 - Make the log tamper-evident with a **hash chain**. A separate job
-  anchors its position and head in write-once storage. Move to Merkle trees, as in Certificate
-  Transparency, when outsiders need proof.
+  writes anchors of (sequence number, head hash) to write-once storage.
+  Move to Merkle trees, as in Certificate Transparency, when outsiders
+  need proof.
 - For observability, use **OpenTelemetry** (a CNCF graduated project) and
   **W3C Trace Context**. Name spans and attributes with the RPC semantic
   conventions, so the trace ID joins a slow trace to the audit record of
@@ -172,8 +173,9 @@ whether denied, unauthenticated, or rejected by the handler (a wrong
 claim code, a foreign site), leaves no committed transaction to carry
 its record. Those records are best-effort. The interceptor writes them
 through a bounded, persistent buffer, so a slow audit store does not
-block requests and a restart does not lose what was queued. The bound
-matters, because unauthenticated calls cost an attacker nothing.
+block requests and a restart does not lose what was queued.
+
+The bound matters, because unauthenticated calls cost an attacker nothing.
 Repeated unauthenticated events are aggregated per source and time
 window, into one record with a count. When the buffer is still full,
 events are dropped, and the drops are counted and alerted on, so a gap
@@ -250,12 +252,11 @@ investigation requires it. Pseudonymous identifiers are still personal
 data, so they reduce exposure without taking the log out of the GDPR's
 scope.
 
-The source IP address is the hard case. It is personal data too, but it is
-also part of OWASP's "who", as the source address, and it is how you notice someone guessing claim
-codes from one address or reaching accounts from an unusual network.
-Those are the possible unauthorised access that point 2(d) of the CRA's
-Annex I asks you to report on. A proportionate
-design keeps the source IP only on security-relevant events (denied and
+The source IP address is the hard case. It is personal data, but it is
+also part of OWASP's "who", and it is how you notice someone guessing
+claim codes from one address or reaching accounts from an unusual
+network. Point 2(d) of the CRA's Annex I asks you to report exactly that.
+A proportionate design keeps the source IP only on security-relevant events (denied and
 unauthenticated attempts, claims, credential changes), with a shorter
 retention than the rest of the record. The decision on how long to keep
 each field, and on what basis, belongs with whoever is accountable for
@@ -338,8 +339,7 @@ The code is short. The decisions around it are what make it hold:
 - **Anchor positions, not just hashes.** On its own, a chain only proves
   internal consistency. Someone who can rewrite the whole log can
   recompute every hash, and the stored `PrevHash` values with them. An
-  anchor is a commitment to a position, not just a hash: the pair
-  (sequence number, head hash). A separate anchoring job, running under
+  anchor is the pair (sequence number, head hash). A separate anchoring job, running under
   its own identity, writes anchors periodically to a store the audit
   writer cannot modify: an object store with write-once retention, or a
   separate account. The relay does not write anchors, so compromising
@@ -351,12 +351,11 @@ The code is short. The decisions around it are what make it hold:
   detected, at the next anchoring run or the next verification. It is
   not prevented.
 - **Know the window.** Without sequence numbers, a log truncated back to
-  any earlier anchor would still match that anchor's hash. With
-  retention, the blind spot was therefore the whole retention period,
-  not one anchor interval. With positions checked, what remains is the
-  entries written since the last anchor. They can be truncated without
-  detection, so the anchoring interval is the window of undetectable
-  loss, and should be chosen as such.
+  any earlier anchor would still match that anchor's hash, and the blind
+  spot would be the whole retention period. With positions checked, only
+  entries written since the last anchor can be truncated undetected. The
+  anchoring interval is the window of undetectable loss, so choose it as
+  such.
 - **Checkpoint for retention.** Retention deletes the oldest entries, which
   would make verification from the first entry impossible. Each anchor
   doubles as a checkpoint. Verification starts from the newest anchor

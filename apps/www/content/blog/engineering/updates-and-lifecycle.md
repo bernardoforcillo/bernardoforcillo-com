@@ -59,7 +59,7 @@ mentions:
 - In protobuf, `deprecated` "has no actual effect" in most languages.
   The platform gives it one: a `Deprecation` header, a call count per
   procedure and client version, and a lint against new uses.
-- Remove an RPC only when three conditions meet: the last caller is
+- Remove an RPC only when three conditions hold: the last caller is
   gone, no supported firmware uses it, and the
   [support period](/blog/compliance/cra-support-period) of the products
   that called it has ended. The update path itself is exempt: it stays
@@ -137,16 +137,16 @@ cannot be) canonical." The same message can serialize to different
 bytes after a schema change, a library update or a different build
 flag. The documentation adds that "hashes of serialized protos are
 fragile and not stable across time or space". A signature computed over
-a message, re-serialized by the device before verifying, can fail on a
+a message, re-serialised by the device before verifying, can fail on a
 perfectly valid update, or worse, be checked against bytes that differ
 from what was signed.
 
-The fix is to never re-serialize. The signed manifest carries the
+The fix is to never re-serialise. The signed manifest carries the
 manifest as opaque bytes, exactly as the release job signed them:
 
 ```protobuf
 message SignedManifest {
-  bytes manifest = 1;   // a serialized Manifest: the exact bytes signed
+  bytes manifest = 1;   // a serialised Manifest: the exact bytes signed
   bytes signature = 2;  // ES256 over "fw-manifest-v1\0" || manifest, raw R||S
   string key_id = 3;
 }
@@ -183,16 +183,14 @@ that restricts an image to devices with a certain bootloader. An old
 device would install the image anyway, because to it the restriction
 does not exist. The device must therefore refuse any manifest whose
 format version is higher than the one it was built to understand.
-Unknown fields are safe to ignore in a telemetry message. In a security
-decision they are not. So the device also refuses any verified manifest
-that decodes with unknown fields, and security does not depend on
-someone remembering to bump the version. `GetUnknown` only looks at the
-message it is called on, so the check has to cover every nested message
-that carries a security field, not just the top level.
+Unknown fields are safe to ignore in telemetry, not in a security
+decision. So the device also refuses any verified manifest with unknown
+fields at any nesting level, and security does not depend on someone
+remembering to bump the version.
 
 Refusing newer formats must not cut a device off from security fixes.
-The device reports the highest manifest format it supports in
-`CheckForUpdate`. The release job signs a manifest in every format still
+The device reports the highest manifest format it supports in its
+update check. The release job signs a manifest in every format still
 reported by a supported device, down to the oldest, and the platform
 serves each device the newest one it accepts. A release is signed in an
 old format only if everything the device must check can be said in it.
@@ -225,7 +223,7 @@ func acceptManifest(sm *SignedManifest, ring *FirmwareKeyRing, st DeviceState, n
 	switch {
 	case m.GetFormatVersion() > supportedFormat:
 		return nil, errors.New("manifest format newer than this firmware")
-	case len(m.ProtoReflect().GetUnknown()) > 0:
+	case len(m.ProtoReflect().GetUnknown()) > 0: // top level; repeat for nested messages
 		return nil, errors.New("manifest has fields this firmware does not know")
 	case m.GetHardwareClass() != st.HardwareClass:
 		return nil, errors.New("wrong hardware")
@@ -247,7 +245,9 @@ verification. On the device the ring holds only firmware keys, each
 tagged with its purpose, and `Verify` refuses a key whose purpose does
 not match. The signature covers a fixed prefix followed by the manifest
 bytes, so a signature the same key made for any other purpose can never
-pass as a manifest. The release job signs the same prefix.
+pass as a manifest. The release job signs the same prefix. The image
+digest and size are checked later, against the downloaded image, before
+anything is written to the inactive slot.
 
 The sequence check also rejects an *equal* number, which is the
 installed release offered again. Every manifest must carry an expiry,
@@ -256,9 +256,7 @@ authenticated, signed by the platform or obtained from Roughtime, and
 never moves backwards. Where there is none, the sequence number still
 holds. Expiry limits how long a captured manifest can be replayed. It
 does not tell a device that a newer update is being withheld from it.
-That is the job of a TUF-style timestamp, covered below. The image
-digest and size are checked later, against the downloaded image, before
-anything is written to the inactive slot.
+That is the job of a TUF-style timestamp, covered below.
 
 The onboard sequence number advances only after the new image has
 booted and passed its health check, as
@@ -447,14 +445,8 @@ review.
 
 ### Removal: three conditions
 
-The update path is exempt from removal. `CheckForUpdate`,
-`ReportUpdateStatus` and the image download stay for the support period
-plus the longest expected shelf life of a device, whatever the call
-counts show. A device that spent two years in a warehouse must still
-find its way to fixed firmware.
-
-Any other deprecated `v1` procedure can be removed when three
-independent conditions hold:
+A deprecated `v1` procedure can be removed when three independent
+conditions hold:
 
 1. **The last caller is gone.** The call count has been zero for a window
    longer than the longest interval at which devices check in. A device
@@ -482,6 +474,12 @@ When all three hold, the removal is a deliberate exception. The
 records the exception and the evidence for the three conditions, and
 the surface file routes it to review. Removing a procedure is rare. It
 should be visible.
+
+One path is exempt. The update path, `CheckForUpdate`,
+`ReportUpdateStatus` and the image download, stays for the support
+period plus the longest expected shelf life of a device, whatever the
+call counts show. A device that spent two years in a warehouse must
+still find its way to fixed firmware.
 
 ```tikz The lifecycle of a contract version.
 % Alt: A horizontal timeline with five marks. First, v1 is released and in active use. Second, v2 is released, and v1 is marked deprecated: the schema option, the Deprecation header and a lint against new callers. Third, v1 calls decline, counted by procedure and client version. Fourth, the Sunset date is announced, once no supported firmware depends on v1. Fifth, v1 is removed, only when the last caller is gone, no supported firmware uses it and the support period allows it, as a reviewed exception to RPC_NO_DELETE.
@@ -560,9 +558,9 @@ model asks for more.
   monotonic sequence number and, where a trusted clock exists, the
   expiry.
 - **The manifest as a protobuf contract carried as signed bytes**, never
-  re-serialized before verification.
-- **A manifest format reported in `CheckForUpdate`**, and each release
-  signed in every format a supported device still accepts.
+  re-serialised before verification.
+- **A manifest format reported in the device's update check**, and each
+  release signed in every format a supported device still accepts.
 - **A trial boot that commits to rollback-protected storage**: no new
   manifest while on trial, the old slot invalidated on commit, and a
   health check that does not need the network.
@@ -599,7 +597,7 @@ model asks for more.
 - **Delta updates.** Wait until image size or the cost of cellular data
   makes full images a measured problem.
 
-Firmware and contracts carry data across all those years too: the
-readings each device sends, and the people behind each account. The
-next article treats that data as a block of its own, with the
-[data and privacy block](/blog/engineering/data-and-privacy-block).
+Firmware and contracts carry data across those years too: each
+device's readings, and the people behind each account. The next
+article, [Data and privacy as a block](/blog/engineering/data-and-privacy-block),
+treats that data as a block of its own.

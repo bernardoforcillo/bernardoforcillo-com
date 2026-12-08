@@ -179,13 +179,6 @@ What the `.proto` does not show is where the block's data goes: the
 database, the outbox and the calls it makes to other blocks. Those are
 the edges, and they need their own pass.
 
-The CRA asks for the same artefact in its own terms. Annex I point 2(j)
-requires products, where the risk assessment makes it applicable, to "limit attack surfaces, including external
-interfaces", and the evidence is an interface inventory. I cover the
-point in the [Annex I reference](/blog/security/cra-annex-i-requirements).
-In a block platform, the inventory is generated from the contracts
-rather than written by hand.
-
 ## STRIDE on one procedure
 
 STRIDE names six kinds of threat, each the violation of one property.
@@ -214,8 +207,8 @@ for every block.
 | R | A buyer denies having claimed a device | `AuditEvent` written in the same transaction as the claim |
 | I | The error reveals which serials exist or are unclaimed | One `failed_precondition` for every invalid claim |
 | I | A leaked database reveals the claim codes | Codes stored as HMACs, with the key in the [KMS](/blog/engineering/secrets-configuration-keys) |
-| E | Claim codes are guessed online to take over devices | Code length (≥ 60 bits) closes it; throttling limits the rate and raises the alert |
 | D | The throttle itself locks the buyer out (**see below**) | Not closed yet |
+| E | Claim codes are guessed online to take over devices | Throttling limits the rate and raises the alert; a longer code (see below) closes it |
 | E | The *alerts* consumer of `DeviceClaimed` acts with more authority than the claimant | Events carry the actor and the service (`via`), and are checked as such |
 
 Ten rows, and all but one have a control. A team stopping here would
@@ -248,16 +241,15 @@ claim codes, this warning applies with more force than for passwords:
 The throttle has to be designed against both threats at once. This is
 where the model changes the design:
 
-- **Back off steeply per account and serial.** The attacker's own
-  attempts on one serial slow down quickly.
+- **Back off steeply per account and serial, and alert per account.**
+  The attacker's own attempts on one serial slow down quickly. Every
+  caller is an authenticated site manager, so a campaign is attributable,
+  and each account's failures are throttled as a whole too.
 - **Cap the delay per serial alone.** Failures from all accounts on one
   serial raise a delay that has a low ceiling, so an attacker who keeps
   failing can slow the buyer down but never lock them out. Past a
   threshold they also raise an alert, because a campaign can be spread
   across many accounts.
-- **Count per tenant as well.** Every caller is an authenticated site
-  manager of a known account, so a guessing campaign is attributable.
-  Throttle it per account, and make it an alert, not just a delay.
 - **Throttle unknown serials the same way.** If only real serials had
   counters, the throttled answer would reveal which serials exist, and
   reopen the oracle that the single error code closed.
@@ -352,10 +344,11 @@ It reuses the unowned pool that `ClaimDevice` already claims from:
 3. Account B calls the existing `ClaimDevice` with that code, through
    the same conditional `UPDATE`.
 
-Both steps go through the two narrow database functions that the
+`ReleaseDevice` and `ClaimDevice` both go through the two narrow
+database functions that the
 [identity article](/blog/engineering/identity-and-authorization-block)
 reserves for moving a device across the tenant boundary. There is no new
-privileged path. The new procedure is smaller than `TransferDevice` would
+privileged path. `ReleaseDevice` is smaller than `TransferDevice` would
 have been, and B's side is a procedure that has already been modelled.
 
 That is the economics of modelling the block. The first model costs the
@@ -365,8 +358,7 @@ the delta, done while the change is still a pull request, which is the
 
 ## Edges: where blocks are joined
 
-The strongest objection to per-block models comes from the same 2006
-article that set out the STRIDE method: "frequently threats materialize only when
+The objection the 2006 article raised is this: "frequently threats materialize only when
 systems are joined to create larger systems." Two blocks can each be
 safe on their own, and unsafe together.
 
@@ -498,7 +490,9 @@ edges:
 Two fields do most of the work. The `test` field links a threat to the
 test that proves its control works. That answers the manifesto's
 fourth question, "Did we do a good enough job?", with something a
-machine can run; the article on testing the blocks covers it. The
+machine can run. The
+[article on testing the blocks](/blog/engineering/testing-the-blocks)
+covers how. The
 `status: open` entries are the block's security backlog, kept in the
 same place as the contract.
 
@@ -540,6 +534,11 @@ its contents point by point in the
 article. Writing it is far easier when the analysis already exists per
 block, versioned alongside the code. Each Annex I requirement
 then points to the blocks and the threat entries that address it.
+Point 2(j), for example, requires products, where the risk assessment
+makes it applicable, to "limit attack surfaces, including external
+interfaces", as the
+[Annex I reference](/blog/security/cra-annex-i-requirements) sets out.
+Its interface inventory is the generated `.proto` surface.
 
 ## From day one
 

@@ -59,18 +59,11 @@ mentions:
 - Validation belongs in the contract. With **protovalidate**, the rules sit
   next to the fields they constrain and are enforced the same way in every
   language.
-- `buf breaking` compares the schema against its last released version.
-  For a product with devices and mobile apps in the field, `WIRE_JSON` is
-  the sensible minimum. It checks structure, not meaning, so tightened
-  validation, new enum values and changed meanings are breaking by review
-  rule.
+- `buf breaking` at `WIRE_JSON` turns a breaking change into a CI failure.
+  It checks structure, not meaning, so the rest is a review rule.
 - Keep the contracts, the blocks and the generated clients in **one
-  repository**. A contract change then lands in the schema, the server and
-  every client you deploy yourself in one reviewed change. Clients already
-  in the field still run old versions, so compatibility is checked against
-  what was released. For a small team, that is the whole case. Past one
-  team, choose by who owns what: Google and Meta chose one repository,
-  Amazon and Netflix many, and both work.
+  repository**, so a contract change and every client you deploy yourself
+  land in one reviewed change. Past one team, choose by who owns what.
 - The compounding has limits. A bad contract compounds too, and code
   generation is tooling someone has to own.
 
@@ -118,16 +111,15 @@ scale with blocks times languages. Interceptors spread a fixed cost over
 more blocks. A compatibility check avoids a risk on each change. The
 honest claim is about the **marginal cost** of the next feature. Without
 contracts it rises, because each feature has more existing code to work
-around. With them it stays roughly flat, because each new block reuses
-investments made once (code generation, interceptors, checks), and their
-cost is spread over more blocks. It also falls while the blocks come to
-cover more of the domain, since a feature whose blocks already exist is
+around. With them it stays roughly flat, and falls while the blocks come
+to cover more of the domain, since a feature whose blocks already exist is
 mostly assembly. Once the domain is covered, it levels off.
 
 That is what "compounding" means in this series: amortisation plus reuse,
-not a network effect. Each feature is cheaper than it would have been
-without the blocks, and the gap between the two curves widens with every
-feature shipped. I have no benchmark to offer for that, and I would
+not a network effect. Each new block reuses investments made once (code
+generation, interceptors, checks), so their cost is spread over more
+blocks, and the gap between the two curves widens with every feature
+shipped. I have no benchmark to offer for that, and I would
 distrust anyone who claimed one. What I can offer is the mechanism, in
 three parts.
 
@@ -269,10 +261,10 @@ breaking:
 The two extra rules matter. The wire categories protect how *messages*
 are encoded. They do not stop you deleting an operation, because removing
 an RPC does not change any message's encoding, even though every client
-still calling it will fail. `SERVICE_NO_DELETE` and `RPC_NO_DELETE` belong
-to the stricter source-code categories (`FILE`, and for `RPC_NO_DELETE`
-also `PACKAGE`), not to the wire ones, and `use` accepts individual rules as
-well as categories, so you can add them on their own.
+still calling it will fail. `SERVICE_NO_DELETE` and `RPC_NO_DELETE` come
+from the stricter source-code categories (`FILE`, and for `RPC_NO_DELETE`
+also `PACKAGE`), but `use` accepts single rules, so you can add just these
+two.
 
 In CI, the check runs against the last released version, and a pull
 request that would break the wire format of a client in the field fails
@@ -330,13 +322,7 @@ In a monorepo the same change is **one pull request**:
   the same build that tests it;
 - there is exactly one version of each contract *in source*, so no client
   you deploy yourself, such as the web app or another block, is stranded
-  on an old one.
-
-That last point has a limit. One version in source is not one version in
-deployment. A device's firmware and a mobile app on an old release still
-run the contract they were built from, which is why compatibility is
-checked against the release. What the monorepo removes is skew between
-the clients you deploy yourself.
+  on an old one (deployed devices and apps still run what was released).
 
 The security mechanisms gain too. The authentication, authorization and
 audit interceptors are a library inside the same repository, so a fix to
@@ -348,51 +334,38 @@ fix through a dozen repositories at a dozen paces.
 
 ### How the largest engineering organisations use it
 
-This is not a fringe choice. Some of the largest engineering
-organisations in the world keep most of their code in one repository, and
-they have written about why. Their reasons are not quite a small team's,
-though.
+Some of the largest engineering organisations keep most of their code in
+one repository. Rachel Potvin and Josh Levenberg
+[described Google's model](https://research.google/pubs/why-google-stores-billions-of-lines-of-code-in-a-single-repository/)
+in *Communications of the ACM* in 2016: "Google's monolithic repository
+provides a common source of truth for tens of thousands of developers
+around the world." Meta's main codebase is a monorepo. When it outgrew
+existing source control, Meta built its own,
+[Sapling](https://engineering.fb.com/2022/11/15/open-source/sapling-source-control-scalable/),
+which now serves "tens of millions of files, tens of millions of commits,
+and tens of millions of branches". "Breaking up the repository was also
+out of the question, as it would mean losing monorepo's benefits." In 2017
+[Microsoft moved Windows](https://devblogs.microsoft.com/bharry/the-largest-git-repo-on-the-planet/)
+into a single Git repository of about 3.5 million files and roughly
+300 GB, already used by about 3,500 of Windows' roughly 4,000 engineers,
+and built GVFS, the Git Virtual File System, to make Git cope.
+[Uber](https://www.uber.com/blog/go-monorepo-bazel/) had developed its Go
+services "in many small and isolated repositories". Early in 2018 it
+launched a Go monorepo built with Bazel. By 2020 it held over 70,000
+files, and Go commits had grown from fewer than 100 to nearly 10,000 a
+month. Each chose one repository for coordination at its scale, and paid
+for it in tooling.
 
-- **Google.** Rachel Potvin and Josh Levenberg described Google's model in
-  *Communications of the ACM* in 2016: "Google's monolithic repository
-  provides a common source of truth for tens of thousands of developers
-  around the world." The article reviews the advantages and the
-  trade-offs of that choice.
-- **Meta.** Meta's main codebase is a monorepo. When it outgrew existing
-  source control, Meta built its own, Sapling, which now serves "tens of
-  millions of files, tens of millions of commits, and tens of millions of
-  branches". Splitting the repository was not considered an option:
-  "Breaking up the repository was also out of the question, as it would
-  mean losing monorepo's benefits."
-- **Microsoft.** In 2017 Microsoft moved Windows into a single Git
-  repository: about 3.5 million files, roughly 300 GB, already used by
-  about 3,500 of Windows' roughly 4,000 engineers. To make Git cope, it built GVFS, the Git Virtual File System.
-- **Uber.** Uber had developed its Go services "in many small and isolated
-  repositories". Early in 2018 it launched a Go monorepo built with Bazel.
-  By 2020 it held over 70,000 files, and Go commits had grown from fewer
-  than 100 to nearly 10,000 a month.
-
-The pattern in these stories matters more than the logos. Each company
-chose one repository for reasons of coordination at its scale: one
-source of truth, changes that land atomically, and code that can be
-reused instead of copied, across thousands of engineers. Each then paid
-for that choice in **tooling**: a new source-control system at Meta, a
-virtual file system at Microsoft, a move to Bazel at Uber.
-
-The counter-examples are just as large. Amazon and Netflix have
-prospered with many repositories and services owned team by team. At
+Amazon and Netflix have prospered with many repositories instead. At
 Amazon, [two-pizza teams](https://aws.amazon.com/executive-insights/content/amazon-two-pizza-team/)
 "have single-threaded ownership over a specific product or service", and
 the Builders' Library describes service changes as
 ["version controlled in individual source code repositories"](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/).
 Netflix says it operates
-["using a polyrepo strategy with tens of thousands of Java repositories"](https://netflixtechblog.com/scaling-archunit-with-nebula-archrules-b4642c464c5a). Their
-choice fits an organisation where each team owns its services end to end
-and talks to others through published interfaces. Neither model is the
-right one in general. Past one team, choose by who owns what: shared
-ownership of contracts and libraries favours one repository, separate
-ownership favours many, with a registry checking the contracts between
-them.
+["using a polyrepo strategy with tens of thousands of Java repositories"](https://netflixtechblog.com/scaling-archunit-with-nebula-archrules-b4642c464c5a).
+Neither model is right in general. Past one team, choose by ownership:
+shared contracts favour one repository, separate ownership favours many,
+with a registry checking the contracts between them.
 
 For a small team the case is simpler, and it does not rest on Google.
 One person can change the schema, the server and the clients in one

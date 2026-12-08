@@ -74,8 +74,9 @@ it ships.
 
 The same threat model also produced a change. `ClaimDevice` needs
 back-off per serial and throttling per account. That change is now a
-pull request, and this article follows it until it runs in production. On
-the way, it follows the firmware build that the attack tree pointed at.
+pull request, and this article follows it until it runs in production.
+Firmware, the leaf the attack tree pointed at, gets its own lane at the
+end.
 
 The path is usually called CI/CD, and in most young products it grows by
 accretion. Each service gets a pipeline copied from the last one and
@@ -296,9 +297,7 @@ SBOM in Stage 6 and by its daily rescan.
 The same stage runs the secret scanner from the
 [secrets article](/blog/engineering/secrets-configuration-keys), as the
 backstop for the pre-commit hook. In a monorepo, dependencies are shared,
-so one upgrade fixes every block at once. That was one of the
-[arguments for the monorepo](/blog/engineering/compounding-value-of-contracts)
-in the first place.
+so one upgrade fixes every block at once.
 
 ## Stage 4: build once, promote the same bytes
 
@@ -338,13 +337,11 @@ forge. That claim is **provenance**.
 - **Build L2**: a hosted build platform generates the provenance, so
   forging it "requires an explicit 'attack', though this may be easy to
   perform."
-- **Build L3**: the provenance "MUST be strongly resistant to forgery by
-  tenants", which requires, among other things, that each build runs in
-  an isolated environment.
-
-The first two summaries come from SLSA's Build track basics. The L3
-wording comes from its
-[build requirements](https://slsa.dev/spec/v1.2/build-requirements).
+- **Build L3**: the
+  [build requirements](https://slsa.dev/spec/v1.2/build-requirements)
+  say the provenance "MUST be strongly resistant to forgery by tenants",
+  which requires, among other things, that each build runs in an
+  isolated environment.
 
 The provenance itself is an
 [in-toto attestation](https://github.com/in-toto/attestation), which the
@@ -371,11 +368,9 @@ for example, are built on Sigstore. GitHub states that they provide
 isolates the build can meet Build Level 3. For private repositories,
 they use GitHub's own Sigstore instance rather than the public
 transparency log. Build L2 from a hosted feature is the right day-one
-target for a minimum scalable product. It costs a few lines of
-configuration. Its limit should be stated as plainly: L2 shows where an
-artefact was built. It does not defend against someone who can change
-main or the workflow, because the platform will build and sign whatever
-they put there. Review on main covers that, not provenance.
+target, at a few lines of configuration. It shows where an artefact was
+built. It does not stop someone who can change main or the workflow;
+review on main does that.
 
 ### Verify before it runs
 
@@ -391,7 +386,9 @@ is at the other end, in the deploy job. It refuses any artefact unless:
 
 This is also where leaving the road becomes visible. A block built
 somewhere else arrives without provenance from the road's builder, and
-does not run until someone decides, explicitly, that it may.
+does not run until someone decides, explicitly, that it may. Admission
+control in the cluster repeats the check, because cluster credentials
+can deploy around the deploy job.
 
 ## Stage 6: the SBOM comes from the build
 
@@ -456,12 +453,6 @@ bill of materials [SBOM])." Task PS.2.1 asks to "Make software integrity
 verification information available to software acquirers", which the
 signature and the provenance do.
 
-Most components in the list will be open source. When one of them turns
-out to be unmaintained, the CRA's rules for
-[open-source components](/blog/security/open-source-cra#unmaintained-components)
-decide what the manufacturer has to do about it. The SBOM is how you
-find out it is in the product at all.
-
 ## The firmware lane
 
 Everything above suits services that the platform deploys and verifies
@@ -502,10 +493,9 @@ The road gives the firmware key a separate lane with three properties:
 - **A human approves the digest.** The image is built in one job. A
   second job signs it: it receives only the digest, runs no project
   code, and is the only job in the `firmware-release` environment. That
-  environment has required reviewers, and self-review is prevented, so
-  the person who started the run cannot approve it. That is not the same
-  as excluding the change's author, so approvers are named and leave the
-  author off where the team is large enough. The build job writes the
+  environment has required reviewers, self-review is prevented, and the
+  named approvers exclude the change's author where the team allows. The
+  build job writes the
   digest to its run summary, where the approver reads it before
   approving. An unreviewed change to firmware that ships to thousands of
   devices is the one deployment that should never be automatic.
@@ -543,30 +533,24 @@ paid once, and every block built after it is cheaper and safer to ship.
 - **Contract checks**: `buf lint`, `buf breaking` against main, a
   generated-code drift check, and a committed surface file with a
   code-owners rule.
-- **Affected-only testing** from the import graph, failing closed: shared
-  code and any file that maps to no package select everything.
-- **The race detector** on every test run.
+- **Affected-only testing** from the import graph, with the race
+  detector, failing closed: shared code and any file that maps to no
+  package select everything.
 - **A reachability-aware vulnerability scan** that blocks on reachable
   findings, and records the status of the rest.
 - **Build once and promote by digest**, and only after the full suite has
   passed on that main-branch commit.
-- **SLSA Build L2 provenance and keyless signatures** from the hosted CI
-  platform, verified at deploy against the exact signer workflow and
-  ref, with `id-token: write` only in a signing job that runs no project
-  code.
+- **SLSA Build L2 provenance and keyless signatures**, verified at deploy
+  against the exact signer workflow and ref.
 - **Signature verification in the cluster's admission control** as well
-  as the deploy job. A credential that can deploy around the deploy job,
-  such as a person's cluster access, usually exists from the first day.
+  as the deploy job.
 - **An SBOM for each release**: the Go module list merged with an
   image-layer SBOM for containers, and one from the firmware build
-  system for firmware, signed and stored with the release.
-- **A daily rescan of every released SBOM** against current advisories,
-  with findings opened against the release. It is cheap, and it is how
-  old releases learn about new advisories.
-- **A root key on every device from the first one**, fixed at
-  manufacture in OTP or a bootloader-protected region, authorising the
-  firmware signing key.
-- **A separate firmware lane**: an HSM-backed key whose sign permission
+  system for firmware, signed, stored with the release and rescanned
+  daily against current advisories, with findings opened against the
+  release.
+- **A separate firmware lane**: a root key fixed at manufacture on every
+  device, authorising an HSM-backed signing key whose sign permission
   is bound to one environment and one workflow file on main, a build job
   and a signing job that sees only the digest, required reviewers with
   self-review prevented, and an alert on any IAM change to the key.

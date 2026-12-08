@@ -52,10 +52,9 @@ mentions:
   only what was sealed: every plaintext copy needs its own deletion
   path.
 - **Ownership transfer is a data question too.** Every claim starts a new
-  ownership epoch, and the device stamps its readings with it. Ingest
-  drops readings from any other epoch, so a released device's history
-  stays with its previous owner, and new readings go only to the new
-  one.
+  ownership epoch, stamped on each reading. Ingest drops readings from
+  any other epoch, so a released device's history stays with its
+  previous owner.
 - **Analytics read events, not people.** Analytics consume the outbox,
   with per-purpose pseudonyms and coarse times so that datasets are hard
   to join. Pseudonymised data is still personal data, and it is treated
@@ -149,15 +148,14 @@ time of writing, does not: a stray `%v` in a log line still prints the
 email address. On Go, the logging interceptor has to do the redaction
 itself, walking the message with `protoreflect` and blanking every field
 marked `debug_redact` or classed as personal or secret. The walk
-recurses: a field is redacted at the highest class of the field and of
-everything nested in it, so a personal field inside an operational
-wrapper is still blanked. Error details, which Connect carries as
+recurses, so a personal field inside an operational wrapper is still
+blanked. Error details, which Connect carries as
 messages, are redacted the same way. The custom option says *why* a
 field is sensitive. `debug_redact` marks it for any tool that prints
 it.
 
-The classification is only as good as its coverage, and coverage is
-something a build can check. The same descriptor walk that tests the
+The classification is only as good as its coverage, which a build can
+check. The same descriptor walk that tests the
 policy table in the
 [identity article](/blog/engineering/identity-and-authorization-block)
 can walk every field of every message in the product's packages, and
@@ -170,10 +168,7 @@ A descriptor can only classify what it describes. So the test also
 rejects `google.protobuf.Any`, `google.protobuf.Struct` and free-form
 maps outside an allowlist of messages, because their contents have no
 class. Free-text strings, such as a site's notes, default to personal,
-because people type names into them. Logs that never pass through the
-interceptor, such as load balancer access logs, database logs and crash
-dumps, need their own rule: no request bodies, and a short, fixed
-retention.
+because people type names into them.
 
 Two cautions keep the classes honest:
 
@@ -223,7 +218,10 @@ still verifies. A test over the audit message's descriptor
 enforces the rule, and the observability interceptor applies the same
 rule to span attributes. The OWASP list of things that never go in a
 log, which the audit article quoted, becomes a property the build
-defends rather than a paragraph people are expected to remember.
+defends rather than a paragraph people are expected to remember. Logs
+that never pass through the interceptor, such as load balancer access
+logs, database logs and crash dumps, need their own rule: no request
+bodies, and a short, fixed retention.
 
 ### The catalogue
 
@@ -231,19 +229,19 @@ The Data Act article asks for a data catalogue per product: every
 signal, with its format, frequency, retention and metadata. In a block
 platform most of it already exists as descriptors. A generator walks
 them and writes a table with each message, its fields and their
-classes, the block that owns it, and the retention period from the
-section below. Frequency and purpose need a human, so the generator
+classes, the block that owns it, and its retention period. Frequency and purpose need a human, so the generator
 leaves those columns for the owning team, and fails when they are
 empty. The same table feeds the GDPR records of processing, so the two
 can no longer drift apart.
 
 ### Export
 
-Export answers two rights with one mechanism. The GDPR's portability
-right asks for data "in a structured, commonly used and machine-readable
-format", for the personal data the user provided where processing rests
-on consent or a contract. The export covers more than that minimum. The Data Act's Article 4(1) applies "Where data cannot be
-directly accessed by the user from the connected product or related
+Export answers two rights with one mechanism, and covers more than
+either minimum. The GDPR's portability right asks for data "in a
+structured, commonly used and machine-readable format", for the personal
+data the user provided where processing rests on consent or a contract.
+The Data Act's Article 4(1) applies "Where data cannot be directly
+accessed by the user from the connected product or related
 service", and the data must then be made available "without undue
 delay". Both are served by an
 export procedure in each block that holds such data, built on what
@@ -271,12 +269,11 @@ Sharing with a third party, which Article 5 of the Data Act lets the
 user request, is not an export sent onwards. It is a scoped, revocable
 grant to an authenticated recipient.
 
-Direct access from the device itself, when it is relevant and
-technically feasible, is a separate design question. The Data Act
-article covers it in
-[direct or indirect access](/blog/compliance/data-act-access-by-design#direct-or-indirect-access).
-It also covers the point the threat model would raise anyway: a new
-access path is new
+Direct access from the device itself, when relevant and technically
+feasible, is a separate design question, covered in
+[direct or indirect access](/blog/compliance/data-act-access-by-design#direct-or-indirect-access)
+with the point the threat model would raise anyway: a new access path
+is new
 [attack surface](/blog/compliance/data-act-access-by-design#the-security-side-an-access-path-is-attack-surface).
 
 ### Retention
@@ -313,8 +310,8 @@ Where one of its grounds applies, Article 17 of the GDPR asks for
 erasure "without undue delay". It is
 the hardest of the five obligations, because data is copied: to
 replicas, caches, exports, logs and, above all, backups. Deleting rows
-from the primary database leaves the backups untouched, and restoring a
-backup brings the erased data back. Rewriting every backup is rarely
+leaves the backups untouched, and restoring one brings the erased data
+back. Rewriting every backup is rarely
 practical.
 
 The [secrets article](/blog/engineering/secrets-configuration-keys)
@@ -363,7 +360,8 @@ period key does the same for a whole period of readings at once.
 The associated data grows by two parts as well. It is the tenant, the
 subject, the record and the field, so that an email ciphertext cannot be
 copied into the phone field, or into another person's record, and still
-decrypt:
+decrypt. It does not stop an older value of the same field being
+restored, and moving a record to another tenant means sealing it again.
 
 ```go
 // sealField encrypts one field under a fresh DEK and wraps the DEK with
@@ -400,11 +398,6 @@ func gcmSeal(key, plaintext, aad []byte) ([]byte, error) {
 }
 ```
 
-The associated data has limits. It does not stop an older value of the
-same field, in the same record, being restored over the current one,
-because both decrypt. And moving a record to another tenant means
-sealing it again, under the new associated data.
-
 Four details decide whether erasure by key holds:
 
 - **Erasure covers only what was sealed.** A plaintext copy made after
@@ -416,8 +409,8 @@ Four details decide whether erasure by key holds:
   descriptor test enforces it for the block's own stores.
 - **Every copy of the key must go.** That includes the cached plaintext
   keys that the secrets article allowed for performance. Erasure is
-  complete when the cache's time-to-live has passed, so that TTL becomes
-  part of the erasure guarantee, and should be short. Where a KMS
+  complete only when the cache's time-to-live has passed, so that TTL
+  should be short. Where a KMS
   schedules key deletion, its waiting period counts against the
   deadline too.
 - **A restore must not bring keys back.** The key store's WAL archives
@@ -428,14 +421,12 @@ Four details decide whether erasure by key holds:
   disaster recovery needs, and restores are tested, replay included.
 - **Pseudonymous identifiers remain.** Audit records keep the account ID
   after the person is erased, because the record of who did what has a
-  purpose of its own. Under Recital 26 that ID is still personal data,
-  so the retention decided for the audit store still has to be
-  justified for it.
+  purpose of its own. That ID is still personal data, so the audit
+  store's retention must be justified for it.
 
 ## Ownership changes hands
 
-Data protection has a time dimension that the tenancy model handles well
-if it was designed for it. The
+The
 [threat-model article](/blog/engineering/threat-model-the-blocks)
 introduced `ReleaseDevice`. When account A releases a sensor, it goes
 back to the unowned pool, and account B can claim it. The question is
@@ -462,12 +453,10 @@ Readings taken while A owned the device stay in A's tenant until A's
 retention period or erasure removes them, and row-level security never
 shows them to B.
 
-Dropping stale epochs has a cost: readings still buffered on the device
-when A releases it are lost to A. Filing them under A instead would be
-worse. A device that has not yet heard of its release keeps stamping A's
-epoch, possibly already in the new owner's building, and those readings
-would leak to A. The cost is kept small by asking the device to flush
-its buffer before release completes, when it is online.
+Dropping stale epochs loses readings still buffered at release. Filing
+them under A would be worse: a device not yet told of its release could
+leak the new owner's readings to A. Flushing before release keeps the
+loss small.
 
 The Data Act article names this case, resale and transfer, as the
 moment a previous owner's access must end. In a block platform that is
@@ -495,10 +484,10 @@ a design decision:
 - **Location.** A sensor's precise location is not needed if the site is
   known. Store the site, not coordinates.
 
-Each of these is also a security measure. Data that was never collected
-cannot leak, and Annex I, Part I, point 2(g) of the CRA also requires
-data minimisation, where the risk assessment makes it applicable. I cover the point in the
-[Annex I reference](/blog/security/cra-annex-i-requirements).
+Each is also a security measure: data never collected cannot leak. The
+CRA asks for it too. Annex I, Part I, point 2(g) requires data
+minimisation where the risk assessment makes it applicable (see the
+[Annex I reference](/blog/security/cra-annex-i-requirements)).
 
 ## Analytics by design
 
@@ -540,44 +529,28 @@ user explicitly requested. An analytics identifier stored
 on the phone usually falls on the consent side. Consent then becomes
 data in the *accounts* block, and the analytics consumer drops events
 from accounts without it. Server-side events still need a legal basis
-under the GDPR. Pseudonymisation reduces the risk, but it does not
-remove that requirement.
+under the GDPR.
 
 ## From day one
 
-- **A `data_class` option on every field**, with a test that fails on
-  unclassified fields and on `Any`, `Struct` and free-form maps outside
-  an allowlist, free text treated as personal, and `debug_redact` on
-  personal and secret ones.
-- **Recursive redaction** at the highest nested class, error details
-  included, and a separate rule for infrastructure logs.
-- **The audit and analytics allowlists checked against the classes**,
-  with personal fields only sealed under their own shorter
-  `field_retention_days`, and none in analytics.
-- **Ownership epochs**: each claim starts one, devices stamp readings
-  with it, and ingest drops other epochs and unclaimed devices. Release
-  resets device-keyed state, wipes the device's local history and
-  revokes the previous owner's direct access.
-- **A key per person for personal fields, a separate key for fields
-  under a retention duty, and a key per tenant and period for
-  telemetry**, in a separate key store with an erasure journal replayed
-  after any restore, wrapping the per-write DEKs, and with a short cache
-  lifetime for plaintext keys.
-- **Personal fields persisted only sealed**, and a deletion path in the
-  catalogue for every plaintext copy.
-- **A documented decision on direct access** for every product placed
-  on the EU market after 12 September 2026: whether it is relevant and
-  technically feasible, and why.
+- **A `data_class` on every field**, with a test that fails on
+  unclassified fields and unallowlisted `Any`, `Struct` or maps, and
+  `debug_redact` on personal and secret ones.
+- **Recursive redaction** in logs, spans and error details, and audit
+  and analytics allowlists checked against the classes, with a personal
+  audit field such as `source_ip` sealed under a day key.
+- **Keys per person, per retention duty and per tenant period**, in a
+  separate key store with an erasure journal. Personal fields are
+  persisted only sealed, and the catalogue gives a deletion path for
+  every plaintext copy.
 - **Retention as a schema option**, with telemetry partitioned by
-  retention class and event day, late rows rejected at ingest, and
-  legal holds in a separate held copy.
-- **One export procedure per block** that holds user data, scoped by
-  tenancy, filtered by class and by whose data it is, behind
-  re-authentication, with notified contacts, rate limits, audit and
-  expiring links.
-- **Analytics events with coarse times** and per-purpose pseudonyms for
-  accounts and devices.
-- **Minimal telemetry defaults**: resolution, retention and location.
+  retention class and event day.
+- **Ownership epochs** on every claim, on top of records that carry
+  their tenant, and a release that resets, wipes and revokes.
+- **One export procedure per block**, scoped by tenancy and class,
+  behind re-authentication.
+- **Minimal telemetry and analytics defaults**, and a documented
+  decision on direct access.
 
 ## Can wait
 
@@ -588,7 +561,6 @@ remove that requirement.
 - **Building a device-side direct access path**, where the documented
   assessment says it is not yet relevant or technically feasible. The
   signal is a product generation whose hardware changes that answer.
-  The Data Act article covers how to decide.
 - **Consent management beyond a single flag.** Wait until there is more
   than one optional purpose, or until the app embeds a third party that
   stores identifiers on the device.

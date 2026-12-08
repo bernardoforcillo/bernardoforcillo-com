@@ -100,8 +100,7 @@ engineered from an implementation. Three things follow:
 There is a security consequence too. When every block exposes the same
 kind of contract over the same kind of transport, authentication,
 authorization, validation and audit can be put in front of all of them in
-one place, instead of being written into each handler. That is what the
-[next article](/blog/engineering/compounding-value-of-contracts) builds on.
+one place, instead of being written into each handler.
 
 ## Protobuf as the stud
 
@@ -178,14 +177,7 @@ generated like everything else.
 breaking the code that reads it:
 
 - Adding a field is safe on the binary wire: old readers skip fields they
-  don't know. Two things make it safe in practice too. JSON decoders must
-  discard unknown fields rather than reject them, and in several protobuf
-  libraries that is a setting to check. And an old client must not be
-  able to read a whole object and write it back through a full-object
-  update, silently clearing the field it never knew about. Prefer
-  specific operations (`ClaimDevice`) or updates with a field mask.
-  Where "not set" must differ from the zero value, declare the field
-  `optional`, so proto3 tracks its presence.
+  don't know.
 - Field numbers "should never be reused". When a field is deleted, its
   number must be reserved, so nobody adds a different field with the same
   number later.
@@ -193,6 +185,12 @@ breaking the code that reads it:
   wire, and only between specific types, such as `int32` and `int64`.
   Most type changes break the wire format. Changing a field's number is
   not safe at all.
+
+Two things make an added field safe beyond the binary wire. JSON decoders
+must discard unknown fields, which several libraries make a setting. And
+an old client must not read a whole object and write it back, clearing the
+field it never knew; prefer specific operations or field-mask updates, and
+declare a field `optional` where "not set" must differ from zero.
 
 Suppose a later version added `string firmware_channel = 4;` and a version
 after that removed it again. In the schema, the deleted field leaves this
@@ -222,9 +220,8 @@ infrastructure: browsers cannot speak it directly, so a translating proxy
 sits in front of the services.
 
 ConnectRPC is a family of libraries that serve the same protobuf contract
-over plain HTTP. A Connect server supports three protocols at once:
-gRPC, gRPC-Web and Connect's own. By default, it accepts all three. The
-Connect protocol works over HTTP/1.1, HTTP/2 and HTTP/3. Only bidirectional
+over plain HTTP. A Connect server accepts three protocols by default:
+gRPC, gRPC-Web and Connect's own. The Connect protocol works over HTTP/1.1, HTTP/2 and HTTP/3. Only bidirectional
 streaming needs HTTP/2. Connect servers also handle gRPC-Web requests from
 browsers "without a translating proxy".
 
@@ -237,8 +234,8 @@ generation toolchain in the build.
   net/http server and work with your existing middleware, router, and
   observability".
 - A unary call is usually an HTTP `POST`, and its body can be JSON, so it
-  can be made with `curl` while debugging. Generated clients add a protocol version header,
-  which strict servers may require.
+  can be made with `curl` while debugging, adding the protocol version
+  header that strict servers require.
 - The same endpoint serves the web app (Connect protocol, JSON or binary),
   native gRPC clients and other blocks, without a gateway translating
   between them. Native gRPC clients need HTTP/2, which on a server without
@@ -266,7 +263,7 @@ The Go generator, for instance, produces "the HTTP handler and client
 interfaces and constructors" for each service. Writing a client for a new
 block, in any supported language, becomes a build step rather than a task.
 
-For connected products there is one caveat worth stating honestly.
+For connected products there is one caveat.
 Microcontroller firmware is often written in C and has very little memory.
 Protobuf's binary encoding suits small devices, and there are compact C
 implementations, but Connect's own client libraries do not target

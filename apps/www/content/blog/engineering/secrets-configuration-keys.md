@@ -119,7 +119,7 @@ Before choosing tools, list what a single request depends on. For
 | Database credentials of *devices* | secret | *devices* block | secret store | the block's data is readable |
 | HMAC key for claim codes | key | *devices* block | KMS, used for MAC operations only | with the code table: unclaimed codes can be guessed offline, and must be reissued |
 | Firmware root key | key | *devices* block | offline, used only to sign key-set statements | the fleet can be taken over, and no update can fix it |
-| Firmware signing key (operational) | key | *devices* block, used by the release pipeline | HSM-backed, non-exportable KMS key | the fleet can be taken over until a root-signed key-set statement revokes it |
+| Firmware signing key | key | *devices* block, used by the release pipeline | HSM-backed, non-exportable KMS key | the fleet can be taken over until a root-signed key-set statement revokes it |
 
 Two things stand out. First, the consequences vary by orders of
 magnitude. A leaked device key compromises one sensor. A leaked device CA
@@ -167,12 +167,11 @@ leaks. The device CA key does not need to be "delivered" to the *devices*
 block at all. The block builds the certificate itself, asks the service
 to sign its digest, and gets a signature back. A leaked environment,
 crash dump or backup then contains nothing that can mint a device
-certificate. One caution comes with it. While the block is compromised,
-it can still ask for signatures, so the block must validate what it asks
-to have signed. The subject comes from the authenticated client
-certificate on the connection, never from the request. The serial must
-be a known device, and the validity period is bounded. The key management service's own logs of each
-signing request are what show afterwards whether that happened. A managed
+certificate. One caution: a compromised block can still ask for
+signatures, so the block validates what it signs. The subject comes from
+the authenticated client certificate, never from the request. The serial
+must be a known device, and the validity period is bounded. The KMS logs
+every signing request, which is how misuse shows up afterwards. A managed
 private certificate authority from your cloud provider packages this
 pattern, and is a reasonable first choice.
 
@@ -292,7 +291,7 @@ The signature format is a classic trap. X.509 certificates and most
 signing libraries encode ECDSA signatures as ASN.1 DER, so Go's
 `ecdsa.VerifyASN1` is the obvious call. JWS, however, encodes them as the
 fixed-length concatenation of R and S. Using the DER verifier on a JWT
-rejects every valid token. Accepting a format leniently can be worse.
+rejects every valid token. Do not fix it by accepting both.
 
 The code is small. What matters is the property it enforces: the
 platform never has exactly one acceptable key. If every consumer of every
@@ -370,17 +369,14 @@ The same hierarchy idea applies to the keys with the largest blast radius:
   certificates. Losing the intermediate is recoverable. Losing the root
   is not. A managed private CA gives you this hierarchy without running
   an offline ceremony on day one.
-- **The firmware update signing key** belongs to the *devices* block,
-  next to device identity, as
-  [Finding the blocks](/blog/engineering/finding-the-blocks) argued. It is
-  separate from every other key, used only by the release pipeline, and
-  never on a developer's machine. It is the operational key. An offline
-  root key, also owned by *devices*, authorises it and is the device's
-  trust anchor, as the [paved road](/blog/engineering/paved-road)
-  describes.
-  I cover the update chain from the regulatory side in
-  [CRA secure updates](/blog/security/cra-secure-updates). Its
-  architecture appears in the series' later article on updates.
+- **The firmware signing key** belongs to the *devices* block, next to
+  device identity, as
+  [Finding the blocks](/blog/engineering/finding-the-blocks) argued. Only
+  the release pipeline uses it, never a developer's machine. An offline
+  firmware root key, also owned by *devices*, authorises it. The
+  [paved road](/blog/engineering/paved-road) covers both, and
+  [CRA secure updates](/blog/security/cra-secure-updates) the regulatory
+  side.
 
 Products sold in the EU have one more reason to design this carefully.
 Annex I of the Cyber Resilience Act asks, in points 2(e) and 2(f), for
@@ -486,12 +482,11 @@ deserves explicit guards:
   the KMS call, and **envelope encryption** for values you read back, with
   a fresh data key per write and the tenant and record IDs as
   authenticated data.
-- **A two-level device CA**, managed if possible, a firmware
-  root key kept offline and an HSM-backed firmware-signing key it
-  authorises, none ever on a developer machine, and device
-  certificate renewal driven by the server: subject from the
-  authenticated certificate, renewal only from the current certificate,
-  and revocation effective on every request.
+- **A two-level device CA**, managed if possible, and server-driven
+  certificate renewal: subject from the authenticated certificate,
+  renewal only from the current one, revocation checked on every request.
+- **An offline firmware root key** authorising an HSM-backed firmware
+  signing key, neither ever on a developer machine.
 - **Typed, validated configuration** that refuses to start when invalid,
   and refers to secrets instead of containing them.
 - **Secret scanning** before commit and in CI.
@@ -516,7 +511,7 @@ deserves explicit guards:
   first. Shortening the period is then a configuration change.
 
 The request has now been authenticated, authorised and served with
-material that can be rotated without an outage. The next article is about
-what it leaves behind: the audit record that says who claimed the device,
-and the trace that says how long it took.
-[Audit log and observability](/blog/engineering/audit-log-observability).
+material that can be rotated without an outage. The next article,
+[Audit log and observability](/blog/engineering/audit-log-observability),
+is about what the request leaves behind: the audit record that says who
+claimed the device, and the trace that says how long it took.

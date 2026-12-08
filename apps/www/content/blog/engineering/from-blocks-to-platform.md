@@ -336,12 +336,9 @@ it.
   callers moved to the generated client. The rest keep calling the
   monolith's routes until they move.
 
-For callers that still speak the old shape, compare at the level of the
-old route: the same REST request goes to the monolith and, through the
-transcoder, to the new block, and the two REST answers are compared. The
-shadow handler below is written for that position too. Its candidate is
-then the transcoder with the new block behind it, and `readOnly` maps the
-old route to the procedure it stands for.
+For callers that still speak the old shape, step 4 compares REST answers
+instead: the candidate is the transcoder with the new block behind it,
+and `readOnly` maps each old route to its procedure.
 
 ### 4. Shadow the reads, compare decoded messages
 
@@ -401,16 +398,16 @@ func shadow(primary, candidate http.Handler, readOnly func(string) bool,
 ```
 
 The marker travels in the request's context, not in a header, so no
-caller from outside can set it. The audit interceptor reads it, and
-records a shadow call apart from real ones. Even read-only procedures
-are audited, best-effort, when a call is denied, as the
-[audit article](/blog/engineering/audit-log-observability) required,
-and a shadow call must not produce a second record of the same denial.
+caller from outside can set it. The audit interceptor reads it and
+records shadow calls apart from real ones, so a denied read is not
+recorded twice. Denied calls are audited, best-effort, even on read-only
+procedures, as the
+[audit article](/blog/engineering/audit-log-observability) required.
 
 The `compare` function must decode both responses into messages and
 compare those, not the bytes. The
 [lifecycle article](/blog/engineering/updates-and-lifecycle) quoted
-protobuf's documentation: serialization "is not (and cannot be)
+protobuf's documentation: serialisation "is not (and cannot be)
 canonical", and the same is true of field order in JSON. A byte
 comparison reports differences that are not there. The differences that
 remain after decoding are the quirks from step 2, found before a caller
@@ -422,7 +419,9 @@ When a procedure's shadow differences reach zero, the gateway routes it
 to the new block. Routing is per procedure, so a rollback is a one-line
 change. Read procedures move first. A write procedure can move too, but
 until step 6 the new block implements it by calling back into the
-monolith, which stays the only writer of the data. External callers move by routing. Code inside the monolith that
+monolith, which stays the only writer of the data.
+
+External callers move by routing. Code inside the monolith that
 calls the capability directly moves by
 [branch by abstraction](https://martinfowler.com/bliki/BranchByAbstraction.html),
 "a technique for making a large-scale change to a software system in
@@ -460,27 +459,6 @@ part of whatever the nearest team works on. Each extracted block needs
 an owner whose name is in the threat file and the code-owners
 rules. That makes the ownership as visible as the contract.
 
-## Where the series ends
-
-The thesis of this series fits in one sentence. Build the smallest
-product that can grow, not the smallest one that can be shown. In
-practice that means a few blocks with explicit contracts and security
-inside them, in one repository, with every shared guarantee enforced by
-the build. Each article added one capability to that platform, and each
-one reused what the earlier articles had built. The table at the top of
-this article is the result.
-
-The price of building it this way is paid early, and it is mostly
-discipline rather than infrastructure. Each "From day one" list in the
-series is short on its own. Added up, they are not small. For a team of
-two or three, take the lists of the first four articles on day one, and
-treat the rest as the next quarter's work, in the order the
-[threat model](/blog/engineering/threat-model-the-blocks)'s attack trees
-rank the risks they close.
-Every "Can wait" list names the signal that ends the wait. That pairing is the method: build the blocks that are expensive
-to add later, defer everything else, and know what will tell you it is
-time.
-
 ## From day one
 
 - **A named owner for the shared parts** (interceptors, road, keys,
@@ -514,6 +492,33 @@ time.
   teams as users and needs to argue for investment. The CNCF model is a
   ready-made frame for that conversation.
 
+## Where the series ends
+
+The thesis of this series fits in one sentence. Build the smallest
+product that can grow, not the smallest one that can be shown. In
+practice that means a few blocks with explicit contracts and security
+inside them, in one repository, with every shared guarantee enforced by
+the build. Each article added one capability to that platform, and each
+one reused what the earlier articles had built. The table at the top of
+this article is the result.
+
+The price of building it this way is paid early, and it is mostly
+discipline rather than infrastructure. Each "From day one" list in the
+series is short on its own. Added up, they are not small. For a team of
+two or three, take on day one the lists of the first five articles:
+[the manifesto](/blog/engineering/minimum-scalable-product),
+[finding the blocks](/blog/engineering/finding-the-blocks),
+[protobuf and Connect](/blog/engineering/protobuf-connect-contracts),
+[the compounding value of contracts](/blog/engineering/compounding-value-of-contracts)
+and [identity and authorization](/blog/engineering/identity-and-authorization-block).
+Treat the rest as the next quarter's work, in the order the
+[threat model](/blog/engineering/threat-model-the-blocks)'s attack trees
+rank the risks they close.
+
 This is the last article of the series. The
 [manifesto](/blog/engineering/minimum-scalable-product#the-series) lists
 all thirteen.
+
+Every "Can wait" list names the signal that ends the wait. That pairing
+is the method: build the blocks that are expensive to add later, defer
+everything else, and know what will tell you it is time.

@@ -258,12 +258,15 @@ states the rule: "Superusers and roles with the `BYPASSRLS` attribute
 always bypass the row security system when accessing a table". A test
 suite that connects as the user who ran the migrations is connecting as
 a role the policies may not apply to, and its RLS tests pass for the
-wrong reason. The identity article lists the role setup that prevents
-this; the test proves it is in place. **`TestRLS_AsAppRole`** runs against a real
+wrong reason.
+
+**`TestRLS_AsAppRole`** runs against a real
 PostgreSQL started for the test, as a medium test.
 [Testcontainers for Go](https://golang.testcontainers.org/) is one way
 to "create and clean up container-based dependencies". The fixture
-seeds devices for two tenants and some unclaimed ones. The policies read
+seeds devices for two tenants and some unclaimed ones.
+
+The policies read
 the tenant with `nullif(current_setting('app.tenant_id', true), '')`.
 With its second argument, `current_setting` returns NULL instead of
 failing on a session where the setting was never made. On a pooled
@@ -292,14 +295,11 @@ same connection starts with no tenant.
 
 Two more checks belong in the same test. The first queries the role's
 attributes, and fails if the application role owns any table or has
-`BYPASSRLS`. The second checks that the only way past the policies is
-the identity article's pair of `SECURITY DEFINER` functions for claiming
-and releasing. Their owner must hold exactly `SELECT` and `UPDATE` on
-`devices` and no other privilege. No role other than the application
-role and the functions' owner may have `EXECUTE` on them, `PUBLIC`
-included, and each must set its
-own `search_path`. Calling the claim function with no tenant set must
-raise an error. That turns a deployment mistake into a red build.
+`BYPASSRLS`. The second checks the identity article's two `SECURITY
+DEFINER` functions, the only way past the policies. Their owner holds
+only `SELECT` and `UPDATE` on `devices`. Only the application role and
+that owner may execute them, never `PUBLIC`. Each sets its own
+`search_path`, and each raises an error when no tenant is set. That turns a deployment mistake into a red build.
 
 These tests prove that a forgotten tenant filter returns nothing. They
 do not prove more than that: a session that can run arbitrary SQL can
@@ -433,12 +433,12 @@ Two more cases check the rest of the design. Destroying the day key
 that sealed a record's `source_ip` leaves the chain verifiable, because
 the chain hashes the ciphertext. And the anchoring job, given a chain
 that does not extend its previous anchor, writes no new anchor and
-raises an alert. One more case documents a limit rather than a defence:
-records appended
-after the last anchor and then removed, together with the head, before
+raises an alert. One more case documents a limit, not a defence:
+records appended after the last anchor and then removed, together with the head, before
 the next anchor are not detected. The audit article describes this
 window, and the test pins it, so that anyone shortening the anchoring
 interval can see what it buys.
+
 These are small tests, with no database and no network. They are also
 the kind of test that rots silently if nobody writes them down, because
 `Verify` is only called by an auditor, rarely, and when it matters.
@@ -539,8 +539,8 @@ deliberate:
 - **Tenant isolation tests for reads and writes**, driven from the
   descriptors for reads.
 - **RLS tests as the application role**, against a real PostgreSQL, plus
-  a check that the role owns nothing and cannot bypass RLS, and that no
-  role but it and their owner can execute the two `SECURITY DEFINER`
+  a check that the role owns nothing and cannot bypass RLS, and that
+  only it and the functions' owner can execute the two `SECURITY DEFINER`
   functions.
 - **Byte-identical failure responses** for every invalid claim.
 - **The concurrent claim test**: exactly one wins.
@@ -580,9 +580,7 @@ deliberate:
   start to matter.
 
 These ten articles have followed one product from its first blocks to
-the tests that defend them. The rest of the series turns to change over
+the tests that defend them. The last three articles turn to change over
 time: [updating devices and contracts safely](/blog/engineering/updates-and-lifecycle),
-[data and privacy as a block](/blog/engineering/data-and-privacy-block),
-and [the point where the blocks become a platform](/blog/engineering/from-blocks-to-platform). The
-[manifesto](/blog/engineering/minimum-scalable-product#the-series) lists
-what comes next.
+[data and privacy as a block](/blog/engineering/data-and-privacy-block)
+and [the point where the blocks become a platform](/blog/engineering/from-blocks-to-platform).

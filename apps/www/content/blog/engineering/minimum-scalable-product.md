@@ -36,22 +36,21 @@ mentions:
 - An MVP is an experiment, and the best ones are often no code at all.
   When it is code, it often ships, gains users and becomes the foundation.
   Its shortcuts become everyone's starting point.
-- A minimum scalable product applies from the **first codebase you intend
-  to keep**. It is a bet that the product survives, and its cost is paid
-  even when it doesn't.
 - A **minimum scalable product** keeps the feature scope just as small but
   builds a different thing: a small **platform** of a few building blocks,
   each a domain concept behind a clear contract. Features are assembled
   from blocks.
+- A minimum scalable product applies from the **first codebase you intend
+  to keep**. It is a bet that the product survives, and its cost is paid
+  even when it doesn't.
 - The value of that shape compounds, in a precise sense: code generation,
   security checks and compatibility checks are built once and reused by
   every block. The cost of the next feature stays roughly flat instead of
   rising, and falls as the blocks cover more of the domain, because the
   next feature is mostly assembly.
 - Security belongs **inside** the blocks: identity, authorization, audit
-  and validation are blocks too, and update signing keys have exactly one
-  owner. Whoever assembles a feature
-  inherits them, so the fast path and the secure path are the same path.
+  and validation are blocks too. Whoever assembles a feature inherits them,
+  so the fast path and the secure path are the same path.
 - Contracts are the studs that let blocks click together. In this series
   the contract language is Protocol Buffers and the transport is
   ConnectRPC, because they make a contract cheap to define, hard to break
@@ -81,8 +80,7 @@ this series argues against them. Before you know anyone wants the product,
 run the experiment without code, or with code you actually mean to throw
 away.
 
-The trouble starts when the MVP is code. What often happens then is
-different. The experiment works, or works
+The trouble starts when the MVP is code. The experiment works, or works
 well enough, and the team is asked to keep going. Nobody schedules the
 rewrite, because the product is now earning, and a rewrite earns nothing
 until it is finished. So the experiment becomes the product, and every
@@ -139,11 +137,10 @@ blocks and two or three features. The difference shows on the fifth feature,
 and the tenth. In an app built feature by feature, each new feature reaches
 into the internals of the ones before it, and the cost of change rises with
 the number of features. In a product built from blocks, each new feature is
-mostly assembly of blocks that already exist. The cost of change should
-stay roughly flat, and can fall while the blocks come to cover more of the
-domain, then level off once they cover it. That is a claim worth arguing
-properly, limits included, and the
-[fourth article](/blog/engineering/compounding-value-of-contracts) does.
+mostly assembly of blocks that already exist. The cost of the next feature
+stays roughly flat, and falls while the blocks still cover new ground. The
+[fourth article](/blog/engineering/compounding-value-of-contracts) argues
+this properly, limits included.
 
 Over time the set of blocks turns into something larger than any one
 product: an internal development platform. The CNCF's platforms white paper
@@ -202,12 +199,10 @@ transport is **ConnectRPC**. I picked them for properties, not fashion:
   and HTTP/3, and Connect servers handle gRPC-Web requests from browsers
   "without a translating proxy". A minimum scalable product does not need
   new infrastructure to adopt it.
-- Tooling such as `buf breaking` compares a schema against its released
-  version and fails the build when a change would break the wire format
-  or the generated code of existing clients. It checks structure, not
-  meaning: a tightened validation rule or a field whose meaning changed
-  still needs a reviewer who treats it as breaking. The contract's shape
-  cannot drift silently. Its meaning is guarded by review.
+- Tooling such as `buf breaking` fails the build when a change would
+  break the wire format or generated code of existing clients. It checks
+  structure, not meaning, so some changes still need review
+  ([fourth article](/blog/engineering/compounding-value-of-contracts)).
 
 The argument does not depend on these two tools. The same case can be made
 with OpenAPI or GraphQL and a strict compatibility check. What matters is
@@ -245,10 +240,9 @@ one, because it is the one that is already built.
 
 For products sold in the EU this is not only good practice. The Cyber
 Resilience Act turns secure by design into a legal requirement for products
-with digital elements placed on the market from 11 December 2027; its
-reporting obligations have applied since 11 September 2026. It reaches
-the back-end blocks only as remote data processing for a connected
-product, not as a separate SaaS product.
+with digital elements placed on the market from 11 December 2027. Its
+reporting obligations have applied since 11 September 2026. For a
+connected product, the back end is in scope as its remote data processing.
 [Annex I](/blog/security/cra-annex-i-requirements) reads like a list of
 block properties: secure by default configuration, protection from
 unauthorised access, integrity, security logging of relevant internal
@@ -314,7 +308,7 @@ can't wait any longer.
 
 This list is short, and so is each later article's. Added up across the
 series, though, the day-one lists are not small. For a team of two or
-three, take the lists of the first four articles on day one, and treat
+three, take the lists of the first five articles on day one, and treat
 the rest as the next quarter's work, in the order the
 [threat model](/blog/engineering/threat-model-the-blocks)'s attack trees
 rank the risks they close.
@@ -330,8 +324,8 @@ rank the risks they close.
   break an existing client, plus a review rule for the changes it cannot
   see.
 - **One way to log state-changing calls**, shared by every block.
-- **One repository** for the contracts, the blocks and the clients, so a
-  contract change lands in every client you deploy yourself at once. The
+- **One repository** for the contracts, the blocks and the clients, so
+  one change updates the contract and every client you deploy yourself. The
   [fourth article](/blog/engineering/compounding-value-of-contracts#one-repository-the-multiplier-on-all-three)
   explains why that suits a small team, and where the case for it ends.
 
