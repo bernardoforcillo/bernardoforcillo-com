@@ -137,7 +137,7 @@ test('the Dockerfile has the five expected stages and base images', () => {
     (match) => match[1],
   );
   assert.deepEqual(stages, ['base', 'deps', 'builder', 'gobuilder', 'runner']);
-  assert.match(dockerfile, /^FROM node:24-alpine AS base$/m);
+  assert.match(dockerfile, /^FROM node:26-alpine AS base$/m);
   assert.match(dockerfile, /^FROM golang:1\.27-alpine AS gobuilder$/m);
   assert.match(
     dockerfile,

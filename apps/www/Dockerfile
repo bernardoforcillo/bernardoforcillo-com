@@ -1,12 +1,12 @@
 # ---------------------------------------------------------------------------
 # base: shared JS toolchain.
-# node:24 and not node:26 - node:26-alpine no longer bundles corepack, which
-# `corepack enable` (and therefore the pinned pnpm 10.34.9) depends on.
+# node:26-alpine no longer bundles corepack, so it is installed from npm before
+# `corepack enable` picks up the pinned pnpm from `packageManager`.
 # There is deliberately no `# syntax=` directive: Podman does not fetch
 # BuildKit frontends, and this image is built locally with whichever engine
 # scripts/container-engine.mjs resolves.
 # ---------------------------------------------------------------------------
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV CI="1"
