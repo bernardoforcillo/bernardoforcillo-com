@@ -54,7 +54,7 @@ September 2026 brought two obligations for makers of connected products, one day
 apart. On 11 September, the CRA's duty to report actively exploited
 vulnerabilities began. On 12 September, the Data Act's access-by-design rule
 began to apply to connected products and related services placed on the market
-from that date. Faegre Drinker described them together as the two September
+after that date. Faegre Drinker described them together as the two September
 deadlines for connected-product manufacturers, and that is how they land in
 practice: on the same device, the same app and the same cloud.
 
