@@ -6,9 +6,7 @@ export default defineConfig({
     vite: 'src/plugin/index.ts',
   },
   format: ['esm'],
-  // Declarations come from tsc (tsconfig.build.json): TypeScript 7 has no JS
-  // compiler API, which tsup's dts bundler needs.
-  dts: false,
+  dts: true,
   clean: true,
   external: ['vite', '@tanstack/react-router', 'react', 'react-dom'],
 });

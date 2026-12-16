@@ -11,7 +11,7 @@ export const Separator: FC<Props> = ({
   orientation = 'horizontal',
   ...props
 }) => (
-  // biome-ignore lint/a11y/useSemanticElements: <hr> cannot render a vertical separator
+  // biome-ignore lint/a11y/useFocusableInteractive: decorative separator, not a focusable splitter
   <div
     role='separator'
     aria-orientation={orientation}

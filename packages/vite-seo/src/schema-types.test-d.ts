@@ -1,5 +1,5 @@
-import type { JsonLdGraph, Schema, Thing } from './index';
 import { defineSeo } from './index';
+import type { JsonLdGraph, Schema, Thing } from './index';
 
 const site = defineSeo({ title: 'S' });
 
