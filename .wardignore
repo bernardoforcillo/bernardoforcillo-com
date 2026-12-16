@@ -1,0 +1,2 @@
+# Terraform provider binaries downloaded by `terraform init`; not part of the repository.
+.terraform

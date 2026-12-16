@@ -1,0 +1,45 @@
+name: 'ward'
+on:
+  push:
+    branches:
+      - 'main'
+  pull_request:
+    branches:
+      - 'main'
+  # New advisories appear while the code stays still.
+  schedule:
+    - cron: '17 6 * * 1'
+concurrency:
+  group: ward-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: SBOM and vulnerability scan
+        uses: bernardoforcillo/ward@v0.3.2
+        with:
+          format: sarif
+          output: ward.sarif
+          bundle: ward-evidence
+          # Fail only on vulnerabilities known to be exploited.
+          fail-on: kev
+      - name: Show the findings in code scanning
+        # Pull requests from forks cannot write security events.
+        if: ${{ !cancelled() && github.event.pull_request.head.repo.fork != true }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ward.sarif
+      - name: Keep the SBOM and VEX
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ward-evidence
+          path: ward-evidence
