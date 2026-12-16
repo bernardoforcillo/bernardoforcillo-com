@@ -3,6 +3,7 @@ title: 'Generate an SBOM and scan dependencies in GitHub Actions'
 seoTitle: 'SBOM in GitHub Actions: generate and scan dependencies'
 description: 'Add SBOM generation and vulnerability scanning to GitHub Actions: CycloneDX output, SARIF in code scanning, failing on known exploited flaws, signing.'
 date: 2026-12-16
+updated: 2026-12-16
 tags:
   - sbom
   - github actions
@@ -46,7 +47,7 @@ jobs:
 
 `fail-on: kev` fails the job only for vulnerabilities in the CISA Known Exploited Vulnerabilities catalogue. Use `high` or `critical` for a stricter gate, or `none` to only produce the file.
 
-`@v0` follows the latest 0.x release. Pin `@v0.3.2`, or the commit SHA, if you want the workflow to change only when you change it.
+`@v0` follows the latest 0.x release. Pin `@v0.3.3`, or the commit SHA, if you want the workflow to change only when you change it.
 
 ## Show the findings in code scanning
 
@@ -60,7 +61,7 @@ jobs:
         with:
           format: sarif
           output: ward.sarif
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: ward.sarif
