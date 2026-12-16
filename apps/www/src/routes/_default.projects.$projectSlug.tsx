@@ -1,11 +1,8 @@
 import { Prose } from '@monorepo/components';
+import { Article, BUTTON_SECONDARY } from '@monorepo/components';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
 import { findProject } from '~/content';
-import { ArticleFooter } from '~/features/content/molecules/article-footer';
-import { ArticleHeader } from '~/features/content/molecules/article-header';
-import { ARTICLE_CLASS } from '~/features/content/styles';
-import { BUTTON_SECONDARY } from '~/features/home/styles';
 import { formatDate } from '~/lib/format-date';
 import {
   buildBreadcrumbJsonLd,
@@ -14,6 +11,8 @@ import {
   extractFaq,
   pageHead,
 } from '~/lib/seo';
+import { ArticleFooter } from '~/templates/content/article-footer';
+import { ArticleHeader } from '~/templates/content/article-header';
 
 export const Route = createFileRoute('/_default/projects/$projectSlug')({
   loader: ({ params }) => {
@@ -100,9 +99,9 @@ function ProjectPage() {
           ) : undefined
         }
       />
-      <article className={ARTICLE_CLASS}>
+      <Article>
         <Prose html={project.html} />
-      </article>
+      </Article>
       <ArticleFooter
         title={project.title}
         back={{ to: '/projects', label: 'All projects' }}

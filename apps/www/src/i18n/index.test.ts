@@ -9,7 +9,7 @@ describe('paraglide scaffolding', () => {
   it('compiles messages into callable functions', () => {
     expect(typeof m.footer_rights).toBe('function');
     expect(m.footer_rights({ year: 2026 })).toBe(
-      '© 2026 Bernardo Forcillo — All Rights Reserved.',
+      '© 2026 — All Rights Reserved.',
     );
   });
 });

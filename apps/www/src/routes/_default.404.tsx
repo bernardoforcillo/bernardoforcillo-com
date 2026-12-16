@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { NotFound } from '~/features/navigation/molecules/not-found';
 import { pageHead } from '~/lib/seo';
+import { NotFound } from '~/templates/navigation/not-found';
 
 export const Route = createFileRoute('/_default/404')({
   head: () =>

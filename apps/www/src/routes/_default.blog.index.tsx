@@ -1,9 +1,9 @@
 import { PageHeader } from '@monorepo/components';
+import { ContentRow } from '@monorepo/components';
+import { ROW_CLASS } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { BookOpen } from 'lucide-react';
 import { blogPosts } from '~/content';
-import { ContentRow } from '~/features/content/molecules/content-row';
-import { ROW_CLASS } from '~/features/content/styles';
 import { formatDate } from '~/lib/format-date';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
 
@@ -30,7 +30,7 @@ function BlogIndexPage() {
       <PageHeader
         icon={<BookOpen className='size-7' />}
         title='Blog'
-        description={DESCRIPTION}
+        description='Ideas and practical explorations in software engineering, infrastructure, and building products.'
       />
 
       <section>

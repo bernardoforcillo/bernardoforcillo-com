@@ -1,9 +1,9 @@
 import { PageHeader } from '@monorepo/components';
+import { ContentRow } from '@monorepo/components';
+import { ROW_CLASS } from '@monorepo/components';
 import { Link, createFileRoute, notFound } from '@tanstack/react-router';
 import { BookOpen } from 'lucide-react';
 import { postsByCategory } from '~/content';
-import { ContentRow } from '~/features/content/molecules/content-row';
-import { ROW_CLASS } from '~/features/content/styles';
 import { formatDate } from '~/lib/format-date';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
 

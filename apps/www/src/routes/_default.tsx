@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
-import { SiteShell } from '~/features/navigation/organisms/site-shell';
+import { SiteShell } from '~/templates/navigation/site-shell';
 
 export const Route = createFileRoute('/_default')({
   component: DefaultLayout,

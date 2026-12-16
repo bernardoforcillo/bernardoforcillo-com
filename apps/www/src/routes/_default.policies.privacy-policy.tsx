@@ -1,7 +1,7 @@
 import { PROSE_CLASS_NAME, PageHeader } from '@monorepo/components';
+import { Article } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Shield } from 'lucide-react';
-import { ARTICLE_CLASS } from '~/features/content/styles';
 import { CONTACT_EMAIL, pageHead } from '~/lib/seo';
 
 const DESCRIPTION =
@@ -26,7 +26,7 @@ function PrivacyPolicyPage() {
         description='Last updated 29 November 2026'
       />
 
-      <article className={ARTICLE_CLASS}>
+      <Article>
         <div className={PROSE_CLASS_NAME}>
           <p>
             This policy explains how personal data is processed when you visit
@@ -195,7 +195,7 @@ function PrivacyPolicyPage() {
             asks for your choice again.
           </p>
         </div>
-      </article>
+      </Article>
     </div>
   );
 }

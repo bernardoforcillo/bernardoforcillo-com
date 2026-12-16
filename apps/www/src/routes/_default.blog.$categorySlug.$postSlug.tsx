@@ -1,9 +1,7 @@
 import { Prose } from '@monorepo/components';
+import { Article } from '@monorepo/components';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { findPost } from '~/content';
-import { ArticleFooter } from '~/features/content/molecules/article-footer';
-import { ArticleHeader } from '~/features/content/molecules/article-header';
-import { ARTICLE_CLASS } from '~/features/content/styles';
 import { formatDate } from '~/lib/format-date';
 import { readingMinutes, wordCount } from '~/lib/reading-time';
 import {
@@ -21,6 +19,8 @@ import {
   OG_IMAGE_WIDTH,
   blogOgImagePath,
 } from '~/lib/seo/og-image';
+import { ArticleFooter } from '~/templates/content/article-footer';
+import { ArticleHeader } from '~/templates/content/article-header';
 
 export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
   loader: ({ params }) => {
@@ -114,9 +114,9 @@ function BlogPostPage() {
         minutes={readingMinutes(post.content)}
         tags={post.tags}
       />
-      <article className={ARTICLE_CLASS}>
+      <Article>
         <Prose html={post.html} />
-      </article>
+      </Article>
       <ArticleFooter
         title={post.title}
         back={{ to: '/blog', label: 'All posts' }}

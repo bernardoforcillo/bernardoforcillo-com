@@ -3,8 +3,6 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import interRegular from '~/assets/fonts/inter/variable-regular.woff2?url';
 import { Analytics } from '~/features/analytics/analytics';
-import { NotFound } from '~/features/navigation/molecules/not-found';
-import { SiteShell } from '~/features/navigation/organisms/site-shell';
 import { GTM_BOOTSTRAP } from '~/lib/gtm';
 import {
   SITE_DESCRIPTION,
@@ -14,6 +12,8 @@ import {
   TITLE_DEFAULT,
 } from '~/lib/seo';
 import appCss from '~/styles/global.css?url';
+import { NotFound } from '~/templates/navigation/not-found';
+import { SiteShell } from '~/templates/navigation/site-shell';
 
 export const Route = createRootRoute({
   head: () => ({

@@ -1,8 +1,8 @@
 import { PageHeader } from '@monorepo/components';
+import { ContentRow } from '@monorepo/components';
+import { ROW_CLASS } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Shield } from 'lucide-react';
-import { ContentRow } from '~/features/content/molecules/content-row';
-import { ROW_CLASS } from '~/features/content/styles';
 import { pageHead } from '~/lib/seo';
 
 const DESCRIPTION = 'Privacy policy, terms of use, and other legal information';

@@ -1,7 +1,7 @@
 import { PROSE_CLASS_NAME, PageHeader } from '@monorepo/components';
+import { Article } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { Cookie } from 'lucide-react';
-import { ARTICLE_CLASS } from '~/features/content/styles';
 import { CONSENT_COOKIE, openConsentPreferences } from '~/lib/consent';
 import { pageHead } from '~/lib/seo';
 
@@ -27,7 +27,7 @@ function CookiesPolicyPage() {
         description='Last updated 29 November 2026'
       />
 
-      <article className={ARTICLE_CLASS}>
+      <Article>
         <div className={PROSE_CLASS_NAME}>
           <p>
             Cookies are small files a website stores in your browser; local
@@ -169,7 +169,7 @@ function CookiesPolicyPage() {
             theme or your choice.
           </p>
         </div>
-      </article>
+      </Article>
     </div>
   );
 }

@@ -1,15 +1,15 @@
 import { Prose } from '@monorepo/components';
+import { Article } from '@monorepo/components';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { findNote } from '~/content';
-import { ArticleFooter } from '~/features/content/molecules/article-footer';
-import { ArticleHeader } from '~/features/content/molecules/article-header';
-import { ARTICLE_CLASS } from '~/features/content/styles';
 import { formatDate } from '~/lib/format-date';
 import {
   buildBreadcrumbJsonLd,
   buildCreativeWorkJsonLd,
   pageHead,
 } from '~/lib/seo';
+import { ArticleFooter } from '~/templates/content/article-footer';
+import { ArticleHeader } from '~/templates/content/article-header';
 
 export const Route = createFileRoute('/_default/notes/$noteSlug')({
   loader: ({ params }) => {
@@ -63,9 +63,9 @@ function NotePage() {
         date={note.date}
         dateLabel={formatDate(note.date)}
       />
-      <article className={ARTICLE_CLASS}>
+      <Article>
         <Prose html={note.html} />
-      </article>
+      </Article>
       <ArticleFooter
         title={note.title}
         back={{ to: '/notes', label: 'All notes' }}

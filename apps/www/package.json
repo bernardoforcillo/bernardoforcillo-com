@@ -31,7 +31,6 @@
     "@content-collections/vite": "^0.3.1",
     "@fontsource/inter": "^5.3.0",
     "@inlang/paraglide-js": "^2.29.3",
-    "@monorepo/tailwindcss": "workspace:*",
     "@monorepo/tsconfig": "workspace:*",
     "@monorepo/vite-config": "workspace:*",
     "@playwright/test": "^1.65.1",

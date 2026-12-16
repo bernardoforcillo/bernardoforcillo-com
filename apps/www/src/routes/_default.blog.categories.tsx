@@ -1,8 +1,8 @@
 import { PageHeader } from '@monorepo/components';
+import { ROW_CLASS } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { FolderTree } from 'lucide-react';
 import { blogCategories } from '~/content';
-import { ROW_CLASS } from '~/features/content/styles';
 import {
   SITE_DESCRIPTION,
   TITLE_ABSOLUTE,

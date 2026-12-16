@@ -11,6 +11,15 @@ The site is built into a container image (`apps/www/Dockerfile`) that runs
 and `/healthz`. The image runs on Cloud Run with Cloud DNS in front, all
 described in `infrastructure/`.
 
+## Design system
+
+Shared UI lives in `packages/components/src`: `primitives` holds utilities,
+`atoms` the smallest reusable pieces, `molecules` composed elements, and
+`organisms` larger sections. Button variants use CVA and `cn`; interactive
+controls use React Aria, with Motion for navigation transitions. The website's
+`templates` connect these components to its routing and content. Theme tokens
+are exported from the shared package alongside the components.
+
 ## Deploying
 
 Cloud Build builds the image, pushes it to Artifact Registry and rolls it out to
