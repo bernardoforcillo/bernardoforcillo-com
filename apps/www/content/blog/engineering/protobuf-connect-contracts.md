@@ -332,3 +332,8 @@ plain routes for the static site and the webhooks. The rule of thumb:
 
 The next article explains why this pays off more with every block you add:
 [The compounding value of a contract](/blog/engineering/compounding-value-of-contracts).
+
+## Related
+
+- [Serve React and ConnectRPC from one Go binary](/blog/engineering/go-react-connectrpc-single-binary),
+  to put a contract and its frontend behind one server.

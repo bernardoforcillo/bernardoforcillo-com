@@ -248,3 +248,62 @@ describe('buildProfilePageJsonLd', () => {
     expect(node.mainEntity['@id']).toBe('https://bernardoforcillo.com/#person');
   });
 });
+
+describe('buildCreativeWorkJsonLd with software details', () => {
+  const input = {
+    title: 'Ward',
+    description: 'A scanner.',
+    path: '/projects/ward',
+    datePublished: '2026-12-16',
+  };
+
+  it('describes a free SoftwareApplication', () => {
+    const node = buildCreativeWorkJsonLd({
+      ...input,
+      software: {
+        category: 'SecurityApplication',
+        operatingSystem: ['macOS', 'Linux'],
+        license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+      },
+      repoUrl: 'https://github.com/bernardoforcillo/ward',
+    });
+    expect(node).toMatchObject({
+      '@type': 'SoftwareApplication',
+      applicationCategory: 'SecurityApplication',
+      operatingSystem: 'macOS, Linux',
+      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+      sameAs: 'https://github.com/bernardoforcillo/ward',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    });
+  });
+
+  it('stays a plain CreativeWork without them', () => {
+    const node = buildCreativeWorkJsonLd(input);
+    expect(node['@type']).toBe('CreativeWork');
+    expect(node).not.toHaveProperty('offers');
+  });
+});
+
+describe('buildCreativeWorkJsonLd with source code details', () => {
+  it('describes a library as SoftwareSourceCode', () => {
+    const node = buildCreativeWorkJsonLd({
+      title: 'Amaro',
+      description: 'A framework.',
+      path: '/projects/amaro',
+      datePublished: '2026-06-11',
+      source: {
+        language: 'Go',
+        version: '0.5.0',
+        license: 'https://opensource.org/license/mit',
+      },
+      repoUrl: 'https://github.com/bernardoforcillo/amaro',
+    });
+    expect(node).toMatchObject({
+      '@type': 'SoftwareSourceCode',
+      programmingLanguage: 'Go',
+      version: '0.5.0',
+      license: 'https://opensource.org/license/mit',
+      codeRepository: 'https://github.com/bernardoforcillo/amaro',
+    });
+  });
+});

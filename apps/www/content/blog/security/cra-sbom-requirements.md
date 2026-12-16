@@ -3,6 +3,7 @@ title: 'The SBOM under the Cyber Resilience Act: what the law requires, what it 
 seoTitle: 'CRA SBOM requirements: what the law asks and how to meet it'
 description: 'CRA SBOM requirements: what Annex I asks, who sees it, how BSI TR-03183-2, CISA 2026 and EN 40000-1-3 go further, and how to build an SBOM that holds up.'
 date: 2026-11-29
+updated: 2026-12-16
 tags:
   - sbom
   - cyber resilience act
@@ -678,6 +679,8 @@ compliance.
 
 ## Read next
 
+- [How to generate a CRA SBOM](/blog/security/generate-cra-sbom), for the
+  commands, step by step.
 - [Engineering for the CRA](/blog/security/cra-engineering), for Annex I as a
   requirements table, VEX formats and the technical file as a build output.
 - [Open source under the CRA](/blog/security/open-source-cra), for due

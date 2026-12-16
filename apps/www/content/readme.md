@@ -33,6 +33,17 @@ stack:
   - react
 repoUrl: https://github.com/user/repo
 demoUrl: https://example.com
+seoTitle: A longer <title> # optional
+updated: 2026-05-01 # optional
+source: # optional, for a library
+  language: Go
+  version: 1.0.0
+  license: https://opensource.org/license/mit
+software: # optional, for a program people install
+  category: DeveloperApplication
+  operatingSystem:
+    - Linux
+  license: https://www.gnu.org/licenses/agpl-3.0.html
 ```
 
 ## Notes frontmatter

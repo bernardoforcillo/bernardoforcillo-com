@@ -277,6 +277,19 @@ export type CreativeWorkJsonLdInput = {
   datePublished: string;
   dateModified?: string;
   keywords?: string[];
+  /** Set for a project that is a program people install. */
+  software?: {
+    category: string;
+    operatingSystem: string[];
+    license: string;
+  };
+  repoUrl?: string;
+  /** Set for a library: code people build with rather than a program they run. */
+  source?: {
+    language: string;
+    version: string;
+    license: string;
+  };
 };
 
 export const buildCreativeWorkJsonLd = ({
@@ -286,9 +299,29 @@ export const buildCreativeWorkJsonLd = ({
   datePublished,
   dateModified,
   keywords,
+  software,
+  source,
+  repoUrl,
 }: CreativeWorkJsonLdInput) => ({
   '@context': 'https://schema.org',
-  '@type': 'CreativeWork',
+  '@type': software
+    ? 'SoftwareApplication'
+    : source
+      ? 'SoftwareSourceCode'
+      : 'CreativeWork',
+  ...(source && {
+    programmingLanguage: source.language,
+    version: source.version,
+    license: source.license,
+    ...(repoUrl && { codeRepository: repoUrl }),
+  }),
+  ...(software && {
+    applicationCategory: software.category,
+    operatingSystem: software.operatingSystem.join(', '),
+    license: software.license,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    ...(repoUrl && { sameAs: repoUrl }),
+  }),
   name: title,
   description,
   datePublished,

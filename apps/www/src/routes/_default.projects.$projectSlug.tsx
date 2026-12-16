@@ -10,6 +10,8 @@ import { formatDate } from '~/lib/format-date';
 import {
   buildBreadcrumbJsonLd,
   buildCreativeWorkJsonLd,
+  buildFaqJsonLd,
+  extractFaq,
   pageHead,
 } from '~/lib/seo';
 
@@ -27,8 +29,9 @@ export const Route = createFileRoute('/_default/projects/$projectSlug')({
       return {};
     }
     const path = `/projects/${project.projectSlug}`;
+    const faq = extractFaq(project.content);
     return pageHead({
-      title: project.title,
+      title: project.seoTitle ?? project.title,
       description: project.description,
       path,
       keywords: project.stack,
@@ -38,12 +41,17 @@ export const Route = createFileRoute('/_default/projects/$projectSlug')({
           description: project.description,
           path,
           datePublished: project.date,
+          dateModified: project.updated,
           keywords: project.stack,
+          software: project.software,
+          source: project.source,
+          repoUrl: project.repoUrl,
         }),
         buildBreadcrumbJsonLd([
           { name: 'Projects', path: '/projects' },
           { name: project.title, path },
         ]),
+        ...(faq.length > 0 ? [buildFaqJsonLd(path, faq)] : []),
       ],
     });
   },

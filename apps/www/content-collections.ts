@@ -110,6 +110,25 @@ const projects = defineCollection({
     stack: z.array(z.string()).default([]),
     repoUrl: z.string().url().optional(),
     demoUrl: z.string().url().optional(),
+    /** The <title>, when the project name alone says too little. */
+    seoTitle: z.string().min(1).max(70).optional(),
+    updated: isoDate.optional(),
+    /** A library; turns the page into schema.org SoftwareSourceCode. */
+    source: z
+      .object({
+        language: z.string().min(1),
+        version: z.string().min(1),
+        license: z.string().url(),
+      })
+      .optional(),
+    /** A program people install; turns the page into schema.org SoftwareApplication. */
+    software: z
+      .object({
+        category: z.string().min(1),
+        operatingSystem: z.array(z.string().min(1)).min(1),
+        license: z.string().url(),
+      })
+      .optional(),
   }),
   transform: async (document, context) => {
     const html = await compileMarkdown(context, document, markdownOptions);

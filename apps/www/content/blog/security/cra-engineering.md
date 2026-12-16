@@ -3,6 +3,7 @@ title: 'Engineering for the Cyber Resilience Act: Annex I, SBOMs and an evidence
 seoTitle: 'CRA engineering: Annex I requirements and SBOM'
 description: 'Cyber Resilience Act engineering: Annex I as requirements, a CRA-grade SBOM, updates, the cloud back end in scope and the technical file as a build output.'
 date: 2026-11-20
+updated: 2026-12-16
 tags:
   - cyber resilience act
   - cra
@@ -426,6 +427,8 @@ updates, free of charge, and each must stay available for at least ten years aft
 
 ## Read next
 
+- [How to generate a CRA SBOM](/blog/security/generate-cra-sbom), for SBOM and VEX
+  from the command line.
 - [The map: EU product compliance 2026–2028](/blog/compliance/eu-product-compliance-map),
   every law, date and owner on one page.
 - [The CRA field guide](/blog/security/cra-field-guide), on reporting

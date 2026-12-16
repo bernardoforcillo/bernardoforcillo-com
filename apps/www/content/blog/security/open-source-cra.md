@@ -3,6 +3,7 @@ title: 'Open source under the CRA: maintainers, stewards and the companies that 
 seoTitle: 'Cyber Resilience Act open source requirements'
 description: 'CRA open source requirements: when open source is on the market, steward duties, what you owe the components you ship, and where licences fit.'
 date: 2026-11-20
+updated: 2026-12-16
 tags:
   - open source
   - cyber resilience act
@@ -317,6 +318,8 @@ accessing the software or its updates.
 
 ## Read next
 
+- [How to generate a CRA SBOM](/blog/security/generate-cra-sbom), with an
+  open-source tool.
 - [The map: EU product compliance 2026–2028](/blog/compliance/eu-product-compliance-map),
   every law, date and owner on one page.
 - [Engineering for the CRA](/blog/security/cra-engineering), for SBOMs, triage and

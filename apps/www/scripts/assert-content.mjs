@@ -22,8 +22,8 @@ const expectations = [
     needles: [
       'title: Amaro',
       'date: 2026-06-11',
-      'repoUrl: https://github.com/buildwithgo/amaro',
-      'demoUrl: https://pkg.go.dev/github.com/buildwithgo/amaro',
+      'repoUrl: https://github.com/bernardoforcillo/amaro',
+      'demoUrl: https://pkg.go.dev/github.com/bernardoforcillo/amaro',
       '  - Go',
     ],
   },
