@@ -55,10 +55,10 @@ function BlogIndexPage() {
       />
 
       <section
-        className='mx-6 mb-8 space-y-4 sm:mx-10'
+        className='mx-6 mb-8 mt-8 space-y-5 sm:mx-10'
         aria-label='Explore articles'
       >
-        <div className='grid gap-3 sm:grid-cols-2'>
+        <div className='grid gap-4 rounded-2xl border border-deep-blue-200 bg-deep-blue-50 p-4 sm:grid-cols-[1.65fr_1fr] sm:p-5'>
           <label className='grid gap-2 text-sm font-medium'>
             Search articles
             <input
@@ -92,9 +92,11 @@ function BlogIndexPage() {
             aria-label='Reading paths'
             className='grid gap-4 sm:grid-cols-2'
           >
-            <div className='rounded-xl bg-white p-4'>
-              <h2 className='font-semibold'>From blocks to platforms</h2>
-              <ol className='mt-3 list-decimal space-y-2 pl-5 text-sm text-azure-radiance-700'>
+            <div className='rounded-2xl border border-deep-blue-200 bg-white p-6'>
+              <h2 className='text-xl font-semibold tracking-tight'>
+                From blocks to platforms
+              </h2>
+              <ol className='mt-5 list-decimal space-y-3 pl-5 text-sm text-azure-radiance-700'>
                 <li>
                   <Link
                     to='/blog/$categorySlug/$postSlug'
@@ -130,9 +132,11 @@ function BlogIndexPage() {
                 </li>
               </ol>
             </div>
-            <div className='rounded-xl bg-white p-4'>
-              <h2 className='font-semibold'>Cyber Resilience Act</h2>
-              <ol className='mt-3 list-decimal space-y-2 pl-5 text-sm text-azure-radiance-700'>
+            <div className='rounded-2xl border border-deep-blue-200 bg-white p-6'>
+              <h2 className='text-xl font-semibold tracking-tight'>
+                Cyber Resilience Act
+              </h2>
+              <ol className='mt-5 list-decimal space-y-3 pl-5 text-sm text-azure-radiance-700'>
                 <li>
                   <Link
                     to='/blog/$categorySlug/$postSlug'
@@ -171,7 +175,7 @@ function BlogIndexPage() {
           </section>
         )}
       </section>
-      <section>
+      <section aria-label='Articles' className='mx-4 sm:mx-6'>
         {results.map((post) => (
           <Link
             key={`${post.categorySlug}-${post.postSlug}`}

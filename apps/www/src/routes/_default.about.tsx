@@ -45,109 +45,119 @@ export const Route = createFileRoute('/_default/about')({
 function AboutPage() {
   return (
     <>
-      <article className='animate-rise mx-auto max-w-[760px] px-6 pb-8 pt-16 sm:px-10 sm:pt-24'>
-        <div className='flex items-center gap-4'>
-          <img
-            src='/bernardo-forcillo.jpg'
-            alt='Bernardo Forcillo'
-            width={460}
-            height={460}
-            className='size-20 rounded-2xl object-cover sm:size-24'
-          />
-          <p className='text-sm font-medium text-azure-radiance-700'>About</p>
-        </div>
-        <h1 className='mt-4 text-[clamp(2.75rem,7vw,4.5rem)] font-semibold leading-[1.05] tracking-[-0.055em] text-deep-blue-900'>
-          A little more about me.
-        </h1>
-        <p className='mt-6 max-w-[32ch] text-[clamp(1.25rem,3vw,1.75rem)] leading-[1.5] tracking-[-0.025em] text-deep-blue-800'>
-          I’m Bernardo, a software engineer interested in what happens between
-          an idea and the moment it works in the real world.
-        </p>
-
-        <div className='mt-12 space-y-6 text-base leading-[1.8] text-deep-blue-700 sm:text-lg'>
-          <p>
-            My work brings together research, product thinking, and engineering.
-            That can mean exploring an open question, building distributed
-            infrastructure, or thinking about the interface someone will
-            actually use.
-          </p>
-          <h2 className='text-2xl font-semibold tracking-tight text-deep-blue-900'>
-            Engineering at Ganiga
-          </h2>
-          <p>
-            These days I’m at{' '}
-            <a
-              href='https://ganiga.ai'
-              target='_blank'
-              rel='noopener noreferrer'
-              className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-            >
-              Ganiga Innovation
-            </a>
-            , building infrastructure and products. I’m especially drawn to
-            ambitious technical problems and the details that make a system
-            useful beyond the prototype.
-          </p>
-          <p>
-            “Be relentless. Act different. Ship fast.” It’s a reminder to stay
-            curious, think independently, and keep moving from ideas to things
-            that work.
-          </p>
-          <p>
-            You can explore my{' '}
-            <Link
-              to='/projects'
-              className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-            >
-              projects
-            </Link>{' '}
-            or read what I’m thinking about on the{' '}
-            <Link
-              to='/blog'
-              className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-            >
-              blog
-            </Link>
-            .
-          </p>
-        </div>
-
-        <section
-          aria-labelledby='elsewhere'
-          className='mt-14 border-t border-deep-blue-200 pt-8'
-        >
-          <h2
-            id='elsewhere'
-            className='text-sm font-semibold text-deep-blue-900'
-          >
-            Find me elsewhere
-          </h2>
-          <ul className='mt-4 grid gap-2 sm:grid-cols-2'>
-            {PROFILES.map((profile) => (
-              <li key={profile.href}>
+      <article className='animate-rise px-6 pb-8 pt-16 sm:px-10 sm:pt-24'>
+        <div className='grid items-end gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16'>
+          <div>
+            <p className='mb-5 text-sm font-medium text-azure-radiance-700'>
+              About me
+            </p>
+            <h1 className='max-w-[13ch] text-[clamp(3.35rem,8vw,6.5rem)] font-semibold leading-[0.94] tracking-[-0.055em]'>
+              Hi, I’m Bernardo.
+            </h1>
+            <p className='mt-7 max-w-[42ch] text-xl leading-relaxed text-deep-blue-600 sm:text-2xl'>
+              I’m a software engineer from southern Italy, interested in what
+              happens between an idea and the moment it works in the real world.
+            </p>
+            <div className='mt-8 flex flex-wrap gap-2'>
+              {PROFILES.map((profile) => (
                 <a
+                  key={profile.href}
                   href={profile.href}
                   target='_blank'
                   rel='noopener noreferrer'
-                  className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-deep-blue-700 transition-colors hover:bg-white hover:text-deep-blue-900 ${FOCUS_RING}`}
+                  className={`${FOCUS_RING} inline-flex items-center gap-2 rounded-full border border-deep-blue-200 bg-white px-4 py-2 text-sm font-medium hover:bg-deep-blue-50`}
                 >
                   {profile.icon}
-                  <span>
-                    <span className='font-semibold text-deep-blue-900'>
-                      {profile.label}
-                    </span>
-                    <span className='ml-2'>{profile.handle}</span>
-                  </span>
-                  <ArrowUpRight
-                    size={15}
-                    aria-hidden='true'
-                    className='ml-auto shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 motion-reduce:transition-none'
-                  />
+                  {profile.label}
+                  <ArrowUpRight size={13} aria-hidden='true' />
                 </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+              ))}
+            </div>
+          </div>
+          <figure className='min-w-0 max-w-[470px] rounded-[26px] border border-deep-blue-200 bg-deep-blue-50 p-2.5 lg:max-w-none'>
+            <img
+              src='/bernardo-forcillo.jpg'
+              alt='Bernardo Forcillo outdoors'
+              width={460}
+              height={460}
+              className='aspect-[6/5] w-full rounded-[19px] object-cover object-[50%_42%]'
+            />
+            <figcaption className='flex justify-between gap-4 px-2 py-3 text-xs text-deep-blue-600'>
+              <span>Bernardo Forcillo</span>
+              <span>Italy</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div className='my-14 grid gap-8 border-y border-deep-blue-200 py-8 sm:grid-cols-3 sm:gap-6'>
+          <div>
+            <p className='text-sm text-deep-blue-600'>Currently</p>
+            <p className='mt-2 text-lg font-semibold'>Ganiga Innovation</p>
+          </div>
+          <div>
+            <p className='text-sm text-deep-blue-600'>Focus</p>
+            <p className='mt-2 text-lg font-semibold'>
+              Infrastructure and products
+            </p>
+          </div>
+          <div>
+            <p className='text-sm text-deep-blue-600'>Interests</p>
+            <p className='mt-2 text-lg font-semibold'>
+              Science, technology and design
+            </p>
+          </div>
+        </div>
+        <div className='mx-auto max-w-[760px]'>
+          <h2 className='text-3xl font-semibold tracking-[-0.045em] sm:text-4xl'>
+            How I think about engineering.
+          </h2>
+          <div className='mt-6 space-y-6 text-base leading-[1.8] text-deep-blue-700 sm:text-lg'>
+            <p>
+              My work brings together research, product thinking, and
+              engineering. That can mean exploring an open question, building
+              distributed infrastructure, or thinking about the interface
+              someone will actually use.
+            </p>
+            <h2 className='text-2xl font-semibold tracking-tight text-deep-blue-900'>
+              Engineering at Ganiga
+            </h2>
+            <p>
+              These days I’m at{' '}
+              <a
+                href='https://ganiga.ai'
+                target='_blank'
+                rel='noopener noreferrer'
+                className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
+              >
+                Ganiga Innovation
+              </a>
+              , building infrastructure and products. I’m especially drawn to
+              ambitious technical problems and the details that make a system
+              useful beyond the prototype.
+            </p>
+            <p>
+              “Be relentless. Act different. Ship fast.” It’s a reminder to stay
+              curious, think independently, and keep moving from ideas to things
+              that work.
+            </p>
+            <p>
+              You can explore my{' '}
+              <Link
+                to='/projects'
+                className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
+              >
+                projects
+              </Link>{' '}
+              or read what I’m thinking about on the{' '}
+              <Link
+                to='/blog'
+                className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
+              >
+                blog
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
       </article>
       <ClosingCtaSection />
     </>

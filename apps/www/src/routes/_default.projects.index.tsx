@@ -1,12 +1,10 @@
 import { PageHeader } from '@monorepo/components';
-import { ContentRow } from '@monorepo/components';
-import { ROW_CLASS } from '@monorepo/components';
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { FolderCode } from 'lucide-react';
 import { projects } from '~/content';
-import { formatDate } from '~/lib/format-date';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
 import { ClosingCtaSection } from '~/templates/home/closing-cta-section';
+import { ProjectCards } from '~/templates/home/featured-work-section';
 
 const DESCRIPTION = 'A showcase of my work, experiments, and contributions.';
 
@@ -32,22 +30,12 @@ function ProjectsIndexPage() {
         description='Explore the tools, experiments, and products I’ve built, from infrastructure to the interface.'
       />
 
-      <section>
-        {projects.map((project) => (
-          <Link
-            key={project.projectSlug}
-            to='/projects/$projectSlug'
-            params={{ projectSlug: project.projectSlug }}
-            className={ROW_CLASS}
-          >
-            <ContentRow
-              title={project.title}
-              description={project.description}
-              meta={formatDate(project.date)}
-              tags={project.stack}
-            />
-          </Link>
-        ))}
+      <section
+        className='px-6 py-10 sm:px-10'
+        aria-label='Open-source projects'
+      >
+        <h2 className='sr-only'>Open-source projects</h2>
+        <ProjectCards projects={projects} />
       </section>
       <ClosingCtaSection />
     </div>

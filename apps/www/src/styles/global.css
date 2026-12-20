@@ -30,7 +30,7 @@
   }
 
   body {
-    @apply bg-deep-blue-50 text-deep-blue-900 antialiased selection:bg-azure-radiance-200 selection:text-deep-blue-900;
+    @apply bg-white text-deep-blue-900 antialiased selection:bg-azure-radiance-200 selection:text-deep-blue-900;
   }
 
   ::-webkit-scrollbar {
@@ -79,4 +79,167 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding-block: 0.25rem;
+}
+
+/* The portfolio keeps an airy canvas around the denser engineering previews. */
+.site-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+      var(--color-deep-blue-100) 1px,
+      transparent 1px
+    ), linear-gradient(90deg, var(--color-deep-blue-100) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 82% 30%, #000 0%, transparent 68%);
+  pointer-events: none;
+}
+
+.work-section {
+  --color-white: #fff;
+  background: #101725;
+  color: #f4f6fb;
+}
+
+.project-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-deep-blue-200);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.project-card:hover {
+  border-color: var(--color-azure-radiance-400);
+  box-shadow: 0 8px 30px rgb(20 30 55 / 7%);
+}
+.work-section .project-card {
+  background: #1b2537;
+  border-color: #354156;
+}
+.work-section .project-card:hover {
+  border-color: #94b5ff;
+}
+.work-section .project-card .text-deep-blue-600 {
+  color: #bac6d8;
+}
+.project-card-arrow {
+  border: 1px solid var(--color-deep-blue-200);
+}
+.work-section .project-card-arrow {
+  border-color: #43506a;
+}
+.project-chip {
+  background: var(--color-deep-blue-50);
+  color: var(--color-deep-blue-600);
+}
+.work-section .project-chip {
+  background: #2b364a;
+  color: #c5d0e2;
+}
+
+.project-artwork {
+  position: relative;
+  display: grid;
+  min-height: 312px;
+  place-items: center;
+  overflow: hidden;
+  padding: clamp(16px, 4vw, 36px);
+  border-radius: 17px;
+}
+.project-artwork-ward {
+  background: radial-gradient(ellipse at 50% 25%, #374e76, #172033 80%);
+  color: #f1f5ff;
+}
+.project-terminal {
+  width: 100%;
+  max-width: 400px;
+  overflow: hidden;
+  border: 1px solid #576986;
+  border-radius: 11px;
+  background: #101724;
+  box-shadow: 0 18px 38px #09111d99;
+}
+.project-terminal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #1d2739;
+  color: #c4cede;
+  font: 10px var(--font-mono);
+}
+.project-terminal-bar i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #74839f;
+}
+.project-artwork-amaro {
+  background: radial-gradient(ellipse at 50% 36%, #e5eefe, #b9cee8);
+  color: #182b47;
+}
+.project-stack {
+  display: grid;
+  width: min(100%, 300px);
+  justify-items: center;
+}
+.project-stack-node {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #9db8d7;
+  border-radius: 9px;
+  background: #f4f8ff;
+  padding: 8px 15px;
+  font-size: 12px;
+  box-shadow: 0 5px 12px #203b6215;
+}
+.project-stack-primary {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  background: #153763;
+  color: #fff;
+  padding: 14px;
+}
+.project-stack-primary > span:first-child {
+  font-size: 22px;
+}
+.project-stack-connector {
+  height: 16px;
+  width: 1px;
+  border-left: 1px dashed #5e80aa;
+}
+.contact-section {
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    var(--color-azure-radiance-100),
+    var(--color-deep-blue-50) 70%
+  );
+  border: 1px solid var(--color-deep-blue-200);
+}
+
+@media (max-width: 640px) {
+  .project-artwork {
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 380px) {
+  .project-artwork {
+    min-height: 220px;
+    padding: 12px;
+  }
+  .project-stack-node {
+    padding-inline: 8px;
+  }
+  .project-stack-primary {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-card {
+    transition: none;
+  }
 }

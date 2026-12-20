@@ -80,10 +80,17 @@ export const Footer: FC<Props> = ({
   return (
     <footer>
       {/* Opens on a hairline that fades into the rail, like the section breaks. */}
-      <div
-        aria-hidden='true'
-        className='mx-4 h-px bg-[linear-gradient(90deg,transparent,var(--color-deep-blue-200)_20%,var(--color-deep-blue-200)_80%,transparent)] sm:mx-6'
-      />
+      <div className='mx-5 flex flex-wrap items-end justify-between gap-2 border-b border-deep-blue-200 pb-5 sm:mx-10'>
+        <Link
+          to='/'
+          className={`${FOCUS_RING} text-[clamp(1.4rem,4vw,2.4rem)] font-semibold tracking-[-0.06em]`}
+        >
+          {site}
+        </Link>
+        <span className='text-xs font-medium text-deep-blue-600'>
+          Software engineering · Independent thinking
+        </span>
+      </div>
       <div className='grid grid-cols-2 gap-x-5 gap-y-10 px-5 pb-10 pt-11 sm:grid-cols-3 sm:px-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]'>
         <div className='col-span-2 sm:col-span-3 md:col-span-1'>
           <p className='max-w-[300px] text-sm leading-relaxed text-deep-blue-600'>

@@ -9,28 +9,47 @@ import type { LinkComponent, NavItem } from '../../primitives/link';
 type Props = {
   Link: LinkComponent;
   items: NavItem[];
+  brand?: string;
   cta: { label: string; href: string; icon?: ReactNode };
 };
 
-const PILL_CLASS = `relative inline-flex min-h-10 min-w-10 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] leading-none transition-colors duration-200 sm:flex-row sm:gap-2 sm:rounded-full sm:px-3 sm:text-sm ${FOCUS_RING}`;
+const PILL_CLASS = `relative inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-[13px] font-medium transition-colors duration-200 sm:px-3 sm:text-sm ${FOCUS_RING}`;
 
-const ACTIVE_PILL_CLASS =
-  'border-deep-blue-200 bg-white text-deep-blue-900 shadow-sm';
+const ACTIVE_PILL_CLASS = 'bg-deep-blue-100 text-deep-blue-900';
 
-const INACTIVE_PILL_CLASS =
-  'border-transparent text-deep-blue-600 hover:text-deep-blue-900';
+const INACTIVE_PILL_CLASS = 'text-deep-blue-600 hover:text-deep-blue-900';
 
-export const Navbar: FC<Props> = ({ Link, items, cta }) => {
+export const Navbar: FC<Props> = ({ Link, items, brand, cta }) => {
   // The link under the pointer; a single highlight glides between them.
   const [hovered, setHovered] = useState<string | null>(null);
 
   return (
-    <header className='sticky top-3 z-50 px-2 sm:px-6'>
-      <div className='mx-auto flex w-fit max-w-full items-center gap-1 rounded-[22px] border border-deep-blue-200 bg-white/90 p-1 shadow-lg shadow-deep-blue-900/5 backdrop-blur-xl sm:rounded-full sm:p-1.5'>
-        <nav aria-label='Main'>
+    <header className='sticky top-0 z-50 border-b border-deep-blue-100 bg-white/95 backdrop-blur-xl'>
+      <div className='mx-auto flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6 lg:flex-nowrap lg:px-10 lg:py-4'>
+        {brand && (
+          <Link
+            to='/'
+            className={cn(
+              'inline-flex items-center gap-2 rounded-sm text-sm font-semibold tracking-tight text-deep-blue-900',
+              FOCUS_RING,
+            )}
+          >
+            <span
+              className='flex size-8 items-center justify-center rounded-lg bg-deep-blue-500 text-xs font-semibold tracking-tight text-white'
+              aria-hidden='true'
+            >
+              BF
+            </span>
+            <span>{brand}</span>
+          </Link>
+        )}
+        <nav
+          aria-label='Main'
+          className='order-3 w-full lg:order-none lg:w-auto'
+        >
           <MotionConfig reducedMotion='user'>
             <ol
-              className='flex items-center sm:gap-1'
+              className='flex items-center justify-between gap-1 sm:justify-center lg:gap-1'
               onMouseLeave={() => setHovered(null)}
             >
               {items.map((el) => (
@@ -58,12 +77,12 @@ export const Navbar: FC<Props> = ({ Link, items, cta }) => {
                     activeProps={{ className: ACTIVE_PILL_CLASS }}
                     inactiveProps={{ className: INACTIVE_PILL_CLASS }}
                   >
-                    {el.icon ? <span aria-hidden='true'>{el.icon}</span> : null}
-                    <span
-                      className={el.icon ? 'sr-only sm:not-sr-only' : undefined}
-                    >
-                      {el.label}
-                    </span>
+                    {el.icon ? (
+                      <span className='hidden xl:inline' aria-hidden='true'>
+                        {el.icon}
+                      </span>
+                    ) : null}
+                    <span className='whitespace-nowrap'>{el.label}</span>
                   </Link>
                 </li>
               ))}
@@ -71,7 +90,7 @@ export const Navbar: FC<Props> = ({ Link, items, cta }) => {
           </MotionConfig>
         </nav>
 
-        <div className='flex shrink-0 items-center gap-1 border-l border-deep-blue-200 pl-1'>
+        <div className='flex shrink-0 items-center gap-2'>
           <ThemeToggle />
           <a
             href={cta.href}

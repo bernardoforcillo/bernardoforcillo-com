@@ -125,3 +125,30 @@ test('the Lab is not part of the site', async ({ request }) => {
   const response = await request.get('/lab');
   expect(response.status()).toBe(404);
 });
+
+test('redesigned homepage supports both themes and compact screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Close and continue without accepting' })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Engineering for the real world.' }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page
+    .getByRole('button', { name: 'Switch between light and dark theme' })
+    .click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page
+    .getByRole('button', { name: 'Switch between light and dark theme' })
+    .click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await page.getByRole('link', { name: 'Explore my work' }).click();
+  await expect(page.getByRole('heading', { name: 'Projects.' })).toBeVisible();
+});

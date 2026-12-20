@@ -21,16 +21,16 @@
   --color-azure-radiance-900: oklch(0.42 0.14 257.87 / 1);
   --color-azure-radiance-950: oklch(0.31 0.09 258.73 / 1);
 
-  --color-deep-blue-50: oklch(0.968 0.008 263.09);
-  --color-deep-blue-100: oklch(0.936 0.016 263.09);
-  --color-deep-blue-200: oklch(0.871 0.032 263.09);
+  --color-deep-blue-50: oklch(0.98 0.004 263.09);
+  --color-deep-blue-100: oklch(0.95 0.009 263.09);
+  --color-deep-blue-200: oklch(0.9 0.014 263.09);
   --color-deep-blue-300: oklch(0.775 0.055 263.09);
   --color-deep-blue-400: oklch(0.614 0.095 263.09);
   --color-deep-blue-500: #09318d;
-  --color-deep-blue-600: oklch(0.321 0.142 263.09);
-  --color-deep-blue-700: oklch(0.267 0.119 263.09);
-  --color-deep-blue-800: oklch(0.214 0.095 263.09);
-  --color-deep-blue-900: oklch(0.16 0.071 263.09);
+  --color-deep-blue-600: oklch(0.47 0.035 263.09);
+  --color-deep-blue-700: oklch(0.37 0.04 263.09);
+  --color-deep-blue-800: oklch(0.26 0.045 263.09);
+  --color-deep-blue-900: oklch(0.18 0.035 263.09);
   --color-deep-blue-950: oklch(0.107 0.047 263.09);
 
   --color-bubble-gum-pink-50: oklch(0.989 0.007 347.05);
@@ -119,7 +119,7 @@
 }
 
 @utility content-row {
-  @apply surface-hover block py-8 md:py-9 border-b border-deep-blue-100;
+  @apply surface-hover block py-7 md:py-8 border-b border-deep-blue-200;
 }
 
 @utility surface-hover {
