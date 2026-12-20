@@ -16,6 +16,7 @@ export const LatestWritingSection = ({
     <ReadingList
       Link={RouterLink}
       label='Latest writing'
+      allHref='/blog'
       items={items.map((item) => ({
         to: item.to,
         params: item.params,

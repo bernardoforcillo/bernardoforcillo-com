@@ -167,6 +167,7 @@ const loadPostHog = async (
       defaults: '2026-08-30',
       // Page views are sent by trackPageView with the content context.
       capture_pageview: false,
+      capture_performance: { web_vitals: true },
       capture_pageleave: true,
       // After a withdrawal PostHog stops storing anything in the browser.
       opt_out_persistence_by_default: true,

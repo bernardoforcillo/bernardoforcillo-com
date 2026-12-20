@@ -38,5 +38,7 @@ jobs:
         run: pnpm test
       - name: Build the site
         run: pnpm build:web
+      - name: Static quality checks
+        run: node apps/www/scripts/assert-quality.mjs
       - name: Kubernetes manifests
         run: sh scripts/verify/k8s-check.sh

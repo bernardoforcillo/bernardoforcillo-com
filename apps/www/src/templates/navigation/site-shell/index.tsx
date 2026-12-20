@@ -69,7 +69,7 @@ const elsewhereLinks = [
 
 export const SiteShell: FC<Props> = ({ children }) => (
   <>
-    <Rail className='flex flex-col'>
+    <Rail className='flex max-w-[850px] flex-col'>
       <a
         href='#main'
         className='sr-only rounded-full bg-deep-blue-500 px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azure-radiance-700'

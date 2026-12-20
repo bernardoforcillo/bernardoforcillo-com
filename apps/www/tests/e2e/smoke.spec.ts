@@ -20,7 +20,9 @@ test('a detail page reached from the list renders a heading', async ({
 }) => {
   await page.goto('/blog');
   const href = await page
-    .locator('a[href^="/blog/"]')
+    .locator(
+      'a[href^="/blog/"][href*="/security/"], a[href^="/blog/"][href*="/engineering/"], a[href^="/blog/"][href*="/compliance/"]',
+    )
     .first()
     .getAttribute('href');
   expect(href).toBeTruthy();
@@ -91,4 +93,117 @@ test('navigation after hydration stays client side', async ({ page }) => {
     () => (window as unknown as { __navMarker?: number }).__navMarker,
   );
   expect(marker).toBe(1);
+});
+
+test('article search filters by full text and category', async ({ page }) => {
+  await page.goto('/blog');
+  await page.getByLabel('Search articles').fill('zzzz-no-match');
+  await expect(page.getByRole('status')).toHaveText('0 articles');
+  await page.getByLabel('Search articles').fill('');
+  await page
+    .getByLabel('Category', { exact: true })
+    .selectOption('engineering');
+  await expect(
+    page.locator('a[href^="/blog/engineering/"]').first(),
+  ).toBeVisible();
+});
+
+test('navigation fits a narrow mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/blog');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Blog' }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test('the Lab is not part of the site', async ({ request }) => {
+  const response = await request.get('/lab');
+  expect(response.status()).toBe(404);
+});
+
+test('redesigned homepage supports both themes and compact screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Close and continue without accepting' })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Bernardo Forcillo' }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page
+    .getByRole('button', { name: 'Switch between light and dark theme' })
+    .click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page
+    .getByRole('button', { name: 'Switch between light and dark theme' })
+    .click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await page.getByRole('link', { name: 'Explore my work' }).click();
+  await expect(page.getByRole('heading', { name: 'Projects.' })).toBeVisible();
+});
+
+test('the About biography includes the move from Bernalda to Pisa as text', async ({
+  page,
+}) => {
+  await page.goto('/about');
+  await expect(
+    page
+      .locator('article p')
+      .filter({ hasText: 'Moving from Bernalda to Pisa' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Play journey from Bernalda to Pisa' }),
+  ).toHaveCount(0);
+});
+
+test('design inspiration is credited on the Attributions page', async ({
+  page,
+}) => {
+  await page.goto('/attributions');
+  await expect(
+    page.getByRole('link', { name: 'Miraya van Diepen' }),
+  ).toHaveAttribute('href', 'https://www.mirayavandiepen.com/');
+});
+
+test('the About biography fits narrow touch screens', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 320, height: 800 },
+    hasTouch: true,
+    reducedMotion: 'no-preference',
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto('/about');
+    await page
+      .getByRole('button', { name: 'Close and continue without accepting' })
+      .tap();
+    await expect(
+      page
+        .locator('article p')
+        .filter({ hasText: 'Moving from Bernalda to Pisa' }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await expect(
+      page.getByRole('link', { name: /What I build/ }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

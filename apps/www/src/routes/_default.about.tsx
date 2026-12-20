@@ -1,11 +1,19 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { ArrowUpRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  CircuitBoard,
+  FlaskConical,
+  FolderCode,
+  MapPin,
+  Network,
+  Rocket,
+} from 'lucide-react';
 import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
 import XMark from '~/assets/icons/x-mark';
-import { buildProfilePageJsonLd, pageHead } from '~/lib/seo';
-import { ClosingCtaSection } from '~/templates/home/closing-cta-section';
+import { CONTACT_EMAIL, buildProfilePageJsonLd, pageHead } from '~/lib/seo';
 
 // Kept as-is: the document description is part of the SEO parity baseline.
 const DESCRIPTION = 'About Bernardo';
@@ -13,21 +21,33 @@ const DESCRIPTION = 'About Bernardo';
 const PROFILES = [
   {
     label: 'GitHub',
-    handle: 'bernardoforcillo',
     href: 'https://github.com/bernardoforcillo',
-    icon: <GithubIcon aria-hidden='true' className='h-4 w-4' />,
+    icon: <GithubIcon aria-hidden='true' className='size-4' />,
   },
   {
     label: 'LinkedIn',
-    handle: 'in/bernardoforcillo',
     href: 'https://linkedin.com/in/bernardoforcillo',
-    icon: <LinkedinMark aria-hidden='true' className='h-4 w-4' />,
+    icon: <LinkedinMark aria-hidden='true' className='size-4' />,
   },
   {
     label: 'X',
-    handle: '@bernforcillo',
     href: 'https://x.com/bernforcillo',
-    icon: <XMark aria-hidden='true' className='h-3.5 w-3.5' />,
+    icon: <XMark aria-hidden='true' className='size-3.5' />,
+  },
+];
+
+const DISCOVER = [
+  {
+    to: '/projects' as const,
+    title: 'What I build',
+    description: 'Open-source projects and engineering decisions.',
+    icon: FolderCode,
+  },
+  {
+    to: '/blog' as const,
+    title: 'What I write',
+    description: 'Technical articles, ideas, and research notes.',
+    icon: BookOpen,
   },
 ];
 
@@ -44,100 +64,245 @@ export const Route = createFileRoute('/_default/about')({
 
 function AboutPage() {
   return (
-    <>
-      <article className='animate-rise mx-auto max-w-[760px] px-6 pb-8 pt-16 sm:px-10 sm:pt-24'>
-        <p className='text-sm font-medium text-azure-radiance-700'>About</p>
-        <h1 className='mt-4 text-[clamp(2.75rem,7vw,4.5rem)] font-semibold leading-[1.05] tracking-[-0.055em] text-deep-blue-900'>
-          A little more about me.
-        </h1>
-        <p className='mt-6 max-w-[32ch] text-[clamp(1.25rem,3vw,1.75rem)] leading-[1.5] tracking-[-0.025em] text-deep-blue-800'>
-          I’m Bernardo, a software engineer interested in what happens between
-          an idea and the moment it works in the real world.
-        </p>
-
-        <div className='mt-12 space-y-6 text-base leading-[1.8] text-deep-blue-700 sm:text-lg'>
-          <p>
-            My work brings together research, product thinking, and engineering.
-            That can mean exploring an open question, building distributed
-            infrastructure, or thinking about the interface someone will
-            actually use.
+    <article className='animate-rise px-6 pb-14 pt-14 sm:px-10 sm:pt-20'>
+      <header className='about-intro grid items-center gap-8 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)] sm:gap-10'>
+        <div>
+          <h1 className='text-[clamp(2.15rem,6vw,3.35rem)] font-semibold leading-tight tracking-[-0.05em]'>
+            Hi, I’m Bernardo.
+          </h1>
+          <p className='mt-5 max-w-[42ch] text-[clamp(1.05rem,2.4vw,1.2rem)] leading-[1.7] text-deep-blue-600'>
+            I’m a software engineer from Bernalda, now based in Pisa. I’m driven
+            by curiosity, competition, and the challenge of turning ambitious
+            ideas into real products.
           </p>
-          <p>
-            These days I’m at{' '}
-            <a
-              href='https://ganiga.ai'
-              target='_blank'
-              rel='noopener noreferrer'
-              className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-            >
-              Ganiga Innovation
-            </a>
-            , building infrastructure and products. I’m especially drawn to
-            ambitious technical problems and the details that make a system
-            useful beyond the prototype.
-          </p>
-          <p>
-            “Be relentless. Act different. Ship fast.” It’s a reminder to stay
-            curious, think independently, and keep moving from ideas to things
-            that work.
-          </p>
-          <p>
-            You can explore my{' '}
-            <Link
-              to='/projects'
-              className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-            >
-              projects
-            </Link>{' '}
-            or read what I’m thinking about on the{' '}
-            <Link
-              to='/blog'
-              className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-            >
-              blog
-            </Link>
-            .
-          </p>
-        </div>
-
-        <section
-          aria-labelledby='elsewhere'
-          className='mt-14 border-t border-deep-blue-200 pt-8'
-        >
-          <h2
-            id='elsewhere'
-            className='text-sm font-semibold text-deep-blue-900'
+          <ul
+            className='mt-7 flex flex-wrap items-center gap-2'
+            aria-label='My profiles'
           >
-            Find me elsewhere
-          </h2>
-          <ul className='mt-4 grid gap-2 sm:grid-cols-2'>
             {PROFILES.map((profile) => (
               <li key={profile.href}>
                 <a
                   href={profile.href}
                   target='_blank'
                   rel='noopener noreferrer'
-                  className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-deep-blue-700 transition-colors hover:bg-white hover:text-deep-blue-900 ${FOCUS_RING}`}
+                  className={`about-social glass-secondary group inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium ${FOCUS_RING}`}
+                  aria-label={profile.label}
                 >
                   {profile.icon}
-                  <span>
-                    <span className='font-semibold text-deep-blue-900'>
-                      {profile.label}
-                    </span>
-                    <span className='ml-2'>{profile.handle}</span>
-                  </span>
+                  <span>{profile.label}</span>
                   <ArrowUpRight
-                    size={15}
+                    size={12}
+                    className='text-deep-blue-500'
                     aria-hidden='true'
-                    className='ml-auto shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 motion-reduce:transition-none'
                   />
                 </a>
               </li>
             ))}
           </ul>
+        </div>
+        <figure className='about-portrait glass-surface mx-auto w-full max-w-[290px] rounded-[30px] p-2.5 sm:mx-0'>
+          <img
+            src='/bernardo-forcillo.jpg'
+            alt='Bernardo Forcillo outdoors'
+            width={460}
+            height={460}
+            className='aspect-square w-full rounded-[22px] object-cover'
+          />
+          <figcaption className='flex items-center justify-between gap-2 px-2 py-3 text-xs text-deep-blue-600'>
+            <span className='inline-flex items-center gap-1.5'>
+              <MapPin
+                size={14}
+                className='text-azure-radiance-700'
+                aria-hidden='true'
+              />{' '}
+              Pisa, Italy
+            </span>
+            <span>Bernardo Forcillo</span>
+          </figcaption>
+        </figure>
+      </header>
+
+      <div className='about-story mx-auto mt-14 max-w-[640px] space-y-12 sm:mt-16'>
+        <section aria-labelledby='my-story'>
+          <h2
+            id='my-story'
+            className='mb-4 text-lg font-semibold tracking-tight'
+          >
+            My story
+          </h2>
+          <p className='text-base leading-[1.8] text-deep-blue-700'>
+            I come from Bernalda, a small town in Basilicata, in southern Italy.
+            I studied computer engineering at the University of Basilicata,
+            where I had the opportunity to explore the principles behind
+            computing and develop a more structured way of approaching complex
+            problems. My interests extend across science, technology, and
+            design, particularly where these disciplines meet.
+          </p>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            Moving from Bernalda to Pisa was a natural next step for me. I enjoy
+            putting myself in unfamiliar environments and taking on new
+            challenges. I’m competitive by nature, and I find a great deal of
+            satisfaction in setting ambitious goals, pushing my own limits, and
+            working alongside people who challenge the way I think. Moving away
+            from home was an opportunity to grow, both personally and as an
+            engineer.
+          </p>
         </section>
-      </article>
-      <ClosingCtaSection />
-    </>
+
+        <section aria-labelledby='startup-mindset'>
+          <h2
+            id='startup-mindset'
+            className='mb-4 text-lg font-semibold tracking-tight'
+          >
+            Growing up inspired by San Francisco
+          </h2>
+          <p className='text-base leading-[1.8] text-deep-blue-700'>
+            Ever since I was a child growing up in Bernalda, I’ve been
+            fascinated by what was happening in San Francisco and Silicon
+            Valley. I was drawn to the stories of people who started with an
+            idea, built a company around it, and changed the way entire
+            industries worked. That culture of ambition, experimentation, and
+            questioning established conventions has had a lasting influence on
+            what I want to do with my life.
+          </p>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            The startup ecosystem continues to excite me for the same reasons. I
+            love the combination of technical ingenuity, entrepreneurship, and
+            the determination it takes to bring something entirely new into the
+            world. My ambition is to build companies that challenge the status
+            quo, take on problems worth solving, and create products that make a
+            lasting difference.
+          </p>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            I’m interested in the whole process, from identifying a problem
+            worth solving and questioning the initial assumptions to designing a
+            solution, building it, and seeing how it performs in practice. The
+            pace of change, the freedom to experiment, and the opportunity to
+            take ownership are all aspects of startup culture that appeal to me.
+            I want to keep learning, trying difficult things, and contributing
+            to products that have a meaningful impact.
+          </p>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            Today, I’m building infrastructure and products at{' '}
+            <a
+              href='https://ganiga.ai/'
+              target='_blank'
+              rel='noopener noreferrer'
+              className={`inline-accent-blue font-medium underline decoration-azure-radiance-400/50 underline-offset-4 hover:decoration-current ${FOCUS_RING}`}
+            >
+              Ganiga Innovation <ArrowUpRight size={14} aria-hidden='true' />
+            </a>
+            , where I have the opportunity to bring those interests together.
+            I’m especially drawn to ambitious technical problems, the decisions
+            that shape a product as it grows, and the details that make a system
+            useful beyond the prototype. I enjoy having to think about both the
+            engineering behind a solution and the people who will ultimately
+            rely on it.
+          </p>
+        </section>
+
+        <section aria-labelledby='my-approach'>
+          <h2
+            id='my-approach'
+            className='mb-4 text-lg font-semibold tracking-tight'
+          >
+            How I think and build
+          </h2>
+          <p className='text-base leading-[1.8] text-deep-blue-700'>
+            Two of the people who have most influenced the way I think are
+            Charlie Munger and Warren Buffett. I’m particularly interested in
+            their emphasis on mental models, independent judgment, understanding
+            incentives, and thinking in decades. I find the idea of building a
+            broad understanding of the world, drawing connections between
+            different disciplines, and letting knowledge compound over time
+            incredibly powerful.
+          </p>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            I also admire Elon Musk’s relentlessness, his willingness to take on
+            unusually difficult problems, and his insistence on seeing ambitious
+            ideas through to execution. These influences shape my own ambitions.
+            I want to develop the patience to think long term, the independence
+            to question conventional wisdom, and the drive to act decisively
+            when it is time to build.
+          </p>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            My work brings together{' '}
+            <span className='inline-accent-violet'>
+              research <FlaskConical size={16} aria-hidden='true' />
+            </span>
+            , product thinking, and engineering. That can mean exploring an open
+            question, building{' '}
+            <span className='inline-accent-blue'>
+              distributed infrastructure{' '}
+              <Network size={16} aria-hidden='true' />
+            </span>
+            , or thinking about the{' '}
+            <span className='inline-accent-teal'>
+              interface <CircuitBoard size={16} aria-hidden='true' />
+            </span>{' '}
+            someone will actually use.
+          </p>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            My personal motto is{' '}
+            <strong className='font-semibold text-deep-blue-900'>
+              Be relentless. Act different.{' '}
+              <span className='inline-accent-blue'>
+                Ship fast. <Rocket size={16} aria-hidden='true' />
+              </span>
+            </strong>{' '}
+            It reminds me to stay curious, think independently, and keep moving
+            from ideas to things that work.
+          </p>
+        </section>
+
+        <section aria-labelledby='discover-more'>
+          <h2
+            id='discover-more'
+            className='mb-4 text-lg font-semibold tracking-tight'
+          >
+            Explore further
+          </h2>
+          <ul className='divide-y divide-deep-blue-200 border-y border-deep-blue-200'>
+            {DISCOVER.map(({ to, title, description, icon: Icon }) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className={`group flex min-h-16 items-center gap-3 py-4 ${FOCUS_RING}`}
+                >
+                  <Icon
+                    size={20}
+                    strokeWidth={1.6}
+                    className='shrink-0 text-azure-radiance-700'
+                    aria-hidden='true'
+                  />
+                  <div className='min-w-0 flex-1'>
+                    <p className='font-semibold tracking-tight group-hover:text-azure-radiance-700'>
+                      {title}
+                    </p>
+                    <p className='mt-1 text-sm leading-6 text-deep-blue-600'>
+                      {description}
+                    </p>
+                  </div>
+                  <ArrowUpRight
+                    size={16}
+                    className='shrink-0 text-deep-blue-500 transition-colors group-hover:text-azure-radiance-700'
+                    aria-hidden='true'
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className='mt-6 text-base leading-[1.8] text-deep-blue-700'>
+            If you share these interests or have an ambitious idea to discuss,{' '}
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className={`inline-accent-blue font-medium underline underline-offset-4 ${FOCUS_RING}`}
+            >
+              let’s get in touch.
+            </a>
+          </p>
+        </section>
+      </div>
+    </article>
   );
 }
