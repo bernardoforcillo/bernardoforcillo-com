@@ -9,47 +9,26 @@ import type { LinkComponent, NavItem } from '../../primitives/link';
 type Props = {
   Link: LinkComponent;
   items: NavItem[];
-  brand?: string;
   cta: { label: string; href: string; icon?: ReactNode };
 };
 
-const PILL_CLASS = `relative inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-[13px] font-medium transition-colors duration-200 sm:px-3 sm:text-sm ${FOCUS_RING}`;
+const PILL_CLASS = `relative inline-flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-full px-1.5 text-[13px] font-medium transition-colors duration-200 sm:px-3 sm:text-sm ${FOCUS_RING}`;
 
-const ACTIVE_PILL_CLASS = 'bg-deep-blue-100 text-deep-blue-900';
+const ACTIVE_PILL_CLASS = 'glass-nav-active text-deep-blue-900';
 
 const INACTIVE_PILL_CLASS = 'text-deep-blue-600 hover:text-deep-blue-900';
 
-export const Navbar: FC<Props> = ({ Link, items, brand, cta }) => {
+export const Navbar: FC<Props> = ({ Link, items, cta }) => {
   // The link under the pointer; a single highlight glides between them.
   const [hovered, setHovered] = useState<string | null>(null);
 
   return (
-    <header className='sticky top-0 z-50 border-b border-deep-blue-100 bg-white/95 backdrop-blur-xl'>
-      <div className='mx-auto flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6 lg:flex-nowrap lg:px-10 lg:py-4'>
-        {brand && (
-          <Link
-            to='/'
-            className={cn(
-              'inline-flex items-center gap-2 rounded-sm text-sm font-semibold tracking-tight text-deep-blue-900',
-              FOCUS_RING,
-            )}
-          >
-            <span
-              className='flex size-8 items-center justify-center rounded-lg bg-deep-blue-500 text-xs font-semibold tracking-tight text-white'
-              aria-hidden='true'
-            >
-              BF
-            </span>
-            <span>{brand}</span>
-          </Link>
-        )}
-        <nav
-          aria-label='Main'
-          className='order-3 w-full lg:order-none lg:w-auto'
-        >
+    <header className='glass-nav sticky top-3 z-50 mx-auto mt-3 w-fit max-w-[calc(100%_-_16px)] sm:top-5 sm:mt-5'>
+      <div className='flex max-w-full items-center gap-1 p-1.5 sm:gap-2 sm:p-2'>
+        <nav aria-label='Main' className='min-w-0'>
           <MotionConfig reducedMotion='user'>
             <ol
-              className='flex items-center justify-between gap-1 sm:justify-center lg:gap-1'
+              className='flex items-center gap-0.5 sm:gap-1'
               onMouseLeave={() => setHovered(null)}
             >
               {items.map((el) => (
@@ -67,7 +46,7 @@ export const Navbar: FC<Props> = ({ Link, items, brand, cta }) => {
                         stiffness: 500,
                         damping: 40,
                       }}
-                      className='absolute inset-0 rounded-xl bg-deep-blue-100/70 sm:rounded-full'
+                      className='glass-nav-hover absolute inset-0 rounded-full'
                     />
                   ) : null}
                   <Link
@@ -78,11 +57,22 @@ export const Navbar: FC<Props> = ({ Link, items, brand, cta }) => {
                     inactiveProps={{ className: INACTIVE_PILL_CLASS }}
                   >
                     {el.icon ? (
-                      <span className='hidden xl:inline' aria-hidden='true'>
+                      <span
+                        className='inline-flex sm:hidden'
+                        aria-hidden='true'
+                      >
                         {el.icon}
                       </span>
                     ) : null}
-                    <span className='whitespace-nowrap'>{el.label}</span>
+                    <span
+                      className={
+                        el.icon
+                          ? 'sr-only sm:not-sr-only sm:whitespace-nowrap'
+                          : 'whitespace-nowrap'
+                      }
+                    >
+                      {el.label}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -90,13 +80,13 @@ export const Navbar: FC<Props> = ({ Link, items, brand, cta }) => {
           </MotionConfig>
         </nav>
 
-        <div className='flex shrink-0 items-center gap-2'>
+        <div className='flex shrink-0 items-center gap-1 sm:gap-2'>
           <ThemeToggle />
           <a
             href={cta.href}
             className={cn(
               buttonVariants({ variant: 'primary', size: 'compact' }),
-              cta.icon && 'size-10 p-0 sm:h-auto sm:w-auto sm:px-4.5 sm:py-2',
+              cta.icon && 'size-9 p-0 sm:h-auto sm:w-auto sm:px-4.5 sm:py-2',
             )}
           >
             {cta.icon ? (

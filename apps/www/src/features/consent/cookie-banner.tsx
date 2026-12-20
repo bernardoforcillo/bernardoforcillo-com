@@ -84,7 +84,7 @@ export const CookieBanner: FC = () => {
   return (
     <section
       aria-labelledby={titleId}
-      className='fixed inset-x-3 bottom-3 z-[55] mx-auto max-w-xl rounded-2xl border border-deep-blue-200 bg-white p-5 text-deep-blue-800 shadow-lg shadow-deep-blue-900/10 sm:inset-x-6 sm:bottom-6'
+      className='fixed inset-x-3 bottom-3 z-[55] mx-auto max-w-xl glass-surface rounded-[24px] p-5 text-deep-blue-800 sm:inset-x-6 sm:bottom-6'
     >
       <div className='flex items-start justify-between gap-4'>
         <h2

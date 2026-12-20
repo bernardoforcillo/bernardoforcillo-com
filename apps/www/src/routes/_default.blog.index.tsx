@@ -58,7 +58,7 @@ function BlogIndexPage() {
         className='mx-6 mb-8 mt-8 space-y-5 sm:mx-10'
         aria-label='Explore articles'
       >
-        <div className='grid gap-4 rounded-2xl border border-deep-blue-200 bg-deep-blue-50 p-4 sm:grid-cols-[1.65fr_1fr] sm:p-5'>
+        <div className='grid gap-4 glass-surface rounded-[26px] p-4 sm:grid-cols-[1.65fr_1fr] sm:p-5'>
           <label className='grid gap-2 text-sm font-medium'>
             Search articles
             <input
@@ -92,7 +92,7 @@ function BlogIndexPage() {
             aria-label='Reading paths'
             className='grid gap-4 sm:grid-cols-2'
           >
-            <div className='rounded-2xl border border-deep-blue-200 bg-white p-6'>
+            <div className='glass-surface rounded-[26px] p-6'>
               <h2 className='text-xl font-semibold tracking-tight'>
                 From blocks to platforms
               </h2>
@@ -132,7 +132,7 @@ function BlogIndexPage() {
                 </li>
               </ol>
             </div>
-            <div className='rounded-2xl border border-deep-blue-200 bg-white p-6'>
+            <div className='glass-surface rounded-[26px] p-6'>
               <h2 className='text-xl font-semibold tracking-tight'>
                 Cyber Resilience Act
               </h2>

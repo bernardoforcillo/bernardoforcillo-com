@@ -1,77 +1,97 @@
-import {
-  BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
-  FOCUS_RING,
-} from '@monorepo/components';
+import { FOCUS_RING } from '@monorepo/components';
 import { Link } from '@tanstack/react-router';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Boxes, CircuitBoard, Network } from 'lucide-react';
 import { CONTACT_EMAIL } from '~/lib/seo';
 
 export const HeroSection = () => (
-  <section className='site-hero relative overflow-hidden px-6 pb-12 pt-16 sm:px-10 sm:pt-24 lg:pb-20'>
-    <div className='relative grid items-center gap-12 lg:grid-cols-[1.65fr_1fr] lg:gap-16'>
-      <div className='animate-rise min-w-0'>
-        <p className='mb-6 flex items-center gap-2 text-sm font-medium text-deep-blue-600'>
-          <span
-            className='size-2 rounded-full bg-azure-radiance-600'
-            aria-hidden='true'
-          />
-          Bernardo Forcillo · Software engineer
-        </p>
-        <h1 className='max-w-[12ch] text-[clamp(3.2rem,7.8vw,6.6rem)] font-semibold leading-[0.94] tracking-[-0.055em] text-deep-blue-900'>
-          Engineering for the{' '}
-          <span className='text-azure-radiance-700'>real world.</span>
-        </h1>
-        <p className='mt-7 max-w-[46ch] text-lg leading-relaxed text-deep-blue-600 sm:text-xl'>
-          I build software and infrastructure across distributed systems,
-          developer tools, AI, and connected products. From research to the
-          details that make a product work.
-        </p>
-        <div className='mt-8 flex flex-wrap gap-3'>
-          <Link to='/projects' className={BUTTON_PRIMARY}>
-            Explore my work <ArrowDownRight size={17} aria-hidden='true' />
-          </Link>
-          <a href={`mailto:${CONTACT_EMAIL}`} className={BUTTON_SECONDARY}>
-            Get in touch <ArrowUpRight size={15} aria-hidden='true' />
-          </a>
-        </div>
-      </div>
-      <div className='relative grid max-w-[460px] gap-3 lg:max-w-none'>
+  <section className='site-hero relative px-6 pb-12 pt-17 sm:px-10 sm:pt-24'>
+    <div className='relative animate-rise'>
+      <div className='flex items-center gap-4'>
         <Link
           to='/about'
-          className={`group relative block overflow-hidden rounded-[24px] border border-deep-blue-200 bg-deep-blue-100 ${FOCUS_RING}`}
+          className={`glass-surface shrink-0 rounded-full p-1 ${FOCUS_RING}`}
+          aria-label='About Bernardo Forcillo'
         >
           <img
             src='/bernardo-forcillo.jpg'
-            alt='Bernardo Forcillo outdoors'
+            alt=''
             width={460}
             height={460}
-            fetchPriority='high'
-            className='aspect-[6/5] w-full object-cover object-[50%_42%] transition-transform duration-500 motion-safe:group-hover:scale-[1.035]'
+            className='size-14 rounded-full object-cover'
           />
-          <span className='absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-deep-blue-900 shadow-sm'>
-            About me <ArrowUpRight size={14} aria-hidden='true' />
-          </span>
         </Link>
-        <div className='flex items-center justify-between gap-4 rounded-2xl border border-deep-blue-200 bg-white px-4 py-4'>
-          <div>
-            <p className='text-xs font-medium text-deep-blue-600'>
-              Currently building at
-            </p>
-            <a
-              href='https://ganiga.ai'
-              target='_blank'
-              rel='noopener noreferrer'
-              className={`mt-1 inline-flex items-center gap-1.5 rounded-sm font-semibold text-deep-blue-900 hover:text-azure-radiance-700 ${FOCUS_RING}`}
-            >
-              Ganiga Innovation <ArrowUpRight size={14} aria-hidden='true' />
-            </a>
-          </div>
-          <span className='shrink-0 rounded-full bg-deep-blue-50 px-3 py-1.5 text-xs text-deep-blue-600'>
-            Italy
-          </span>
+        <div>
+          <h1 className='text-[clamp(1.5rem,5vw,2rem)] font-semibold leading-tight tracking-[-0.045em]'>
+            Bernardo Forcillo
+          </h1>
+          <p className='mt-1 text-[15px] text-deep-blue-600'>
+            Software engineer · Italy
+          </p>
         </div>
       </div>
+      <div className='mt-7 max-w-[58ch] space-y-4 text-[clamp(1rem,2.2vw,1.15rem)] leading-[1.7] text-deep-blue-700'>
+        <p>
+          Engineering for the real world. I build across{' '}
+          <span className='inline-accent-blue'>
+            distributed systems <Network size={16} aria-hidden='true' />
+          </span>
+          ,{' '}
+          <span className='inline-accent-violet'>
+            AI infrastructure <Boxes size={16} aria-hidden='true' />
+          </span>
+          , developer tools, and{' '}
+          <span className='inline-accent-teal'>
+            connected products <CircuitBoard size={16} aria-hidden='true' />
+          </span>
+          . I care about the details that make a system useful over time.
+        </p>
+        <p>
+          Currently building infrastructure and products at{' '}
+          <a
+            href='https://ganiga.ai'
+            target='_blank'
+            rel='noopener noreferrer'
+            className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
+          >
+            Ganiga Innovation
+          </a>
+          .
+        </p>
+        <p>
+          Find me on{' '}
+          <a
+            href='https://github.com/bernardoforcillo'
+            target='_blank'
+            rel='noopener noreferrer'
+            className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
+          >
+            GitHub
+          </a>{' '}
+          or{' '}
+          <a
+            href='https://linkedin.com/in/bernardoforcillo'
+            target='_blank'
+            rel='noopener noreferrer'
+            className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
+          >
+            LinkedIn
+          </a>
+          .{' '}
+          <a
+            href={`mailto:${CONTACT_EMAIL}`}
+            className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
+          >
+            Say hello
+          </a>
+          .
+        </p>
+      </div>
+      <Link
+        to='/projects'
+        className={`glass-secondary mt-6 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium ${FOCUS_RING}`}
+      >
+        Explore my work <ArrowUpRight size={14} aria-hidden='true' />
+      </Link>
     </div>
   </section>
 );

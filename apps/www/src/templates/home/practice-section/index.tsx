@@ -11,42 +11,36 @@ const icons = {
 export const PracticeSection = () => (
   <section
     aria-labelledby='practice-title'
-    className='px-6 py-20 sm:px-10 sm:py-24'
+    className='px-6 py-10 sm:px-10 sm:py-12'
   >
-    <div className='grid gap-6 lg:grid-cols-[1fr_1.35fr] lg:gap-16'>
+    <div className='grid gap-6'>
       <div>
-        <p className='mb-4 text-sm font-medium text-azure-radiance-700'>
-          How I work
-        </p>
         <h2
           id='practice-title'
-          className='max-w-[14ch] text-[clamp(2.4rem,5vw,4rem)] font-semibold leading-[1.02] tracking-[-0.055em]'
+          className='text-lg font-semibold tracking-tight'
         >
-          From question to system.
+          How I work
         </h2>
-        <p className='mt-5 max-w-[39ch] text-base leading-7 text-deep-blue-600'>
+        <p className='mt-2 max-w-[65ch] text-sm leading-6 text-deep-blue-600'>
           Research, product thinking and deep engineering belong together. I
           work across all three, from infrastructure to the interface people
           touch.
         </p>
       </div>
-      <ul className='grid gap-3 sm:grid-cols-2'>
+      <ul className='grid gap-2 sm:grid-cols-2'>
         {PRACTICE.map((item) => {
           const Icon = icons[item.key];
           return (
-            <li
-              key={item.key}
-              className='rounded-2xl border border-deep-blue-200 bg-deep-blue-50 p-5 sm:p-6'
-            >
-              <div className='mb-6 flex items-center justify-between'>
+            <li key={item.key} className='practice-item rounded-2xl p-4'>
+              <div className='mb-3 flex items-center justify-between'>
                 <Icon
-                  size={28}
+                  size={22}
                   strokeWidth={1.5}
                   className='text-azure-radiance-700'
                   aria-hidden='true'
                 />
               </div>
-              <h3 className='text-lg font-semibold leading-tight tracking-[-0.025em]'>
+              <h3 className='text-sm font-semibold leading-tight tracking-tight'>
                 {item.title}
               </h3>
               <p className='mt-2 text-sm leading-6 text-deep-blue-600'>

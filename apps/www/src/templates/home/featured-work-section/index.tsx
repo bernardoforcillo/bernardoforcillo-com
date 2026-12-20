@@ -80,16 +80,16 @@ function ProjectArtwork({ slug }: { slug: string }) {
 export const ProjectCards = ({
   projects,
 }: { projects: readonly FeaturedProject[] }) => (
-  <ul className='grid gap-5 md:grid-cols-2'>
+  <ul className='grid gap-4'>
     {projects.map((project) => (
       <li key={project.projectSlug} className='min-w-0'>
         <Link
           to='/projects/$projectSlug'
           params={{ projectSlug: project.projectSlug }}
-          className={`project-card group block h-full rounded-[24px] p-3 ${FOCUS_RING}`}
+          className={`project-card group grid h-full items-center gap-3 rounded-[26px] p-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] ${FOCUS_RING}`}
         >
           <ProjectArtwork slug={project.projectSlug} />
-          <div className='p-4 sm:p-5'>
+          <div className='p-3 sm:p-4'>
             <div className='flex items-start justify-between gap-4'>
               <h3 className='text-2xl font-semibold leading-tight tracking-[-0.035em]'>
                 {project.projectSlug === 'ward' ? 'Ward' : project.title}
@@ -125,25 +125,59 @@ export const FeaturedWorkSection = ({
   return (
     <section
       aria-label='Selected work'
-      className='work-section mx-3 rounded-[28px] px-5 py-10 sm:mx-5 sm:px-8 sm:py-14 lg:px-11'
+      className='px-6 py-10 sm:px-10 sm:py-12'
     >
-      <div className='mb-8 flex flex-wrap items-end justify-between gap-5'>
-        <div>
-          <p className='mb-3 text-sm font-medium text-[#aebedf]'>
-            Open source & engineering
-          </p>
-          <h2 className='text-[clamp(2rem,5vw,3.8rem)] font-semibold leading-none tracking-[-0.05em] text-white'>
-            Selected work
-          </h2>
-        </div>
+      <div className='mb-5 flex items-center justify-between gap-4'>
+        <h2 className='text-lg font-semibold tracking-tight'>Selected work</h2>
         <Link
           to='/projects'
-          className={`inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 ${FOCUS_RING}`}
+          className={`${FOCUS_RING} inline-flex items-center gap-1 rounded-full text-sm text-deep-blue-600 hover:text-azure-radiance-700`}
         >
-          All projects <ArrowUpRight size={16} aria-hidden='true' />
+          All projects <ArrowUpRight size={14} aria-hidden='true' />
         </Link>
       </div>
-      <ProjectCards projects={featuredProjects(projects)} />
+      <ul className='grid gap-1'>
+        {featuredProjects(projects).map((project) => {
+          const Icon =
+            project.projectSlug === 'ward'
+              ? ShieldCheck
+              : project.projectSlug === 'amaro'
+                ? Network
+                : Box;
+          return (
+            <li key={project.projectSlug}>
+              <Link
+                to='/projects/$projectSlug'
+                params={{ projectSlug: project.projectSlug }}
+                className={`${FOCUS_RING} group project-row grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-3.5`}
+              >
+                <span
+                  className={`project-icon flex size-12 items-center justify-center rounded-[15px] ${project.projectSlug === 'ward' ? 'project-icon-ward' : 'project-icon-amaro'}`}
+                >
+                  <Icon size={24} strokeWidth={1.6} aria-hidden='true' />
+                </span>
+                <div className='min-w-0'>
+                  <h3 className='font-semibold tracking-tight'>
+                    {project.projectSlug === 'ward' ? 'Ward' : project.title}
+                  </h3>
+                  <p className='mt-1 text-sm leading-6 text-deep-blue-600'>
+                    {project.projectSlug === 'ward'
+                      ? 'Open-source SBOM and vulnerability analysis.'
+                      : project.projectSlug === 'amaro'
+                        ? 'High-performance Go web framework.'
+                        : project.description}
+                  </p>
+                </div>
+                <ArrowUpRight
+                  size={16}
+                  aria-hidden='true'
+                  className='shrink-0 text-deep-blue-400 transition-colors group-hover:text-azure-radiance-700'
+                />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 };

@@ -81,71 +81,166 @@
   padding-block: 0.25rem;
 }
 
-/* The portfolio keeps an airy canvas around the denser engineering previews. */
-.site-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
+/* The personal portfolio is deliberately quiet; glass is used for controls and framed content. */
+:root {
+  --glass-fill: rgb(255 255 255 / 68%);
+  --glass-strong: rgb(255 255 255 / 84%);
+  --glass-edge: rgb(255 255 255 / 94%);
+  --glass-line: rgb(95 117 154 / 15%);
+  --glass-shadow: 0 8px 26px rgb(52 83 133 / 9%), 0 1px 5px rgb(52 83 133 / 5%);
+  --glass-inset: inset 0 1px 2px rgb(255 255 255 / 95%), inset 0 -1px 1px
+    rgb(100 134 184 / 10%);
+}
+.dark {
+  --glass-fill: rgb(23 35 54 / 73%);
+  --glass-strong: rgb(30 45 68 / 84%);
+  --glass-edge: rgb(169 205 255 / 17%);
+  --glass-line: rgb(144 182 238 / 18%);
+  --glass-shadow: 0 12px 30px rgb(0 0 0 / 22%), 0 2px 6px rgb(0 0 0 / 13%);
+  --glass-inset: inset 0 1px 2px rgb(216 234 255 / 12%), inset 0 -1px 1px
+    rgb(0 0 0 / 24%);
+}
+body {
+  background-image: radial-gradient(
+    ellipse at 50% 0%,
+    #eff6ff 0%,
+    transparent 34rem
+  );
+  background-repeat: no-repeat;
+}
+.dark body {
+  background-image: radial-gradient(
+    ellipse at 50% 0%,
+    #192b47 0%,
+    transparent 36rem
+  );
+}
+.glass-surface,
+.glass-nav,
+.glass-secondary,
+.project-card,
+.contact-section {
+  background-color: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+.glass-nav {
+  border-radius: 999px;
+  background-color: var(--glass-strong);
+  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 8px 24px
+    rgb(30 67 120 / 12%);
+}
+.glass-nav-active {
+  background-color: var(--glass-strong);
+  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 3px 8px
+    rgb(43 75 119 / 9%);
+}
+.glass-nav-hover {
+  background-color: var(--glass-fill);
+}
+.glass-primary {
   background-image: linear-gradient(
-      var(--color-deep-blue-100) 1px,
-      transparent 1px
-    ), linear-gradient(90deg, var(--color-deep-blue-100) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at 82% 30%, #000 0%, transparent 68%);
-  pointer-events: none;
+    180deg,
+    rgb(255 255 255 / 16%),
+    transparent 55%,
+    rgb(0 0 0 / 8%)
+  );
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 44%), 0 3px 10px
+    rgb(21 66 137 / 16%);
 }
-
-.work-section {
-  --color-white: #fff;
-  background: #101725;
-  color: #f4f6fb;
+.glass-secondary {
+  background-color: var(--glass-strong);
 }
-
-.project-card {
-  background: var(--color-white);
+.glass-secondary:hover {
+  background-color: var(--glass-fill);
+}
+.inline-accent-blue,
+.inline-accent-violet,
+.inline-accent-teal {
+  font-weight: 500;
+}
+.inline-accent-blue {
+  color: #155eb7;
+}
+.inline-accent-violet {
+  color: #7354b2;
+}
+.inline-accent-teal {
+  color: #167968;
+}
+.dark .inline-accent-blue {
+  color: #9dc5ff;
+}
+.dark .inline-accent-violet {
+  color: #c1a8fb;
+}
+.dark .inline-accent-teal {
+  color: #82dcc7;
+}
+.inline-accent-blue svg,
+.inline-accent-violet svg,
+.inline-accent-teal svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+.project-row {
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+.project-row:hover {
+  background-color: var(--glass-fill);
+  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line);
+}
+.project-icon {
+  border: 1px solid rgb(255 255 255 / 30%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 44%), 0 3px 9px
+    rgb(16 47 94 / 16%);
+}
+.project-icon-ward {
+  background: linear-gradient(145deg, #324f7b, #131e31);
+  color: #f0f6ff;
+}
+.project-icon-amaro {
+  background: linear-gradient(145deg, #a4d5fb, #366dcb);
+  color: #fff;
+}
+.practice-item {
   border: 1px solid var(--color-deep-blue-200);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  background-color: var(--glass-fill);
+}
+.project-card {
+  transition: box-shadow 180ms ease, border-color 180ms ease;
 }
 .project-card:hover {
   border-color: var(--color-azure-radiance-400);
-  box-shadow: 0 8px 30px rgb(20 30 55 / 7%);
-}
-.work-section .project-card {
-  background: #1b2537;
-  border-color: #354156;
-}
-.work-section .project-card:hover {
-  border-color: #94b5ff;
-}
-.work-section .project-card .text-deep-blue-600 {
-  color: #bac6d8;
+  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 12px 35px
+    rgb(30 60 100 / 13%);
 }
 .project-card-arrow {
   border: 1px solid var(--color-deep-blue-200);
-}
-.work-section .project-card-arrow {
-  border-color: #43506a;
 }
 .project-chip {
   background: var(--color-deep-blue-50);
   color: var(--color-deep-blue-600);
 }
-.work-section .project-chip {
-  background: #2b364a;
-  color: #c5d0e2;
-}
-
 .project-artwork {
-  position: relative;
   display: grid;
-  min-height: 312px;
+  min-height: 220px;
   place-items: center;
   overflow: hidden;
-  padding: clamp(16px, 4vw, 36px);
-  border-radius: 17px;
+  padding: clamp(12px, 2.5vw, 22px);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 16%);
 }
 .project-artwork-ward {
-  background: radial-gradient(ellipse at 50% 25%, #374e76, #172033 80%);
+  background: radial-gradient(
+    ellipse at 45% 12%,
+    #3c6196,
+    #253b5e 42%,
+    #16243d 84%
+  );
   color: #f1f5ff;
 }
 .project-terminal {
@@ -154,27 +249,27 @@
   overflow: hidden;
   border: 1px solid #576986;
   border-radius: 11px;
-  background: #101724;
-  box-shadow: 0 18px 38px #09111d99;
+  background: rgb(13 23 39 / 89%);
+  box-shadow: inset 0 1px 1px rgb(179 214 255 / 18%), 0 12px 26px #07142788;
 }
 .project-terminal-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: #1d2739;
   color: #c4cede;
   font: 10px var(--font-mono);
 }
 .project-terminal-bar i {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #74839f;
 }
 .project-artwork-amaro {
-  background: radial-gradient(ellipse at 50% 36%, #e5eefe, #b9cee8);
+  background: radial-gradient(ellipse at 45% 21%, #f5f9ff, #bbd5f8 55%, #8eb3ea);
   color: #182b47;
 }
 .project-stack {
@@ -184,62 +279,76 @@
 }
 .project-stack-node {
   display: flex;
-  min-height: 38px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   border: 1px solid #9db8d7;
   border-radius: 9px;
-  background: #f4f8ff;
-  padding: 8px 15px;
-  font-size: 12px;
-  box-shadow: 0 5px 12px #203b6215;
+  background: rgb(244 248 255 / 79%);
+  padding: 6px 9px;
+  font-size: 11px;
+  box-shadow: inset 0 1px 1px #fff, 0 5px 12px #203b6222;
 }
 .project-stack-primary {
   display: grid;
   width: 100%;
   grid-template-columns: 1fr auto;
-  background: #153763;
+  background: linear-gradient(135deg, #224d89, #17335d);
   color: #fff;
-  padding: 14px;
+  padding: 10px;
+  box-shadow: inset 0 1px 1px #b3d4ff77, 0 10px 24px #204a8340;
 }
 .project-stack-primary > span:first-child {
-  font-size: 22px;
+  font-size: 19px;
 }
 .project-stack-connector {
-  height: 16px;
+  height: 12px;
   width: 1px;
   border-left: 1px dashed #5e80aa;
 }
 .contact-section {
-  background: radial-gradient(
+  background-image: radial-gradient(
     ellipse at 50% 100%,
-    var(--color-azure-radiance-100),
-    var(--color-deep-blue-50) 70%
+    rgb(177 212 252 / 24%),
+    transparent 70%
   );
-  border: 1px solid var(--color-deep-blue-200);
 }
-
-@media (max-width: 640px) {
-  .project-artwork {
-    min-height: 260px;
-  }
-}
-
 @media (max-width: 380px) {
   .project-artwork {
-    min-height: 220px;
-    padding: 12px;
-  }
-  .project-stack-node {
-    padding-inline: 8px;
+    padding: 10px;
   }
   .project-stack-primary {
     grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .project-card {
+  .project-card,
+  .project-row {
     transition: none;
+  }
+}
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: modern browsers support this accessibility preference. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface,
+  .glass-secondary,
+  .glass-nav,
+  .project-card,
+  .contact-section {
+    background: var(--color-white);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not (
+    (backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px))
+  ) {
+  .glass-surface,
+  .glass-secondary,
+  .glass-nav,
+  .project-card,
+  .contact-section {
+    background-color: var(--color-white);
   }
 }

@@ -45,27 +45,27 @@ export const Route = createFileRoute('/_default/about')({
 function AboutPage() {
   return (
     <>
-      <article className='animate-rise px-6 pb-8 pt-16 sm:px-10 sm:pt-24'>
-        <div className='grid items-end gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-16'>
+      <article className='animate-rise px-6 pb-8 pt-16 sm:px-10 sm:pt-20'>
+        <div className='grid items-center gap-7 sm:grid-cols-[1.35fr_1fr] sm:gap-10'>
           <div>
             <p className='mb-5 text-sm font-medium text-azure-radiance-700'>
               About me
             </p>
-            <h1 className='max-w-[13ch] text-[clamp(3.35rem,8vw,6.5rem)] font-semibold leading-[0.94] tracking-[-0.055em]'>
+            <h1 className='max-w-[13ch] text-[clamp(2rem,6vw,3.15rem)] font-semibold leading-tight tracking-[-0.045em]'>
               Hi, I’m Bernardo.
             </h1>
-            <p className='mt-7 max-w-[42ch] text-xl leading-relaxed text-deep-blue-600 sm:text-2xl'>
+            <p className='mt-4 max-w-[42ch] text-lg leading-relaxed text-deep-blue-600'>
               I’m a software engineer from southern Italy, interested in what
               happens between an idea and the moment it works in the real world.
             </p>
-            <div className='mt-8 flex flex-wrap gap-2'>
+            <div className='mt-6 flex flex-wrap gap-2'>
               {PROFILES.map((profile) => (
                 <a
                   key={profile.href}
                   href={profile.href}
                   target='_blank'
                   rel='noopener noreferrer'
-                  className={`${FOCUS_RING} inline-flex items-center gap-2 rounded-full border border-deep-blue-200 bg-white px-4 py-2 text-sm font-medium hover:bg-deep-blue-50`}
+                  className={`${FOCUS_RING} inline-flex items-center gap-2 glass-secondary rounded-full px-4 py-2 text-sm font-medium hover:bg-deep-blue-50`}
                 >
                   {profile.icon}
                   {profile.label}
@@ -74,13 +74,13 @@ function AboutPage() {
               ))}
             </div>
           </div>
-          <figure className='min-w-0 max-w-[470px] rounded-[26px] border border-deep-blue-200 bg-deep-blue-50 p-2.5 lg:max-w-none'>
+          <figure className='min-w-0 max-w-[330px] glass-surface rounded-[32px] p-2.5 lg:max-w-none'>
             <img
               src='/bernardo-forcillo.jpg'
               alt='Bernardo Forcillo outdoors'
               width={460}
               height={460}
-              className='aspect-[6/5] w-full rounded-[19px] object-cover object-[50%_42%]'
+              className='aspect-[6/5] w-full rounded-[24px] object-cover object-[50%_42%]'
             />
             <figcaption className='flex justify-between gap-4 px-2 py-3 text-xs text-deep-blue-600'>
               <span>Bernardo Forcillo</span>
@@ -88,10 +88,10 @@ function AboutPage() {
             </figcaption>
           </figure>
         </div>
-        <div className='my-14 grid gap-8 border-y border-deep-blue-200 py-8 sm:grid-cols-3 sm:gap-6'>
+        <div className='my-10 grid gap-6 border-y border-deep-blue-200 py-8 sm:grid-cols-3 sm:gap-6'>
           <div>
             <p className='text-sm text-deep-blue-600'>Currently</p>
-            <p className='mt-2 text-lg font-semibold'>Ganiga Innovation</p>
+            <p className='mt-2 text-sm font-semibold'>Ganiga Innovation</p>
           </div>
           <div>
             <p className='text-sm text-deep-blue-600'>Focus</p>
@@ -107,17 +107,17 @@ function AboutPage() {
           </div>
         </div>
         <div className='mx-auto max-w-[760px]'>
-          <h2 className='text-3xl font-semibold tracking-[-0.045em] sm:text-4xl'>
+          <h2 className='text-xl font-semibold tracking-tight'>
             How I think about engineering.
           </h2>
-          <div className='mt-6 space-y-6 text-base leading-[1.8] text-deep-blue-700 sm:text-lg'>
+          <div className='mt-6 space-y-6 text-base leading-[1.8] text-deep-blue-700'>
             <p>
               My work brings together research, product thinking, and
               engineering. That can mean exploring an open question, building
               distributed infrastructure, or thinking about the interface
               someone will actually use.
             </p>
-            <h2 className='text-2xl font-semibold tracking-tight text-deep-blue-900'>
+            <h2 className='text-lg font-semibold tracking-tight text-deep-blue-900'>
               Engineering at Ganiga
             </h2>
             <p>

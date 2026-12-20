@@ -136,7 +136,7 @@ test('redesigned homepage supports both themes and compact screens', async ({
     .getByRole('button', { name: 'Close and continue without accepting' })
     .click();
   await expect(
-    page.getByRole('heading', { name: 'Engineering for the real world.' }),
+    page.getByRole('heading', { name: 'Bernardo Forcillo' }),
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
