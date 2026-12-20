@@ -153,33 +153,18 @@ test('redesigned homepage supports both themes and compact screens', async ({
   await expect(page.getByRole('heading', { name: 'Projects.' })).toBeVisible();
 });
 
-test('the About journey animates on hover and respects reduced motion', async ({
+test('the About biography includes the move from Bernalda to Pisa as text', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/about');
-  await page
-    .getByRole('button', { name: 'Close and continue without accepting' })
-    .click();
-  const journey = page.getByRole('button', {
-    name: 'Play journey from Bernalda to Pisa',
-  });
-  expect(
-    await journey.evaluate((element) => element.parentElement?.tagName),
-  ).toBe('P');
-  await journey.hover();
-  await expect(page.locator('.journey-distance')).toHaveCSS('opacity', '1');
-  await expect
-    .poll(() =>
-      page
-        .getByTestId('journey-plane')
-        .evaluate((element) => (element as SVGGElement).getCTM()?.e ?? 0),
-    )
-    .toBeGreaterThan(50);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await journey.focus();
-  await expect(page.getByTestId('journey-plane')).toHaveCSS('display', 'none');
-  await expect(page.locator('.journey-distance')).toHaveCSS('opacity', '1');
+  await expect(
+    page
+      .locator('article p')
+      .filter({ hasText: 'Moving from Bernalda to Pisa' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Play journey from Bernalda to Pisa' }),
+  ).toHaveCount(0);
 });
 
 test('design inspiration is credited on the Attributions page', async ({
@@ -191,7 +176,7 @@ test('design inspiration is credited on the Attributions page', async ({
   ).toHaveAttribute('href', 'https://www.mirayavandiepen.com/');
 });
 
-test('the About journey works on narrow touch screens', async ({
+test('the About biography fits narrow touch screens', async ({
   browser,
   baseURL,
 }) => {
@@ -207,12 +192,11 @@ test('the About journey works on narrow touch screens', async ({
     await page
       .getByRole('button', { name: 'Close and continue without accepting' })
       .tap();
-    const journey = page.getByRole('button', {
-      name: 'Play journey from Bernalda to Pisa',
-    });
-    await journey.tap();
-    await expect(journey).toHaveAttribute('data-replay-visible', 'true');
-    await expect(page.locator('.journey-distance')).toHaveCSS('opacity', '1');
+    await expect(
+      page
+        .locator('article p')
+        .filter({ hasText: 'Moving from Bernalda to Pisa' }),
+    ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);

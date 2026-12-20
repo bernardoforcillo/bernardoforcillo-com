@@ -14,7 +14,6 @@ import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
 import XMark from '~/assets/icons/x-mark';
 import { CONTACT_EMAIL, buildProfilePageJsonLd, pageHead } from '~/lib/seo';
-import { LocationJourney } from '~/templates/about-location-journey';
 
 // Kept as-is: the document description is part of the SEO parity baseline.
 const DESCRIPTION = 'About Bernardo';
@@ -139,9 +138,9 @@ function AboutPage() {
             problems. My interests extend across science, technology, and
             design, particularly where these disciplines meet.
           </p>
-          <p className='mt-12 text-base leading-[1.8] text-deep-blue-700'>
-            Moving from <LocationJourney /> was a natural next step for me. I
-            enjoy putting myself in unfamiliar environments and taking on new
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            Moving from Bernalda to Pisa was a natural next step for me. I enjoy
+            putting myself in unfamiliar environments and taking on new
             challenges. I’m competitive by nature, and I find a great deal of
             satisfaction in setting ambitious goals, pushing my own limits, and
             working alongside people who challenge the way I think. Moving away
