@@ -1,10 +1,17 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { ArrowUpRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CircuitBoard,
+  FlaskConical,
+  Network,
+  Rocket,
+} from 'lucide-react';
 import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
 import XMark from '~/assets/icons/x-mark';
 import { buildProfilePageJsonLd, pageHead } from '~/lib/seo';
+import { LocationJourney } from '~/templates/about-location-journey';
 import { ClosingCtaSection } from '~/templates/home/closing-cta-section';
 
 // Kept as-is: the document description is part of the SEO parity baseline.
@@ -88,6 +95,9 @@ function AboutPage() {
             </figcaption>
           </figure>
         </div>
+        <p className='mt-14 text-base leading-relaxed text-deep-blue-700 sm:text-lg'>
+          My journey in Italy took me from <LocationJourney />.
+        </p>
         <div className='my-10 grid gap-6 border-y border-deep-blue-200 py-8 sm:grid-cols-3 sm:gap-6'>
           <div>
             <p className='text-sm text-deep-blue-600'>Currently</p>
@@ -112,9 +122,20 @@ function AboutPage() {
           </h2>
           <div className='mt-6 space-y-6 text-base leading-[1.8] text-deep-blue-700'>
             <p>
-              My work brings together research, product thinking, and
-              engineering. That can mean exploring an open question, building
-              distributed infrastructure, or thinking about the interface
+              My work brings together{' '}
+              <span className='inline-accent-violet'>
+                research <FlaskConical size={16} aria-hidden='true' />
+              </span>
+              , product thinking, and engineering. That can mean exploring an
+              open question, building{' '}
+              <span className='inline-accent-blue'>
+                distributed infrastructure{' '}
+                <Network size={16} aria-hidden='true' />
+              </span>
+              , or thinking about the{' '}
+              <span className='inline-accent-teal'>
+                interface <CircuitBoard size={16} aria-hidden='true' />
+              </span>{' '}
               someone will actually use.
             </p>
             <h2 className='text-lg font-semibold tracking-tight text-deep-blue-900'>
@@ -135,9 +156,12 @@ function AboutPage() {
               useful beyond the prototype.
             </p>
             <p>
-              “Be relentless. Act different. Ship fast.” It’s a reminder to stay
-              curious, think independently, and keep moving from ideas to things
-              that work.
+              “Be relentless. Act different.{' '}
+              <span className='inline-accent-blue'>
+                Ship fast <Rocket size={16} aria-hidden='true' />
+              </span>
+              .” It’s a reminder to stay curious, think independently, and keep
+              moving from ideas to things that work.
             </p>
             <p>
               You can explore my{' '}

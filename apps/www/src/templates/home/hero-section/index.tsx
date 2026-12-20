@@ -1,6 +1,8 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight, Boxes, CircuitBoard, Network } from 'lucide-react';
+import GithubIcon from '~/assets/icons/github-mark';
+import LinkedinMark from '~/assets/icons/linkedin-mark';
 import { CONTACT_EMAIL } from '~/lib/seo';
 
 export const HeroSection = () => (
@@ -65,6 +67,7 @@ export const HeroSection = () => (
             rel='noopener noreferrer'
             className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
           >
+            <GithubIcon className='inline-social-icon' aria-hidden='true' />{' '}
             GitHub
           </a>{' '}
           or{' '}
@@ -74,6 +77,7 @@ export const HeroSection = () => (
             rel='noopener noreferrer'
             className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
           >
+            <LinkedinMark className='inline-social-icon' aria-hidden='true' />{' '}
             LinkedIn
           </a>
           .{' '}

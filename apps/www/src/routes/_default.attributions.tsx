@@ -1,6 +1,6 @@
-import { PageHeader } from '@monorepo/components';
+import { FOCUS_RING, PageHeader } from '@monorepo/components';
 import { createFileRoute } from '@tanstack/react-router';
-import { Award } from 'lucide-react';
+import { ArrowUpRight, Award } from 'lucide-react';
 import { SITE_DESCRIPTION, TITLE_ABSOLUTE, pageHead } from '~/lib/seo';
 
 export const Route = createFileRoute('/_default/attributions')({
@@ -20,7 +20,64 @@ export const Route = createFileRoute('/_default/attributions')({
 function AttributionsPage() {
   return (
     <div className='relative'>
-      <PageHeader icon={<Award className='size-7' />} title='Attributions' />
+      <PageHeader
+        icon={<Award className='size-7' />}
+        title='Attributions'
+        description='Design references and the tools behind this website.'
+      />
+      <section
+        className='space-y-6 px-6 py-10 sm:px-10'
+        aria-labelledby='design-inspiration'
+      >
+        <h2
+          id='design-inspiration'
+          className='text-lg font-semibold tracking-tight'
+        >
+          Design inspiration
+        </h2>
+        <ul className='space-y-4'>
+          <li className='glass-surface rounded-2xl p-5'>
+            <a
+              href='https://www.mirayavandiepen.com/'
+              target='_blank'
+              rel='noopener noreferrer'
+              className={`${FOCUS_RING} inline-flex items-center gap-2 rounded-sm font-semibold text-deep-blue-900 hover:text-azure-radiance-700`}
+            >
+              Miraya van Diepen <ArrowUpRight size={14} aria-hidden='true' />
+            </a>
+            <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
+              Personal portfolio, compact editorial layout, inline icon
+              interactions and the animated location story.
+            </p>
+          </li>
+          <li className='glass-surface rounded-2xl p-5'>
+            <a
+              href='https://diepen.ai/en'
+              target='_blank'
+              rel='noopener noreferrer'
+              className={`${FOCUS_RING} inline-flex items-center gap-2 rounded-sm font-semibold text-deep-blue-900 hover:text-azure-radiance-700`}
+            >
+              diepen.ai <ArrowUpRight size={14} aria-hidden='true' />
+            </a>
+            <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
+              Visual hierarchy, clear typography and restrained interactions.
+            </p>
+          </li>
+        </ul>
+        <h2 className='text-lg font-semibold tracking-tight'>Icons</h2>
+        <p className='text-sm leading-6 text-deep-blue-600'>
+          Interface and inline illustrations use{' '}
+          <a
+            className={`${FOCUS_RING} rounded-sm text-azure-radiance-700 underline underline-offset-4`}
+            href='https://lucide.dev/'
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            Lucide
+          </a>
+          .
+        </p>
+      </section>
     </div>
   );
 }

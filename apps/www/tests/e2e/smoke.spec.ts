@@ -152,3 +152,38 @@ test('redesigned homepage supports both themes and compact screens', async ({
   await page.getByRole('link', { name: 'Explore my work' }).click();
   await expect(page.getByRole('heading', { name: 'Projects.' })).toBeVisible();
 });
+
+test('the About journey animates on hover and respects reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/about');
+  await page
+    .getByRole('button', { name: 'Close and continue without accepting' })
+    .click();
+  const journey = page.getByRole('button', {
+    name: 'Play journey from Bernalda to Pisa',
+  });
+  await journey.hover();
+  await expect(page.locator('.journey-distance')).toHaveCSS('opacity', '1');
+  await expect
+    .poll(() =>
+      page
+        .getByTestId('journey-plane')
+        .evaluate((element) => (element as SVGGElement).getCTM()?.e ?? 0),
+    )
+    .toBeGreaterThan(50);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await journey.focus();
+  await expect(page.getByTestId('journey-plane')).toHaveCSS('display', 'none');
+  await expect(page.locator('.journey-distance')).toHaveCSS('opacity', '1');
+});
+
+test('design inspiration is credited on the Attributions page', async ({
+  page,
+}) => {
+  await page.goto('/attributions');
+  await expect(
+    page.getByRole('link', { name: 'Miraya van Diepen' }),
+  ).toHaveAttribute('href', 'https://www.mirayavandiepen.com/');
+});
