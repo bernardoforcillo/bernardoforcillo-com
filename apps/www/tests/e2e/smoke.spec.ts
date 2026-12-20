@@ -164,6 +164,9 @@ test('the About journey animates on hover and respects reduced motion', async ({
   const journey = page.getByRole('button', {
     name: 'Play journey from Bernalda to Pisa',
   });
+  expect(
+    await journey.evaluate((element) => element.parentElement?.tagName),
+  ).toBe('P');
   await journey.hover();
   await expect(page.locator('.journey-distance')).toHaveCSS('opacity', '1');
   await expect

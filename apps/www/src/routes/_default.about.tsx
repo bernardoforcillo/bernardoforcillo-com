@@ -139,28 +139,14 @@ function AboutPage() {
             problems. My interests extend across science, technology, and
             design, particularly where these disciplines meet.
           </p>
-          <div className='about-journey mt-5 border-y border-deep-blue-200 pb-3 pt-10 sm:pt-12'>
-            <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-12'>
-              <div className='min-w-0'>
-                <p className='text-sm font-semibold text-deep-blue-900'>
-                  From Basilicata to Tuscany
-                </p>
-                <p className='mt-1 text-xs text-deep-blue-600'>
-                  Hover or tap to replay
-                </p>
-              </div>
-              <div className='text-base leading-relaxed sm:text-lg'>
-                <LocationJourney />
-              </div>
-            </div>
-          </div>
-          <p className='mt-5 text-base leading-[1.8] text-deep-blue-700'>
-            I decided to move to Pisa because I enjoy putting myself in
-            unfamiliar environments and taking on new challenges. I’m
-            competitive by nature, and I find a great deal of satisfaction in
-            setting ambitious goals, pushing my own limits, and working
-            alongside people who challenge the way I think. Moving away from
-            home was an opportunity to grow, both personally and as an engineer.
+          <p className='mt-12 text-base leading-[1.8] text-deep-blue-700'>
+            Moving from <LocationJourney /> was a natural next step for me. I
+            enjoy putting myself in unfamiliar environments and taking on new
+            challenges. I’m competitive by nature, and I find a great deal of
+            satisfaction in setting ambitious goals, pushing my own limits, and
+            working alongside people who challenge the way I think. Moving away
+            from home was an opportunity to grow, both personally and as an
+            engineer.
           </p>
         </section>
 
@@ -257,19 +243,17 @@ function AboutPage() {
             </span>{' '}
             someone will actually use.
           </p>
-          <blockquote className='mt-7 border-l-[3px] border-azure-radiance-400 pl-4 sm:pl-5'>
-            <p className='text-lg font-semibold leading-relaxed tracking-tight text-deep-blue-900'>
+          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+            My personal motto is{' '}
+            <strong className='font-semibold text-deep-blue-900'>
               Be relentless. Act different.{' '}
               <span className='inline-accent-blue'>
-                Ship fast <Rocket size={17} aria-hidden='true' />
+                Ship fast. <Rocket size={16} aria-hidden='true' />
               </span>
-              .
-            </p>
-            <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
-              A reminder to stay curious, think independently, and keep moving
-              from ideas to things that work.
-            </p>
-          </blockquote>
+            </strong>{' '}
+            It reminds me to stay curious, think independently, and keep moving
+            from ideas to things that work.
+          </p>
         </section>
 
         <section aria-labelledby='discover-more'>
