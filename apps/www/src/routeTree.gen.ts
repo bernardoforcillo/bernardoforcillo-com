@@ -16,7 +16,6 @@ import { Route as DefaultIndexRouteImport } from './routes/_default.index'
 import { Route as Default404RouteImport } from './routes/_default.404'
 import { Route as DefaultAboutRouteImport } from './routes/_default.about'
 import { Route as DefaultAttributionsRouteImport } from './routes/_default.attributions'
-import { Route as DefaultLabRouteImport } from './routes/_default.lab'
 import { Route as DefaultBlogIndexRouteImport } from './routes/_default.blog.index'
 import { Route as DefaultBlogCategoriesRouteImport } from './routes/_default.blog.categories'
 import { Route as DefaultNotesIndexRouteImport } from './routes/_default.notes.index'
@@ -60,11 +59,6 @@ const DefaultAboutRoute = DefaultAboutRouteImport.update({
 const DefaultAttributionsRoute = DefaultAttributionsRouteImport.update({
   id: '/attributions',
   path: '/attributions',
-  getParentRoute: () => DefaultRoute,
-} as any)
-const DefaultLabRoute = DefaultLabRouteImport.update({
-  id: '/lab',
-  path: '/lab',
   getParentRoute: () => DefaultRoute,
 } as any)
 const DefaultBlogIndexRoute = DefaultBlogIndexRouteImport.update({
@@ -134,7 +128,6 @@ export interface FileRoutesByFullPath {
   '/404': typeof Default404Route
   '/about': typeof DefaultAboutRoute
   '/attributions': typeof DefaultAttributionsRoute
-  '/lab': typeof DefaultLabRoute
   '/blog/categories': typeof DefaultBlogCategoriesRoute
   '/notes/$noteSlug': typeof DefaultNotesNoteSlugRoute
   '/policies/cookies-policy': typeof DefaultPoliciesCookiesPolicyRoute
@@ -153,7 +146,6 @@ export interface FileRoutesByTo {
   '/404': typeof Default404Route
   '/about': typeof DefaultAboutRoute
   '/attributions': typeof DefaultAttributionsRoute
-  '/lab': typeof DefaultLabRoute
   '/blog/categories': typeof DefaultBlogCategoriesRoute
   '/notes/$noteSlug': typeof DefaultNotesNoteSlugRoute
   '/policies/cookies-policy': typeof DefaultPoliciesCookiesPolicyRoute
@@ -174,7 +166,6 @@ export interface FileRoutesById {
   '/_default/404': typeof Default404Route
   '/_default/about': typeof DefaultAboutRoute
   '/_default/attributions': typeof DefaultAttributionsRoute
-  '/_default/lab': typeof DefaultLabRoute
   '/_default/': typeof DefaultIndexRoute
   '/_default/blog/categories': typeof DefaultBlogCategoriesRoute
   '/_default/notes/$noteSlug': typeof DefaultNotesNoteSlugRoute
@@ -196,7 +187,6 @@ export interface FileRouteTypes {
     | '/404'
     | '/about'
     | '/attributions'
-    | '/lab'
     | '/blog/categories'
     | '/notes/$noteSlug'
     | '/policies/cookies-policy'
@@ -215,7 +205,6 @@ export interface FileRouteTypes {
     | '/404'
     | '/about'
     | '/attributions'
-    | '/lab'
     | '/blog/categories'
     | '/notes/$noteSlug'
     | '/policies/cookies-policy'
@@ -235,7 +224,6 @@ export interface FileRouteTypes {
     | '/_default/404'
     | '/_default/about'
     | '/_default/attributions'
-    | '/_default/lab'
     | '/_default/'
     | '/_default/blog/categories'
     | '/_default/notes/$noteSlug'
@@ -304,13 +292,6 @@ declare module '@tanstack/react-router' {
       path: '/attributions'
       fullPath: '/attributions'
       preLoaderRoute: typeof DefaultAttributionsRouteImport
-      parentRoute: typeof DefaultRoute
-    }
-    '/_default/lab': {
-      id: '/_default/lab'
-      path: '/lab'
-      fullPath: '/lab'
-      preLoaderRoute: typeof DefaultLabRouteImport
       parentRoute: typeof DefaultRoute
     }
     '/_default/blog/': {
@@ -407,7 +388,6 @@ interface DefaultRouteChildren {
   Default404Route: typeof Default404Route
   DefaultAboutRoute: typeof DefaultAboutRoute
   DefaultAttributionsRoute: typeof DefaultAttributionsRoute
-  DefaultLabRoute: typeof DefaultLabRoute
   DefaultIndexRoute: typeof DefaultIndexRoute
   DefaultBlogCategoriesRoute: typeof DefaultBlogCategoriesRoute
   DefaultNotesNoteSlugRoute: typeof DefaultNotesNoteSlugRoute
@@ -426,7 +406,6 @@ const DefaultRouteChildren: DefaultRouteChildren = {
   Default404Route: Default404Route,
   DefaultAboutRoute: DefaultAboutRoute,
   DefaultAttributionsRoute: DefaultAttributionsRoute,
-  DefaultLabRoute: DefaultLabRoute,
   DefaultIndexRoute: DefaultIndexRoute,
   DefaultBlogCategoriesRoute: DefaultBlogCategoriesRoute,
   DefaultNotesNoteSlugRoute: DefaultNotesNoteSlugRoute,

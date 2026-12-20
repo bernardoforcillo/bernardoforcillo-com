@@ -95,26 +95,6 @@ test('navigation after hydration stays client side', async ({ page }) => {
   expect(marker).toBe(1);
 });
 
-test('Lab supports local SBOM inspection and quorum experiments', async ({
-  page,
-}) => {
-  await page.goto('/lab');
-  await page
-    .getByLabel('SBOM JSON')
-    .fill(
-      '{"components":[{"name":"example","bom-ref":"example"},{"name":"library","bom-ref":"library"}],"dependencies":[{"ref":"example","dependsOn":["library"]}]}',
-    );
-  await expect(page.getByText('2 components')).toBeVisible();
-  await expect(page.getByText('example', { exact: true })).toBeVisible();
-  await expect(page.getByText('example → library')).toBeVisible();
-  await page.getByLabel('Maintain a component inventory').check();
-  await expect(page.getByText('1 of 5 activities completed')).toBeVisible();
-  await page.getByLabel('Unavailable replicas').fill('2');
-  await expect(
-    page.getByText('Majority unavailable.', { exact: false }),
-  ).toBeVisible();
-});
-
 test('article search filters by full text and category', async ({ page }) => {
   await page.goto('/blog');
   await page.getByLabel('Search articles').fill('zzzz-no-match');
@@ -130,13 +110,18 @@ test('article search filters by full text and category', async ({ page }) => {
 
 test('navigation fits a narrow mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto('/lab');
+  await page.goto('/blog');
   await expect(
     page
       .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: 'Lab' }),
+      .getByRole('link', { name: 'Blog' }),
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+});
+
+test('the Lab is not part of the site', async ({ request }) => {
+  const response = await request.get('/lab');
+  expect(response.status()).toBe(404);
 });

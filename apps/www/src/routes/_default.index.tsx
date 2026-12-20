@@ -53,21 +53,6 @@ function HomePage() {
         </Link>
       </section>
       <LatestWritingSection items={latestWriting} />
-      <section className='mx-4 mt-20 rounded-[28px] bg-white px-7 py-10 sm:mx-10 sm:p-12'>
-        <h2 className='text-3xl font-semibold tracking-tight text-deep-blue-900'>
-          Explore the Lab
-        </h2>
-        <p className='mt-4 max-w-[60ch] text-deep-blue-700'>
-          Interactive experiments in software supply chains, infrastructure, and
-          distributed systems.
-        </p>
-        <Link
-          to='/lab'
-          className={`${FOCUS_RING} mt-6 inline-flex rounded-sm text-sm font-medium text-azure-radiance-700`}
-        >
-          Try the experiments →
-        </Link>
-      </section>
       <ClosingCtaSection />
     </>
   );

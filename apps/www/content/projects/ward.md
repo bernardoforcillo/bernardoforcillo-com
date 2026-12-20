@@ -44,7 +44,7 @@ A single Rust binary keeps the distribution and CI integration simple. The scan 
   <div class="rounded-lg bg-deep-blue-100 p-3">SBOM, VEX and signed evidence</div>
 </div>
 
-Explore a component inventory in the [browser Lab](/lab), or follow the [SBOM generation walkthrough](/blog/security/generate-cra-sbom). The [release history](https://github.com/bernardoforcillo/ward/releases) records available versions and changes.
+Follow the [SBOM generation walkthrough](/blog/security/generate-cra-sbom). The [release history](https://github.com/bernardoforcillo/ward/releases) records available versions and changes.
 
 ## Install Ward
 
