@@ -2,8 +2,12 @@ import { FOCUS_RING } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import {
   ArrowUpRight,
+  BookOpen,
   CircuitBoard,
   FlaskConical,
+  FolderCode,
+  Layers3,
+  MapPin,
   Network,
   Rocket,
 } from 'lucide-react';
@@ -20,21 +24,33 @@ const DESCRIPTION = 'About Bernardo';
 const PROFILES = [
   {
     label: 'GitHub',
-    handle: 'bernardoforcillo',
     href: 'https://github.com/bernardoforcillo',
-    icon: <GithubIcon aria-hidden='true' className='h-4 w-4' />,
+    icon: <GithubIcon aria-hidden='true' className='size-4' />,
   },
   {
     label: 'LinkedIn',
-    handle: 'in/bernardoforcillo',
     href: 'https://linkedin.com/in/bernardoforcillo',
-    icon: <LinkedinMark aria-hidden='true' className='h-4 w-4' />,
+    icon: <LinkedinMark aria-hidden='true' className='size-4' />,
   },
   {
     label: 'X',
-    handle: '@bernforcillo',
     href: 'https://x.com/bernforcillo',
-    icon: <XMark aria-hidden='true' className='h-3.5 w-3.5' />,
+    icon: <XMark aria-hidden='true' className='size-3.5' />,
+  },
+];
+
+const DISCOVER = [
+  {
+    to: '/projects' as const,
+    title: 'What I build',
+    description: 'Open-source projects and engineering decisions.',
+    icon: FolderCode,
+  },
+  {
+    to: '/blog' as const,
+    title: 'What I write',
+    description: 'Technical articles, ideas, and research notes.',
+    icon: BookOpen,
   },
 ];
 
@@ -52,76 +68,139 @@ export const Route = createFileRoute('/_default/about')({
 function AboutPage() {
   return (
     <>
-      <article className='animate-rise px-6 pb-8 pt-16 sm:px-10 sm:pt-20'>
-        <div className='grid items-center gap-7 sm:grid-cols-[1.35fr_1fr] sm:gap-10'>
+      <article className='animate-rise px-6 pb-8 pt-14 sm:px-10 sm:pt-20'>
+        <header className='about-intro grid items-center gap-8 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)] sm:gap-10'>
           <div>
-            <p className='mb-5 text-sm font-medium text-azure-radiance-700'>
-              About me
-            </p>
-            <h1 className='max-w-[13ch] text-[clamp(2rem,6vw,3.15rem)] font-semibold leading-tight tracking-[-0.045em]'>
+            <h1 className='text-[clamp(2.15rem,6vw,3.35rem)] font-semibold leading-tight tracking-[-0.05em]'>
               Hi, I’m Bernardo.
             </h1>
-            <p className='mt-4 max-w-[42ch] text-lg leading-relaxed text-deep-blue-600'>
+            <p className='mt-5 max-w-[42ch] text-[clamp(1.05rem,2.4vw,1.2rem)] leading-[1.7] text-deep-blue-600'>
               I’m a software engineer from southern Italy, interested in what
               happens between an idea and the moment it works in the real world.
             </p>
-            <div className='mt-6 flex flex-wrap gap-2'>
+            <ul
+              className='mt-7 flex flex-wrap items-center gap-2'
+              aria-label='My profiles'
+            >
               {PROFILES.map((profile) => (
-                <a
-                  key={profile.href}
-                  href={profile.href}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className={`${FOCUS_RING} inline-flex items-center gap-2 glass-secondary rounded-full px-4 py-2 text-sm font-medium hover:bg-deep-blue-50`}
-                >
-                  {profile.icon}
-                  {profile.label}
-                  <ArrowUpRight size={13} aria-hidden='true' />
-                </a>
+                <li key={profile.href}>
+                  <a
+                    href={profile.href}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className={`about-social glass-secondary group inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium ${FOCUS_RING}`}
+                    aria-label={profile.label}
+                  >
+                    {profile.icon}
+                    <span>{profile.label}</span>
+                    <ArrowUpRight
+                      size={12}
+                      className='text-deep-blue-500'
+                      aria-hidden='true'
+                    />
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
-          <figure className='min-w-0 max-w-[330px] glass-surface rounded-[32px] p-2.5 lg:max-w-none'>
+          <figure className='about-portrait glass-surface mx-auto w-full max-w-[290px] rounded-[30px] p-2.5 sm:mx-0'>
             <img
               src='/bernardo-forcillo.jpg'
               alt='Bernardo Forcillo outdoors'
               width={460}
               height={460}
-              className='aspect-[6/5] w-full rounded-[24px] object-cover object-[50%_42%]'
+              className='aspect-square w-full rounded-[22px] object-cover'
             />
-            <figcaption className='flex justify-between gap-4 px-2 py-3 text-xs text-deep-blue-600'>
+            <figcaption className='flex items-center justify-between gap-2 px-2 py-3 text-xs text-deep-blue-600'>
+              <span className='inline-flex items-center gap-1.5'>
+                <MapPin
+                  size={14}
+                  className='text-azure-radiance-700'
+                  aria-hidden='true'
+                />{' '}
+                Pisa, Italy
+              </span>
               <span>Bernardo Forcillo</span>
-              <span>Italy</span>
             </figcaption>
           </figure>
-        </div>
-        <p className='mt-14 text-base leading-relaxed text-deep-blue-700 sm:text-lg'>
-          My journey in Italy took me from <LocationJourney />.
-        </p>
-        <div className='my-10 grid gap-6 border-y border-deep-blue-200 py-8 sm:grid-cols-3 sm:gap-6'>
-          <div>
-            <p className='text-sm text-deep-blue-600'>Currently</p>
-            <p className='mt-2 text-sm font-semibold'>Ganiga Innovation</p>
-          </div>
-          <div>
-            <p className='text-sm text-deep-blue-600'>Focus</p>
-            <p className='mt-2 text-lg font-semibold'>
-              Infrastructure and products
+        </header>
+
+        <div className='about-story mx-auto mt-14 max-w-[640px] space-y-12 sm:mt-16'>
+          <section aria-labelledby='my-story'>
+            <h2
+              id='my-story'
+              className='mb-4 text-lg font-semibold tracking-tight'
+            >
+              My story
+            </h2>
+            <div className='about-journey-frame glass-surface rounded-[24px] px-5 pb-5 pt-10 sm:px-6 sm:pb-6 sm:pt-12'>
+              <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-12'>
+                <div className='min-w-0'>
+                  <p className='text-sm font-semibold text-deep-blue-900'>
+                    From Basilicata to Tuscany
+                  </p>
+                  <p className='mt-1 text-xs text-deep-blue-600'>
+                    Hover or tap to replay
+                  </p>
+                </div>
+                <div className='text-base leading-relaxed sm:text-lg'>
+                  <LocationJourney />
+                </div>
+              </div>
+            </div>
+            <p className='mt-5 text-base leading-[1.8] text-deep-blue-700'>
+              I’m interested in science, technology, and design, and the ways
+              these disciplines come together to solve practical problems.
             </p>
-          </div>
-          <div>
-            <p className='text-sm text-deep-blue-600'>Interests</p>
-            <p className='mt-2 text-lg font-semibold'>
-              Science, technology and design
+          </section>
+
+          <section aria-labelledby='currently'>
+            <h2
+              id='currently'
+              className='mb-4 text-lg font-semibold tracking-tight'
+            >
+              Currently
+            </h2>
+            <a
+              href='https://ganiga.ai'
+              target='_blank'
+              rel='noopener noreferrer'
+              className={`about-work-link glass-surface group flex items-center gap-4 rounded-[22px] p-4 sm:p-5 ${FOCUS_RING}`}
+            >
+              <span
+                className='about-work-icon flex size-12 shrink-0 items-center justify-center rounded-[16px]'
+                aria-hidden='true'
+              >
+                <Layers3 size={24} strokeWidth={1.7} />
+              </span>
+              <div className='min-w-0 flex-1'>
+                <h3 className='text-base font-semibold tracking-tight'>
+                  Ganiga Innovation
+                </h3>
+                <p className='mt-1 text-sm leading-6 text-deep-blue-600'>
+                  Building infrastructure and products
+                </p>
+              </div>
+              <ArrowUpRight
+                size={17}
+                className='shrink-0 text-deep-blue-500 transition-colors group-hover:text-azure-radiance-700'
+                aria-hidden='true'
+              />
+            </a>
+            <p className='mt-5 text-base leading-[1.8] text-deep-blue-700'>
+              I’m especially drawn to ambitious technical problems and the
+              details that make a system useful beyond the prototype.
             </p>
-          </div>
-        </div>
-        <div className='mx-auto max-w-[760px]'>
-          <h2 className='text-xl font-semibold tracking-tight'>
-            How I think about engineering.
-          </h2>
-          <div className='mt-6 space-y-6 text-base leading-[1.8] text-deep-blue-700'>
-            <p>
+          </section>
+
+          <section aria-labelledby='my-approach'>
+            <h2
+              id='my-approach'
+              className='mb-4 text-lg font-semibold tracking-tight'
+            >
+              How I think about engineering
+            </h2>
+            <p className='text-base leading-[1.8] text-deep-blue-700'>
               My work brings together{' '}
               <span className='inline-accent-violet'>
                 research <FlaskConical size={16} aria-hidden='true' />
@@ -138,49 +217,59 @@ function AboutPage() {
               </span>{' '}
               someone will actually use.
             </p>
-            <h2 className='text-lg font-semibold tracking-tight text-deep-blue-900'>
-              Engineering at Ganiga
+            <blockquote className='about-quote mt-7 rounded-2xl border border-deep-blue-200 px-5 py-5 sm:px-6'>
+              <p className='text-lg font-semibold leading-relaxed tracking-tight text-deep-blue-900'>
+                Be relentless. Act different.{' '}
+                <span className='inline-accent-blue'>
+                  Ship fast <Rocket size={17} aria-hidden='true' />
+                </span>
+                .
+              </p>
+              <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
+                A reminder to stay curious, think independently, and keep moving
+                from ideas to things that work.
+              </p>
+            </blockquote>
+          </section>
+
+          <section aria-labelledby='discover-more'>
+            <h2
+              id='discover-more'
+              className='mb-4 text-lg font-semibold tracking-tight'
+            >
+              Explore further
             </h2>
-            <p>
-              These days I’m at{' '}
-              <a
-                href='https://ganiga.ai'
-                target='_blank'
-                rel='noopener noreferrer'
-                className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-              >
-                Ganiga Innovation
-              </a>
-              , building infrastructure and products. I’m especially drawn to
-              ambitious technical problems and the details that make a system
-              useful beyond the prototype.
-            </p>
-            <p>
-              “Be relentless. Act different.{' '}
-              <span className='inline-accent-blue'>
-                Ship fast <Rocket size={16} aria-hidden='true' />
-              </span>
-              .” It’s a reminder to stay curious, think independently, and keep
-              moving from ideas to things that work.
-            </p>
-            <p>
-              You can explore my{' '}
-              <Link
-                to='/projects'
-                className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-              >
-                projects
-              </Link>{' '}
-              or read what I’m thinking about on the{' '}
-              <Link
-                to='/blog'
-                className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-4 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-              >
-                blog
-              </Link>
-              .
-            </p>
-          </div>
+            <ul className='grid gap-3 sm:grid-cols-2'>
+              {DISCOVER.map(({ to, title, description, icon: Icon }) => (
+                <li key={to}>
+                  <Link
+                    to={to}
+                    className={`about-discover glass-surface group flex h-full flex-col gap-3 rounded-[22px] p-5 ${FOCUS_RING}`}
+                  >
+                    <div className='flex items-center justify-between gap-2'>
+                      <Icon
+                        size={22}
+                        strokeWidth={1.6}
+                        className='text-azure-radiance-700'
+                        aria-hidden='true'
+                      />
+                      <ArrowUpRight
+                        size={15}
+                        className='text-deep-blue-500 transition-colors group-hover:text-azure-radiance-700'
+                        aria-hidden='true'
+                      />
+                    </div>
+                    <div>
+                      <h3 className='font-semibold tracking-tight'>{title}</h3>
+                      <p className='mt-1 text-sm leading-6 text-deep-blue-600'>
+                        {description}
+                      </p>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </article>
       <ClosingCtaSection />

@@ -1,6 +1,6 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Plane } from 'lucide-react';
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 
 // A straight-line estimate using the town-centre coordinates of Bernalda and Pisa.
 // This is an illustration of the move, independent of the mode of travel.
@@ -9,6 +9,7 @@ const JOURNEY_PATH = 'M 7 37 Q 92 -22 177 37';
 export function LocationJourney() {
   const animation = useRef<SVGAnimateMotionElement>(null);
   const descriptionId = useId();
+  const [replayVisible, setReplayVisible] = useState(false);
   const play = () => {
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       animation.current?.beginElement();
@@ -19,11 +20,19 @@ export function LocationJourney() {
     <button
       type='button'
       className={`location-journey ${FOCUS_RING}`}
+      data-replay-visible={replayVisible || undefined}
       aria-label='Play journey from Bernalda to Pisa'
       aria-describedby={descriptionId}
       onPointerEnter={play}
       onFocus={play}
-      onClick={play}
+      onClick={() => {
+        setReplayVisible(true);
+        play();
+      }}
+      onBlur={() => setReplayVisible(false)}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setReplayVisible(false);
+      }}
     >
       <span className='journey-dot' aria-hidden='true' />
       <span className='font-medium'>Bernalda</span>

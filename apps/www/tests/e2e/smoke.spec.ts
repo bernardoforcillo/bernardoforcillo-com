@@ -187,3 +187,36 @@ test('design inspiration is credited on the Attributions page', async ({
     page.getByRole('link', { name: 'Miraya van Diepen' }),
   ).toHaveAttribute('href', 'https://www.mirayavandiepen.com/');
 });
+
+test('the About journey works on narrow touch screens', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 320, height: 800 },
+    hasTouch: true,
+    reducedMotion: 'no-preference',
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto('/about');
+    await page
+      .getByRole('button', { name: 'Close and continue without accepting' })
+      .tap();
+    const journey = page.getByRole('button', {
+      name: 'Play journey from Bernalda to Pisa',
+    });
+    await journey.tap();
+    await expect(journey).toHaveAttribute('data-replay-visible', 'true');
+    await expect(page.locator('.journey-distance')).toHaveCSS('opacity', '1');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await expect(
+      page.getByRole('link', { name: /What I build/ }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

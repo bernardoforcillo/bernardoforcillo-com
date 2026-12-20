@@ -359,6 +359,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
+  min-height: 44px;
   padding: 0.05em 0.35em;
   border-radius: 0.5rem;
   color: var(--color-azure-radiance-700);
@@ -428,11 +429,11 @@ body {
   color: var(--color-deep-blue-600);
   font-weight: 400;
 }
-.location-journey:is(:hover, :focus) .journey-arc,
-.location-journey:is(:hover, :focus) .journey-distance {
+.location-journey:is(:hover, :focus, [data-replay-visible]) .journey-arc,
+.location-journey:is(:hover, :focus, [data-replay-visible]) .journey-distance {
   opacity: 1;
 }
-.location-journey:is(:hover, :focus) .journey-distance {
+.location-journey:is(:hover, :focus, [data-replay-visible]) .journey-distance {
   transform: translateX(-50%) translateY(0);
 }
 .inline-social-icon {
@@ -467,5 +468,82 @@ body {
   .journey-arc,
   .journey-distance {
     transition: none;
+  }
+}
+
+/* About keeps the biography on a readable measure and gives the journey room to animate. */
+.about-portrait {
+  position: relative;
+  transform: rotate(2deg);
+  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 14px 36px
+    rgb(52 83 133 / 14%);
+  transition: transform 250ms ease;
+}
+.about-portrait:hover {
+  transform: rotate(0deg);
+}
+.about-social {
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+.about-social:hover {
+  transform: translateY(-2px);
+}
+.about-journey-frame {
+  background-image: radial-gradient(
+    ellipse at 38% 30%,
+    rgb(183 216 255 / 27%),
+    transparent 75%
+  );
+}
+.dark .about-journey-frame {
+  background-image: radial-gradient(
+    ellipse at 38% 30%,
+    rgb(77 126 197 / 19%),
+    transparent 75%
+  );
+}
+.about-work-link,
+.about-discover {
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms
+    ease;
+}
+.about-work-link:hover,
+.about-discover:hover {
+  border-color: var(--color-azure-radiance-300);
+  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 12px 30px
+    rgb(52 83 133 / 13%);
+  transform: translateY(-2px);
+}
+.about-work-icon {
+  background: linear-gradient(145deg, #326bb3, #153967);
+  color: #fff;
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / 37%), 0 3px 8px
+    rgb(21 66 137 / 16%);
+}
+.about-quote {
+  background: var(--glass-fill);
+  border-left: 3px solid var(--color-azure-radiance-400);
+}
+@media (max-width: 639px) {
+  .about-portrait {
+    transform: none;
+  }
+  .about-journey-frame .journey-distance {
+    bottom: calc(100% + 15px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-portrait,
+  .about-social,
+  .about-work-link,
+  .about-discover {
+    transform: none;
+    transition: none;
+  }
+  .about-portrait:hover,
+  .about-social:hover,
+  .about-work-link:hover,
+  .about-discover:hover {
+    transform: none;
   }
 }
