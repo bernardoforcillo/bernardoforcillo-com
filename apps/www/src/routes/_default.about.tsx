@@ -75,8 +75,9 @@ function AboutPage() {
               Hi, I’m Bernardo.
             </h1>
             <p className='mt-5 max-w-[42ch] text-[clamp(1.05rem,2.4vw,1.2rem)] leading-[1.7] text-deep-blue-600'>
-              I’m a software engineer from southern Italy, interested in what
-              happens between an idea and the moment it works in the real world.
+              I’m a software engineer from Bernalda, now based in Pisa. I’m
+              driven by curiosity, competition, and the challenge of turning
+              ambitious ideas into real products.
             </p>
             <ul
               className='mt-7 flex flex-wrap items-center gap-2'
@@ -133,7 +134,15 @@ function AboutPage() {
             >
               My story
             </h2>
-            <div className='about-journey-frame glass-surface rounded-[24px] px-5 pb-5 pt-10 sm:px-6 sm:pb-6 sm:pt-12'>
+            <p className='text-base leading-[1.8] text-deep-blue-700'>
+              I come from Bernalda, a small town in Basilicata, in southern
+              Italy. I studied computer engineering at the University of
+              Basilicata, where I had the opportunity to explore the principles
+              behind computing and develop a more structured way of approaching
+              complex problems. My interests extend across science, technology,
+              and design, particularly where these disciplines meet.
+            </p>
+            <div className='about-journey-frame glass-surface mt-6 rounded-[24px] px-5 pb-5 pt-10 sm:px-6 sm:pb-6 sm:pt-12'>
               <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-12'>
                 <div className='min-w-0'>
                   <p className='text-sm font-semibold text-deep-blue-900'>
@@ -149,8 +158,48 @@ function AboutPage() {
               </div>
             </div>
             <p className='mt-5 text-base leading-[1.8] text-deep-blue-700'>
-              I’m interested in science, technology, and design, and the ways
-              these disciplines come together to solve practical problems.
+              I decided to move to Pisa because I enjoy putting myself in
+              unfamiliar environments and taking on new challenges. I’m
+              competitive by nature, and I find a great deal of satisfaction in
+              setting ambitious goals, pushing my own limits, and working
+              alongside people who challenge the way I think. Moving away from
+              home was an opportunity to grow, both personally and as an
+              engineer.
+            </p>
+          </section>
+
+          <section aria-labelledby='startup-mindset'>
+            <h2
+              id='startup-mindset'
+              className='mb-4 text-lg font-semibold tracking-tight'
+            >
+              Growing up inspired by San Francisco
+            </h2>
+            <p className='text-base leading-[1.8] text-deep-blue-700'>
+              Ever since I was a child growing up in Bernalda, I’ve been
+              fascinated by what was happening in San Francisco and Silicon
+              Valley. I was drawn to the stories of people who started with an
+              idea, built a company around it, and changed the way entire
+              industries worked. That culture of ambition, experimentation, and
+              questioning established conventions has had a lasting influence on
+              what I want to do with my life.
+            </p>
+            <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+              The startup ecosystem continues to excite me for the same reasons.
+              I love the combination of technical ingenuity, entrepreneurship,
+              and the determination it takes to bring something entirely new
+              into the world. My ambition is to build companies that challenge
+              the status quo, take on problems worth solving, and create
+              products that make a lasting difference.
+            </p>
+            <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+              I’m interested in the whole process, from identifying a problem
+              worth solving and questioning the initial assumptions to designing
+              a solution, building it, and seeing how it performs in practice.
+              The pace of change, the freedom to experiment, and the opportunity
+              to take ownership are all aspects of startup culture that appeal
+              to me. I want to keep learning, trying difficult things, and
+              contributing to products that have a meaningful impact.
             </p>
           </section>
 
@@ -188,8 +237,12 @@ function AboutPage() {
               />
             </a>
             <p className='mt-5 text-base leading-[1.8] text-deep-blue-700'>
-              I’m especially drawn to ambitious technical problems and the
-              details that make a system useful beyond the prototype.
+              Working at Ganiga gives me the opportunity to bring those
+              interests together. I’m especially drawn to ambitious technical
+              problems, the decisions that shape a product as it grows, and the
+              details that make a system useful beyond the prototype. I enjoy
+              having to think about both the engineering behind a solution and
+              the people who will ultimately rely on it.
             </p>
           </section>
 
@@ -198,9 +251,26 @@ function AboutPage() {
               id='my-approach'
               className='mb-4 text-lg font-semibold tracking-tight'
             >
-              How I think about engineering
+              How I think and build
             </h2>
             <p className='text-base leading-[1.8] text-deep-blue-700'>
+              Two of the people who have most influenced the way I think are
+              Charlie Munger and Warren Buffett. I’m particularly interested in
+              their emphasis on mental models, independent judgment,
+              understanding incentives, and thinking in decades. I find the idea
+              of building a broad understanding of the world, drawing
+              connections between different disciplines, and letting knowledge
+              compound over time incredibly powerful.
+            </p>
+            <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+              I also admire Elon Musk’s relentlessness, his willingness to take
+              on unusually difficult problems, and his insistence on seeing
+              ambitious ideas through to execution. These influences shape my
+              own ambitions. I want to develop the patience to think long term,
+              the independence to question conventional wisdom, and the drive to
+              act decisively when it is time to build.
+            </p>
+            <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
               My work brings together{' '}
               <span className='inline-accent-violet'>
                 research <FlaskConical size={16} aria-hidden='true' />
