@@ -6,7 +6,15 @@ import {
   Rail,
 } from '@monorepo/components';
 import { Link } from '@tanstack/react-router';
-import { BookOpen, Folder, Home, Mail, StickyNote, User } from 'lucide-react';
+import {
+  BookOpen,
+  FlaskConical,
+  Folder,
+  Home,
+  Mail,
+  StickyNote,
+  User,
+} from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
@@ -30,6 +38,7 @@ const mainNavLinks: NavItem[] = [
   { label: 'Home', to: '/', icon: <Home size={16} />, exact: true },
   { label: 'Projects', to: '/projects', icon: <Folder size={16} /> },
   { label: 'Blog', to: '/blog', icon: <BookOpen size={16} /> },
+  { label: 'Lab', to: '/lab', icon: <FlaskConical size={16} /> },
   { label: 'Notes', to: '/notes', icon: <StickyNote size={16} /> },
   { label: 'About', to: '/about', icon: <User size={16} /> },
 ];

@@ -12,7 +12,7 @@ type Props = {
   cta: { label: string; href: string; icon?: ReactNode };
 };
 
-const PILL_CLASS = `relative inline-flex min-h-10 min-w-10 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] leading-none transition-colors duration-200 sm:flex-row sm:gap-2 sm:rounded-full sm:px-3 sm:text-sm ${FOCUS_RING}`;
+const PILL_CLASS = `relative inline-flex min-h-10 min-w-10 max-[360px]:min-w-8 flex-col items-center justify-center gap-0.5 rounded-xl border text-[10px] leading-none transition-colors duration-200 sm:flex-row sm:gap-2 sm:rounded-full sm:px-3 sm:text-sm ${FOCUS_RING}`;
 
 const ACTIVE_PILL_CLASS =
   'border-deep-blue-200 bg-white text-deep-blue-900 shadow-sm';

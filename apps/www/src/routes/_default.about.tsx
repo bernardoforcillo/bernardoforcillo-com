@@ -46,7 +46,16 @@ function AboutPage() {
   return (
     <>
       <article className='animate-rise mx-auto max-w-[760px] px-6 pb-8 pt-16 sm:px-10 sm:pt-24'>
-        <p className='text-sm font-medium text-azure-radiance-700'>About</p>
+        <div className='flex items-center gap-4'>
+          <img
+            src='/bernardo-forcillo.jpg'
+            alt='Bernardo Forcillo'
+            width={460}
+            height={460}
+            className='size-20 rounded-2xl object-cover sm:size-24'
+          />
+          <p className='text-sm font-medium text-azure-radiance-700'>About</p>
+        </div>
         <h1 className='mt-4 text-[clamp(2.75rem,7vw,4.5rem)] font-semibold leading-[1.05] tracking-[-0.055em] text-deep-blue-900'>
           A little more about me.
         </h1>
@@ -62,6 +71,9 @@ function AboutPage() {
             infrastructure, or thinking about the interface someone will
             actually use.
           </p>
+          <h2 className='text-2xl font-semibold tracking-tight text-deep-blue-900'>
+            Engineering at Ganiga
+          </h2>
           <p>
             These days I’m at{' '}
             <a

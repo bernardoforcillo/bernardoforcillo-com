@@ -30,6 +30,22 @@ Ward is an open-source command-line tool that writes a software bill of material
 - **Ed25519 signatures**, and SARIF output for GitHub code scanning.
 - **Monorepos**: a directory with several projects is scanned as one workspace.
 
+## Engineering decisions
+
+A single Rust binary keeps the distribution and CI integration simple. The scan starts from evidence in a project or artefact, normalizes dependency identities, and uses those identities to correlate vulnerability findings with the SBOM and VEX output.
+
+<div class="not-prose grid gap-2 rounded-xl border border-deep-blue-200 p-4 text-sm" role="img" aria-label="Ward pipeline from project inputs to normalized components, vulnerability matching and evidence export">
+  <div class="rounded-lg bg-deep-blue-100 p-3">Lockfiles, manifests and artefacts</div>
+  <div aria-hidden="true">↓</div>
+  <div class="rounded-lg bg-deep-blue-100 p-3">Normalized component inventory</div>
+  <div aria-hidden="true">↓</div>
+  <div class="rounded-lg bg-deep-blue-100 p-3">Vulnerability matching</div>
+  <div aria-hidden="true">↓</div>
+  <div class="rounded-lg bg-deep-blue-100 p-3">SBOM, VEX and signed evidence</div>
+</div>
+
+Explore a component inventory in the [browser Lab](/lab), or follow the [SBOM generation walkthrough](/blog/security/generate-cra-sbom). The [release history](https://github.com/bernardoforcillo/ward/releases) records available versions and changes.
+
 ## Install Ward
 
 macOS and Linux, with Homebrew:

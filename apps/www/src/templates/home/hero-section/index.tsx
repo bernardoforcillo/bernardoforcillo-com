@@ -11,7 +11,7 @@ import { STACK } from '../data';
 
 export const HeroSection = () => (
   <Introduction
-    title='Hi, I’m Bernardo.'
+    title='I build systems that work in the real world.'
     subtitle='Software engineer · Bernardo Forcillo'
     introduction={
       <>

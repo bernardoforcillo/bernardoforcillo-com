@@ -20,7 +20,9 @@ test('a detail page reached from the list renders a heading', async ({
 }) => {
   await page.goto('/blog');
   const href = await page
-    .locator('a[href^="/blog/"]')
+    .locator(
+      'a[href^="/blog/"][href*="/security/"], a[href^="/blog/"][href*="/engineering/"], a[href^="/blog/"][href*="/compliance/"]',
+    )
     .first()
     .getAttribute('href');
   expect(href).toBeTruthy();
@@ -91,4 +93,50 @@ test('navigation after hydration stays client side', async ({ page }) => {
     () => (window as unknown as { __navMarker?: number }).__navMarker,
   );
   expect(marker).toBe(1);
+});
+
+test('Lab supports local SBOM inspection and quorum experiments', async ({
+  page,
+}) => {
+  await page.goto('/lab');
+  await page
+    .getByLabel('SBOM JSON')
+    .fill(
+      '{"components":[{"name":"example","bom-ref":"example"},{"name":"library","bom-ref":"library"}],"dependencies":[{"ref":"example","dependsOn":["library"]}]}',
+    );
+  await expect(page.getByText('2 components')).toBeVisible();
+  await expect(page.getByText('example', { exact: true })).toBeVisible();
+  await expect(page.getByText('example → library')).toBeVisible();
+  await page.getByLabel('Maintain a component inventory').check();
+  await expect(page.getByText('1 of 5 activities completed')).toBeVisible();
+  await page.getByLabel('Unavailable replicas').fill('2');
+  await expect(
+    page.getByText('Majority unavailable.', { exact: false }),
+  ).toBeVisible();
+});
+
+test('article search filters by full text and category', async ({ page }) => {
+  await page.goto('/blog');
+  await page.getByLabel('Search articles').fill('zzzz-no-match');
+  await expect(page.getByRole('status')).toHaveText('0 articles');
+  await page.getByLabel('Search articles').fill('');
+  await page
+    .getByLabel('Category', { exact: true })
+    .selectOption('engineering');
+  await expect(
+    page.locator('a[href^="/blog/engineering/"]').first(),
+  ).toBeVisible();
+});
+
+test('navigation fits a narrow mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/lab');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Lab' }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });

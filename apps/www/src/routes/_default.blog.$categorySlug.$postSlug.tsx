@@ -1,7 +1,7 @@
 import { Prose } from '@monorepo/components';
 import { Article } from '@monorepo/components';
-import { createFileRoute, notFound } from '@tanstack/react-router';
-import { findPost } from '~/content';
+import { Link, createFileRoute, notFound } from '@tanstack/react-router';
+import { blogPosts, findPost } from '~/content';
 import { formatDate } from '~/lib/format-date';
 import { readingMinutes, wordCount } from '~/lib/reading-time';
 import {
@@ -95,6 +95,16 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
 
 function BlogPostPage() {
   const { post } = Route.useLoaderData();
+  const headings = [
+    ...post.html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g),
+  ];
+  const related = blogPosts
+    .filter(
+      (item) =>
+        item.categorySlug === post.categorySlug &&
+        item.postSlug !== post.postSlug,
+    )
+    .slice(0, 3);
 
   return (
     <>
@@ -114,9 +124,50 @@ function BlogPostPage() {
         minutes={readingMinutes(post.content)}
         tags={post.tags}
       />
+      {headings.length > 2 && (
+        <nav
+          aria-label='On this page'
+          className='mx-auto mb-8 max-w-[760px] px-6 sm:px-10'
+        >
+          <h2 className='mb-3 text-sm font-semibold'>On this page</h2>
+          <ul className='space-y-2 text-sm text-azure-radiance-700'>
+            {headings.map((heading) => (
+              <li key={heading[1]}>
+                <a
+                  className='underline underline-offset-4'
+                  href={`#${heading[1]}`}
+                >
+                  {heading[2].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <Article>
         <Prose html={post.html} />
       </Article>
+      {related.length > 0 && (
+        <section className='mx-auto my-12 max-w-[760px] px-6 sm:px-10'>
+          <h2 className='mb-4 text-xl font-semibold'>Related writing</h2>
+          <ul className='space-y-4'>
+            {related.map((item) => (
+              <li key={item.postSlug}>
+                <Link
+                  className='text-azure-radiance-700 underline underline-offset-4'
+                  to='/blog/$categorySlug/$postSlug'
+                  params={{
+                    categorySlug: item.categorySlug,
+                    postSlug: item.postSlug,
+                  }}
+                >
+                  {item.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ArticleFooter
         title={post.title}
         back={{ to: '/blog', label: 'All posts' }}
