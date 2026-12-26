@@ -38,6 +38,10 @@ func writeAsset(c *amaro.Context, a *asset) error {
 	header.Set("Vary", "Accept-Encoding")
 	header.Set("ETag", etag)
 	header.Set("Cache-Control", a.cacheControl)
+	if a.link != "" {
+		// Set before the conditional check: a 304 may update stored headers.
+		header.Set("Link", a.link)
+	}
 
 	if etagMatches(c.Request.Header.Get("If-None-Match"), etag) {
 		// Content-Type, Content-Length and Content-Encoding are deliberately

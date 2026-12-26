@@ -29,6 +29,17 @@ func main() {
 		NotFoundPath: "404/index.html",
 		AssetPrefix:  "/assets/",
 		ConfigEnv:    []string{"GTM_ID", "POSTHOG_KEY", "POSTHOG_HOST"},
+		// Markdown twins (/blog/x.md) point search engines at their HTML page,
+		// and www answers with a 301 to the apex. /x/ -> /x is on by default.
+		CanonicalOrigin: "https://bernardoforcillo.com",
+		AliasHosts:      []string{"www.bernardoforcillo.com"},
+		// Cloud Run answers plain HTTP with its own 302 before the request gets
+		// here, so this only matters if a proxy that forwards HTTP is ever put
+		// in front. HSTS is what actually stops browsers from asking over HTTP.
+		ForceHTTPS: true,
+		// No includeSubDomains or preload yet: add them once every subdomain,
+		// www included, is confirmed to serve HTTPS.
+		StrictTransportSecurity: "max-age=31536000",
 	})
 
 	// app.Run installs the SIGTERM and interrupt handlers and gives in-flight

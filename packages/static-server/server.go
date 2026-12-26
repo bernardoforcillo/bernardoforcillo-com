@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/buildwithgo/amaro"
 	"github.com/buildwithgo/amaro/routers"
@@ -32,6 +33,31 @@ type Options struct {
 	// ConfigEnv lists the environment variable names exposed by /config.js.
 	// Anything not listed here never reaches the browser.
 	ConfigEnv []string
+
+	// CanonicalOrigin is the scheme and host the site is canonically served
+	// from, without a trailing slash - "https://example.com". When set, every
+	// markdown twin (x.md) whose HTML page exists carries
+	// Link: <CanonicalOrigin/x>; rel="canonical", and requests on AliasHosts
+	// are redirected here. Empty disables both.
+	CanonicalOrigin string
+
+	// AliasHosts are hosts - "www.example.com" - that answer every GET and HEAD
+	// with a 301 to the same path on CanonicalOrigin. Any other host, such as
+	// the platform's own *.run.app URL or localhost, is served normally.
+	AliasHosts []string
+
+	// KeepTrailingSlash turns off the default 301 from /x/ to /x. The root "/"
+	// is never redirected.
+	KeepTrailingSlash bool
+
+	// ForceHTTPS 301s a GET or HEAD that arrives with X-Forwarded-Proto: http
+	// to the same URL over https. Leave it off when nothing in front of the
+	// server sets that header honestly.
+	ForceHTTPS bool
+
+	// StrictTransportSecurity, when set, is sent as the
+	// Strict-Transport-Security header on every response.
+	StrictTransportSecurity string
 }
 
 func (o Options) withDefaults() Options {
@@ -41,6 +67,7 @@ func (o Options) withDefaults() Options {
 	if o.AssetPrefix == "" {
 		o.AssetPrefix = defaultAssetPrefix
 	}
+	o.CanonicalOrigin = strings.TrimSuffix(o.CanonicalOrigin, "/")
 	return o
 }
 
@@ -54,6 +81,7 @@ func New(files fs.FS, opts Options) *amaro.App {
 	if err != nil {
 		panic("staticserver: cannot index the site: " + err.Error())
 	}
+	linkCanonicalMarkdown(index, opts.CanonicalOrigin)
 
 	app := amaro.New(
 		// amaro.New installs no router at all; App.GET would panic on a nil
@@ -62,7 +90,9 @@ func New(files fs.FS, opts Options) *amaro.App {
 		amaro.WithErrorHandler(errorHandler(index[opts.NotFoundPath])),
 	)
 	// Recovery is already installed by amaro.New.
-	app.Use(securityHeaders())
+	app.Use(securityHeaders(opts.StrictTransportSecurity))
+	// After securityHeaders, so redirects carry the security headers too.
+	app.Use(canonicalRedirect(opts.CanonicalOrigin, opts.AliasHosts, opts.KeepTrailingSlash, opts.ForceHTTPS))
 
 	static := serveAsset(index)
 	config := configHandler(renderConfigScript(opts.ConfigEnv))

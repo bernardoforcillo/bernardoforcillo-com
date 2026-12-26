@@ -37,6 +37,7 @@ type asset struct {
 	cacheControl string
 	etag         string // quoted strong entity tag of the identity representation
 	gzipETag     string // entity tag of the gzip representation, empty when gzipBody is nil
+	link         string // Link header value, empty when the asset needs none
 }
 
 // buildIndex walks files once and prepares every regular file it finds. It is

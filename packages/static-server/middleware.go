@@ -10,19 +10,23 @@ import (
 )
 
 // securityHeaders stamps the three headers a static site needs on every
-// response, including error responses.
+// response, including error responses, plus Strict-Transport-Security when hsts
+// is not empty.
 //
 // amaro ships middlewares.Secure, which is not used here for two reasons: it
 // has no field for Referrer-Policy, and importing
 // github.com/buildwithgo/amaro/middlewares links golang-jwt/jwt/v5 and the
 // sessions addon into a binary whose entire job is writing bytes from memory.
-func securityHeaders() amaro.Middleware {
+func securityHeaders(hsts string) amaro.Middleware {
 	return func(next amaro.Handler) amaro.Handler {
 		return func(c *amaro.Context) error {
 			header := c.Writer.Header()
 			header.Set("X-Content-Type-Options", "nosniff")
 			header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 			header.Set("X-Frame-Options", "DENY")
+			if hsts != "" {
+				header.Set("Strict-Transport-Security", hsts)
+			}
 			return next(c)
 		}
 	}
