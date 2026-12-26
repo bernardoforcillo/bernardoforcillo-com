@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     vite: 'src/plugin/index.ts',
+    'bin/finalize': 'src/bin/finalize.ts',
   },
   format: ['esm'],
   dts: true,

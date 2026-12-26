@@ -1,0 +1,3 @@
+# The repository ignores dist/; this one is a test fixture.
+!src/manifest/__fixtures__/dist/
+!src/manifest/__fixtures__/dist/**

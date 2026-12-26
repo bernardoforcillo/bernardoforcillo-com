@@ -18,7 +18,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "files": ["dist", "changelog.md"],
+  "files": ["bin", "dist", "changelog.md"],
+  "bin": {
+    "vite-seo": "./bin/vite-seo.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

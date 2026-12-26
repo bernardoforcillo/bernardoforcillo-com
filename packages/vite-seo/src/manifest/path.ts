@@ -32,3 +32,32 @@ export function normalizePattern(p: string, policy: TrailingSlash): string {
   const out = normalizePath(p.slice(0, i + 1) + marker, policy);
   return out.slice(0, -marker.length) + last;
 }
+
+/**
+ * Port of `MatchPattern` in amaro/addons/site (path.go). Segments are literals,
+ * `:name` (one non-empty segment) or a final `*name` (the non-empty rest).
+ * Returns the captured values, or undefined.
+ */
+export function matchPattern(
+  pattern: string,
+  path: string,
+): Record<string, string> | undefined {
+  const segments = pattern.split('/');
+  const parts = path.split('/');
+  const params: Record<string, string> = {};
+  for (const [i, segment] of segments.entries()) {
+    if (segment.startsWith('*')) {
+      const rest = parts.slice(i).join('/');
+      if (!rest) return undefined;
+      params[segment.slice(1)] = rest;
+      return params;
+    }
+    const part = parts[i];
+    if (part === undefined) return undefined;
+    if (segment.startsWith(':')) {
+      if (!part) return undefined;
+      params[segment.slice(1)] = part;
+    } else if (segment !== part) return undefined;
+  }
+  return segments.length === parts.length ? params : undefined;
+}
