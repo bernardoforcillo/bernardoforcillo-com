@@ -1,4 +1,4 @@
-import type { Thing } from './schema';
+import type { Thing } from './schema/index.js';
 
 /** A schema.org node. The plain-record branch keeps hand-written literals compiling. */
 export type JsonLdObject =

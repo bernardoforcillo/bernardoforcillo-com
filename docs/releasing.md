@@ -4,7 +4,8 @@
 
 The [`release-vite-seo`](../.github/workflows/release-vite-seo.yaml) workflow
 publishes to npm, with provenance, when a `vite-seo@v*` tag is pushed. It tests,
-builds, and stops if the tag does not match the version in `package.json`.
+builds and type-checks the built package. It stops if the tagged commit is not on
+`main`, or if the tag does not match the version in `package.json`.
 
 1. Bump `version` in `packages/vite-seo/package.json`.
 2. Add the matching entry to `packages/vite-seo/changelog.md`.
@@ -46,15 +47,26 @@ the other way.
 
 **By hand, from your machine (no provenance for this version).**
 
+Publish from a commit that is on `main`, with a clean working tree:
+
 ```sh
+git switch main && git pull
 npm login
 pnpm --filter @bernardoforcillo/vite-seo build
 cd packages/vite-seo
 npm publish --access public --provenance=false
 ```
 
-Do not push the tag of a version published by hand: the workflow would try to
-publish it again and fail.
+Then tag that same commit, to record what the version was built from:
+
+```sh
+git tag vite-seo@v0.2.0
+git push origin vite-seo@v0.2.0
+```
+
+The tag starts the workflow, which cannot publish an existing version: cancel
+that run (`gh run cancel`) or let it fail at the publish step. Do not re-run it;
+nothing on npm changes either way.
 
 ### Trusted publisher
 
@@ -80,9 +92,9 @@ included, so there is nothing to upload: tag `vX.Y.Z` on
 `bernardoforcillo/amaro`, push the tag, and create the GitHub release.
 
 ```sh
-git tag v0.6.0
-git push origin v0.6.0
-gh release create v0.6.0 --generate-notes
+git tag vX.Y.Z
+git push origin vX.Y.Z
+gh release create vX.Y.Z --generate-notes
 ```
 
 Amaro owns the schema of `site-manifest.json`; `vite-seo` ships a byte-for-byte

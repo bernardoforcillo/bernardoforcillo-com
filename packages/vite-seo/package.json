@@ -36,6 +36,7 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:dist-types": "tsc -p test-fixtures/dist-types/tsconfig.json",
     "sync-schema": "node scripts/sync-schema.mjs"
   },
   "dependencies": {
