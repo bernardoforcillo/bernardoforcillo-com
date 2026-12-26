@@ -5,10 +5,12 @@
 ### Breaking (0.x)
 
 - `seo-routes.json` is no longer emitted. It is replaced by `site-manifest.json` (version 2).
+- With `siteUrl` set, the build no longer emits `sitemap.xml`. To migrate, run `vite-seo finalize <dist>` after the build (the command ships with the site manifest's finalize step, not available before it), or set `manifest: false` to keep the previous `sitemap.xml`.
+- With `siteUrl` set, a `lastModified` in `sitemap.ts` must be a `Date`, `YYYY-MM-DD` or an RFC 3339 date-time. Other W3C forms (`2026`, `2026-01`, `2026-01-01T10:00Z`) now fail the build.
 
 ### Minor Changes
 
-- Add the `manifest` option. With `siteUrl` set, the build writes the site manifest inputs to `.vite-seo/manifest-inputs.json` in the client output and no longer emits `sitemap.xml`, which the finalize step writes. `manifest: false` keeps the previous `sitemap.xml`.
+- Add the `manifest` option. With `siteUrl` set, the build writes the site manifest inputs to `.vite-seo/manifest-inputs.json` in the client output.
 
 ### Patch Changes
 

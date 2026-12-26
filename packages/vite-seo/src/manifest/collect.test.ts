@@ -53,6 +53,73 @@ describe('collectManifestInputs', () => {
     ]);
     expect(inputs.redirects).toEqual([]);
     expect(inputs.lastmod).toEqual({});
+    expect(inputs.sitemap).toEqual({});
+  });
+
+  it('keeps every field of the sitemap entries, non-routes included', async () => {
+    const alternates = { languages: { it: `${siteUrl}/it/about` } };
+    const inputs = await ok({
+      siteUrl,
+      tree: makeTree(),
+      sitemap: [
+        {
+          url: `${siteUrl}/about/`,
+          lastModified: new Date('2026-01-02T00:00:00Z'),
+          changeFrequency: 'weekly',
+          priority: 0,
+          alternates,
+        },
+        { url: `${siteUrl}/files/cv.pdf`, priority: 0.3 },
+        { url: `${siteUrl}/search?q=a`, changeFrequency: 'daily' },
+        { url: 'https://other.example/x', lastModified: '2026-04-01' },
+        { url: `${siteUrl}/about#team`, priority: 1 },
+      ],
+    });
+    expect(inputs.sitemap).toEqual({
+      '/about': {
+        url: `${siteUrl}/about/`,
+        lastModified: '2026-01-02T00:00:00.000Z',
+        changeFrequency: 'weekly',
+        priority: 0,
+        alternates,
+      },
+      '/files/cv.pdf': { url: `${siteUrl}/files/cv.pdf`, priority: 0.3 },
+      '/search?q=a': {
+        url: `${siteUrl}/search?q=a`,
+        changeFrequency: 'daily',
+      },
+      'https://other.example/x': {
+        url: 'https://other.example/x',
+        lastModified: '2026-04-01',
+      },
+    });
+    expect(inputs.lastmod).toEqual({ '/about': '2026-01-02T00:00:00.000Z' });
+    expect(JSON.parse(JSON.stringify(inputs.sitemap))).toEqual(inputs.sitemap);
+  });
+
+  it.each([
+    'https://www.example.com',
+    'www.example.com:443',
+    'www.example.com/',
+    'user@example.com',
+    'a..b',
+    '',
+  ])('rejects the alias host %j', async (host) => {
+    await expect(
+      ok({ siteUrl, options: { aliasHosts: [host] } }),
+    ).rejects.toThrow(/aliasHosts.*bare hostname/);
+  });
+
+  it('accepts bare alias hosts, with or without the trailing dot', async () => {
+    const aliasHosts = ['WWW.example.com.', 'xn--caff-8oa.example', 'my_host'];
+    const inputs = await ok({ siteUrl, options: { aliasHosts } });
+    expect(inputs.options.aliasHosts).toEqual(aliasHosts);
+  });
+
+  it.each(['sometimes', ''])('rejects trailingSlash %j', async (value) => {
+    await expect(
+      ok({ siteUrl, options: { trailingSlash: value as never } }),
+    ).rejects.toThrow(/trailingSlash.*never, always or ignore/);
   });
 
   it('manifest: lastmod from sitemap convention', async () => {

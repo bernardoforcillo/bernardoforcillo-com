@@ -28,6 +28,12 @@ export type ManifestOptions = {
   precompress?: boolean;
 };
 
+/** An entry of `sitemap.ts`, with `lastModified` as a string. */
+export type SitemapEntry = Omit<
+  MetadataRoute.Sitemap[number],
+  'lastModified'
+> & { lastModified?: string };
+
 export type ManifestInputs = {
   origin: string;
   options: {
@@ -41,6 +47,12 @@ export type ManifestInputs = {
   templates: EnumeratedRoute[];
   /** Normalized path to the `lastModified` of `sitemap.ts`. */
   lastmod: Record<string, string>;
+  /**
+   * Every `sitemap.ts` entry without a `#`, routes or not, so that the final
+   * sitemap loses nothing. Keyed by normalized path (plus the query, if any);
+   * by its URL as written for another host.
+   */
+  sitemap: Record<string, SitemapEntry>;
   /** Resolved, validated and normalized; `status` is always set. */
   redirects: SiteRedirect[];
 };
@@ -98,39 +110,59 @@ function lastmodOf(value: string | Date, url: string): string {
   const match = DATE.exec(text) ?? DATE_TIME.exec(text);
   if (!match || !isDay(match[1]!)) {
     throw new Error(
-      `vite-seo: lastModified of "${url}" must be a Date, YYYY-MM-DD or RFC 3339, got "${text}"`,
+      `vite-seo: lastModified of "${url}" must be a Date, YYYY-MM-DD or RFC 3339 (such as 2026-01-31 or 2026-01-31T10:00:00Z), got "${text}"`,
     );
   }
   return text;
 }
 
-function lastmodByPath(
+const hostKey = (host: string) => host.toLowerCase().replace(/\.$/, '');
+
+function readSitemap(
   sitemap: MetadataRoute.Sitemap,
   origin: string,
   aliasHosts: string[],
   policy: TrailingSlash,
-): Record<string, string> {
+): Pick<ManifestInputs, 'lastmod' | 'sitemap'> {
   const own = new URL(origin);
-  const hosts = new Set(aliasHosts.map((h) => h.toLowerCase()));
-  const out = new Map<string, string>();
-  for (const entry of sitemap) {
-    if (entry.lastModified === undefined) continue;
-    const url = new URL(entry.url, own);
-    // Another site, or a part of a page: says nothing about a route.
-    if (url.host !== own.host && !hosts.has(url.hostname)) continue;
-    if (url.hash || url.search) continue;
+  const hosts = new Set(aliasHosts.map(hostKey));
+  const lastmod = new Map<string, string>();
+  const entries = new Map<string, SitemapEntry>();
+  for (const { lastModified, ...rest } of sitemap) {
+    const url = new URL(rest.url, own);
+    // A part of a page does not belong in a sitemap.
+    if (url.hash) continue;
+    const entry: SitemapEntry = rest;
+    if (lastModified !== undefined)
+      entry.lastModified = lastmodOf(lastModified, rest.url);
+    // Another site: kept, but it says nothing about a route.
+    if (url.host !== own.host && !hosts.has(hostKey(url.hostname))) {
+      entries.set(rest.url, entry);
+      continue;
+    }
     let path = url.pathname;
     try {
       path = decodeURIComponent(path);
     } catch {
       // A stray "%": keep the path as written.
     }
-    out.set(
-      normalizePath(path, policy),
-      lastmodOf(entry.lastModified, entry.url),
-    );
+    path = normalizePath(path, policy);
+    entries.set(path + url.search, entry);
+    if (!url.search && entry.lastModified !== undefined)
+      lastmod.set(path, entry.lastModified);
   }
-  return Object.fromEntries(out);
+  return {
+    lastmod: Object.fromEntries(lastmod),
+    sitemap: Object.fromEntries(entries),
+  };
+}
+
+/** Same rule as the server's: a host name and nothing else. */
+function isBareHost(host: string): boolean {
+  return host
+    .replace(/\.$/, '')
+    .split('.')
+    .every((label) => /^[A-Za-z0-9_-]+$/.test(label));
 }
 
 /** Parameter names of a `:name` / `*name` pattern, or undefined if it is invalid. */
@@ -206,7 +238,19 @@ export async function collectManifestInputs(args: {
   const origin = originOf(args.siteUrl!)!;
   const options = args.options || {};
   const policy = options.trailingSlash ?? 'never';
+  if (!['never', 'always', 'ignore'].includes(policy)) {
+    throw new Error(
+      `vite-seo: "manifest.trailingSlash" must be never, always or ignore, got "${policy}"`,
+    );
+  }
   const aliasHosts = options.aliasHosts ?? [];
+  for (const host of aliasHosts) {
+    if (!isBareHost(host)) {
+      throw new Error(
+        `vite-seo: "manifest.aliasHosts" entries must be a bare hostname such as "www.example.com", without scheme, port, path or user, got "${host}"`,
+      );
+    }
+  }
   const { staticLastmod, notFound } = options;
   if (
     staticLastmod !== undefined &&
@@ -260,7 +304,7 @@ export async function collectManifestInputs(args: {
       ...(notFound !== undefined && { notFound }),
     },
     templates,
-    lastmod: lastmodByPath(args.sitemap ?? [], origin, aliasHosts, policy),
+    ...readSitemap(args.sitemap ?? [], origin, aliasHosts, policy),
     redirects,
   };
 }
