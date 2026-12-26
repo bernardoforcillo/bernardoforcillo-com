@@ -3,6 +3,7 @@ package staticserver
 import (
 	"net"
 	"net/http"
+	"net/url"
 	"path"
 	"strings"
 
@@ -25,7 +26,8 @@ const markdownExt = ".md"
 //
 // All rules are folded into one Location so a request that breaks several costs
 // one hop, not two. The path is cleaned first, so "//evil.example/" becomes
-// "/evil.example" and can never turn into a protocol-relative Location.
+// "/evil.example", and re-encoded, so "/%5Cevil.example/" stays
+// "/%5Cevil.example": neither can turn into a protocol-relative Location.
 //
 // On Cloud Run the HTTPS rule is a guard, not the fix: the platform answers
 // plain HTTP itself, with a 302, before the request reaches the container. It
@@ -61,6 +63,10 @@ func canonicalRedirect(origin string, aliasHosts []string, keepSlash, forceHTTPS
 				// Only the host or scheme is moving: keep the path as asked for.
 				target += "/"
 			}
+			// Re-encode the decoded path: a raw "\" or control character in
+			// Location (from /%5Cevil.example/) is read by browsers as "//" and
+			// would leave the site.
+			target = (&url.URL{Path: target}).EscapedPath()
 			switch {
 			case moveHost:
 				target = origin + target
