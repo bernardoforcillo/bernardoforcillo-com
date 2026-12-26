@@ -17,7 +17,27 @@ const collections: Record<string, (metaPath: string) => string> = {
   projects: (slug) => `/projects/${slug}`,
 };
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
+const FRONTMATTER = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+
+/**
+ * The `redirectFrom` of a file. Throws when the file declares one that cannot
+ * be read: skipping it would drop a redirect without failing the build.
+ */
+async function redirectsDeclaredBy(file: string): Promise<string[]> {
+  const text = await readFile(file, 'utf8');
+  const frontmatter = FRONTMATTER.exec(text)?.[1];
+  if (frontmatter === undefined) {
+    if (/^\uFEFF?redirectFrom\s*:/m.test(text)) {
+      throw new Error(`${file}: redirectFrom outside a readable frontmatter`);
+    }
+    return [];
+  }
+  try {
+    return parse(frontmatter)?.redirectFrom ?? [];
+  } catch (cause) {
+    throw new Error(`${file}: invalid frontmatter`, { cause });
+  }
+}
 
 /** A 301 for every old URL a content file lists under `redirectFrom`. */
 export async function contentRedirects(
@@ -32,19 +52,25 @@ export async function contentRedirects(
     .map((e) => join(e.parentPath, e.name))
     .sort();
 
-  const redirects = new Map<string, SiteRedirect>();
+  // Every URL first: a redirect must not take over a page that exists.
+  const pages = new Map<string, string>();
   for (const file of files) {
     const [collection = '', ...rest] = file
       .slice(join(contentDir, '/').length, -'.md'.length)
       .split(/[\\/]/);
     const urlOf = collections[collection];
-    const frontmatter = FRONTMATTER.exec(await readFile(file, 'utf8'))?.[1];
-    if (!urlOf || frontmatter === undefined) continue;
-    const { redirectFrom = [] } = (parse(frontmatter) ?? {}) as {
-      redirectFrom?: string[];
-    };
-    const to = urlOf(rest.join('/'));
-    for (const from of redirectFrom) {
+    if (urlOf) pages.set(urlOf(rest.join('/')), file);
+  }
+
+  const redirects = new Map<string, SiteRedirect>();
+  for (const [to, file] of pages) {
+    for (const from of await redirectsDeclaredBy(file)) {
+      const existing = pages.get(from.replace(/(?!^)\/$/, ''));
+      if (existing) {
+        throw new Error(
+          `redirectFrom "${from}" is the URL of an existing page (${existing}), declared by ${to} (${file})`,
+        );
+      }
       const taken = redirects.get(from);
       if (taken) {
         throw new Error(

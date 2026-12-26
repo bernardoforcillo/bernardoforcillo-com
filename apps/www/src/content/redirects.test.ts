@@ -14,14 +14,17 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-const write = async (file: string, frontmatter: string, eol = '\n') => {
+const writeRaw = async (file: string, text: string) => {
   const path = join(dir, file);
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(
-    path,
+  await writeFile(path, text);
+};
+
+const write = (file: string, frontmatter: string, eol = '\n') =>
+  writeRaw(
+    file,
     ['---', ...frontmatter.split('\n'), '---', '', 'Body', ''].join(eol),
   );
-};
 
 describe('contentRedirects', () => {
   it('maps redirectFrom to the post url', async () => {
@@ -57,5 +60,42 @@ describe('contentRedirects', () => {
     await expect(contentRedirects(dir)).rejects.toThrow(
       /\/blog\/old.*one.*two/,
     );
+  });
+
+  it('redirectFrom onto an existing post throws naming both', async () => {
+    await write('blog/security/a.md', 'redirectFrom: [/blog/security/b]');
+    await write('blog/security/b.md', 'title: B');
+
+    await expect(contentRedirects(dir)).rejects.toThrow(
+      /"\/blog\/security\/b".*b\.md.*\/blog\/security\/a .*a\.md/,
+    );
+  });
+
+  it('reads frontmatter after a BOM and closed at end of file', async () => {
+    await writeRaw(
+      'notes/bom.md',
+      '\uFEFF---\nredirectFrom: [/notes/old-bom]\n---\n',
+    );
+    await writeRaw('notes/eof.md', '---\nredirectFrom: [/notes/old-eof]\n---');
+
+    expect((await contentRedirects(dir)).map((r) => r.from)).toEqual([
+      '/notes/old-bom',
+      '/notes/old-eof',
+    ]);
+  });
+
+  it('unreadable frontmatter that declares redirectFrom throws', async () => {
+    await writeRaw(
+      'notes/open.md',
+      '---\nredirectFrom: [/notes/old]\n\nBody\n',
+    );
+
+    await expect(contentRedirects(dir)).rejects.toThrow(/open\.md/);
+  });
+
+  it('invalid YAML that declares redirectFrom throws naming the file', async () => {
+    await write('notes/bad.md', 'redirectFrom: [/notes/old');
+
+    await expect(contentRedirects(dir)).rejects.toThrow(/bad\.md/);
   });
 });

@@ -41,9 +41,9 @@ COPY --from=deps /app/out/full/ .
 # at the first install (vite-seo's) is only linked by a later one.
 RUN pnpm install --frozen-lockfile --offline
 RUN pnpm turbo build --filter=@bernardoforcillo-com/www...
-# pages.json is the sitemap plugin's sidecar, removed by the app's own
-# scripts/clean-dist.mjs. Assert it rather than re-deleting it, so a regression
-# in that script fails the image build instead of being papered over.
+# pages.json (TanStack's sitemap sidecar, off here) and .vite-seo (inputs of
+# vite-seo finalize) must not ship. Assert it rather than delete it, so a
+# regression fails the image build instead of being papered over.
 RUN test ! -e apps/www/dist/client/pages.json \
   && test -f apps/www/dist/client/index.html \
   && test -f apps/www/dist/client/404/index.html \
