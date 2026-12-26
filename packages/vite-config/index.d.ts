@@ -25,6 +25,13 @@ export type CreateAppConfigOptions = {
   root: string;
   /** Required by the sitemap plugin; the build throws without it. */
   sitemapHost: string;
+  /**
+   * TanStack Start's own sitemap. It is written last, so it overwrites a
+   * sitemap.xml the app generates itself, dates every URL with the build day
+   * and lists the `#fragment` links crawlLinks followed. Set to `false` when
+   * the app owns its sitemap (vite-seo's `src/sitemap.ts`). Default `true`.
+   */
+  frameworkSitemap?: boolean;
   /** Explicit prerender entries for param routes crawlLinks cannot reach. */
   pages?: PrerenderPage[];
   /**
@@ -42,6 +49,18 @@ export type CreateAppConfigOptions = {
   };
   /** Extra plugins, inserted before the framework plugins. */
   plugins?: Array<Plugin | Plugin[]>;
+};
+
+export declare const buildStartOptions: (
+  options: Pick<
+    CreateAppConfigOptions,
+    'sitemapHost' | 'frameworkSitemap' | 'pages' | 'prerender'
+  >,
+) => {
+  srcDirectory: string;
+  pages: PrerenderPage[];
+  sitemap: { enabled: boolean; host: string };
+  prerender: Required<NonNullable<CreateAppConfigOptions['prerender']>>;
 };
 
 export declare const createAppConfig: (

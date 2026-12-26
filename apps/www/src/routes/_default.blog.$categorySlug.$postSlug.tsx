@@ -2,6 +2,7 @@ import { Prose } from '@monorepo/components';
 import { Article } from '@monorepo/components';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { findPost } from '~/content';
+import { findCategoryHub, findGuideOf } from '~/content/hubs';
 import { formatDate } from '~/lib/format-date';
 import { readingMinutes, wordCount } from '~/lib/reading-time';
 import {
@@ -12,6 +13,7 @@ import {
   extractCitations,
   extractDefinedTerms,
   extractFaq,
+  isThinPage,
   pageHead,
 } from '~/lib/seo';
 import {
@@ -39,6 +41,7 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
     const faq = extractFaq(post.content);
     const terms =
       post.kind === 'glossary' ? extractDefinedTerms(post.content) : [];
+    const hub = findCategoryHub(post.categorySlug);
     return pageHead({
       // The page's <h1> stays the full headline; search results get the
       // shorter title when the post declares one.
@@ -51,6 +54,9 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
       tags: post.tags,
       keywords: post.tags,
       markdownAlternate: true,
+      // Thin posts stay reachable and keep passing links, but out of the index.
+      noIndex: isThinPage(path),
+      follow: true,
       // Written after the build by scripts/og-images.mjs.
       image: {
         path: blogOgImagePath(post.categorySlug, post.postSlug),
@@ -80,7 +86,10 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
         }),
         buildBreadcrumbJsonLd([
           { name: 'Blog', path: '/blog' },
-          { name: post.categorySlug, path: `/blog/${post.categorySlug}` },
+          {
+            name: hub?.heading ?? post.categorySlug,
+            path: `/blog/${post.categorySlug}`,
+          },
           { name: post.title, path },
         ]),
         ...(faq.length > 0 ? [buildFaqJsonLd(path, faq)] : []),
@@ -95,13 +104,16 @@ export const Route = createFileRoute('/_default/blog/$categorySlug/$postSlug')({
 
 function BlogPostPage() {
   const { post } = Route.useLoaderData();
+  const hub = findCategoryHub(post.categorySlug);
+  const hubPath = `/blog/${post.categorySlug}`;
+  const guide = findGuideOf(post.categorySlug, post.postSlug);
 
   return (
     <>
       <ArticleHeader
         trail={[
           { name: 'Blog', path: '/blog' },
-          { name: post.categorySlug, path: `/blog/${post.categorySlug}` },
+          { name: hub?.heading ?? post.categorySlug, path: hubPath },
           {
             name: post.title,
             path: `/blog/${post.categorySlug}/${post.postSlug}`,
@@ -120,6 +132,7 @@ function BlogPostPage() {
       <ArticleFooter
         title={post.title}
         back={{ to: '/blog', label: 'All posts' }}
+        guide={guide ? { path: hubPath, name: guide.guide } : undefined}
       />
     </>
   );

@@ -35,6 +35,12 @@ export type PageHeadInput = {
   modifiedTime?: string;
   tags?: string[];
   noIndex?: boolean;
+  /**
+   * With `noIndex`, still let crawlers follow the page's links
+   * (`noindex,follow`): for a thin page that should stay out of the index
+   * without cutting the links it carries.
+   */
+  follow?: boolean;
   jsonLd?: Array<Record<string, unknown>>;
   /**
    * Advertises the page's markdown twin (`<path>.md`, emitted by vite-seo for
@@ -55,7 +61,11 @@ export const pageHead = (input: PageHeadInput): PageHead => {
       : input.title,
     description: input.description,
     keywords: input.keywords,
-    robots: input.noIndex ? 'noindex,nofollow' : 'index,follow',
+    robots: input.noIndex
+      ? input.follow
+        ? 'noindex,follow'
+        : 'noindex,nofollow'
+      : 'index,follow',
     alternates: { canonical: input.path },
     openGraph: {
       type,

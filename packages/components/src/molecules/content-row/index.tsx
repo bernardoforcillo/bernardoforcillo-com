@@ -9,29 +9,40 @@ type Props = {
   description?: string;
   meta: string;
   tags?: readonly string[];
+  /** The title's heading level: `h3` when the rows sit under a section `h2`. */
+  headingLevel?: 2 | 3;
 };
 
-export const ContentRow: FC<Props> = ({ title, description, meta, tags }) => (
-  <>
-    <div className='flex flex-col-reverse gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8'>
-      <h2 className='text-xl font-medium tracking-tight text-deep-blue-900 md:text-2xl'>
-        {title}
-      </h2>
-      <span className='shrink-0 text-sm text-deep-blue-600'>{meta}</span>
-    </div>
-    {description ? (
-      <p className='mt-2 max-w-xl text-[15px] leading-7 text-deep-blue-600'>
-        {description}
-      </p>
-    ) : null}
-    {tags && tags.length > 0 ? (
-      <ul className='mt-3 flex flex-wrap gap-2'>
-        {tags.map((tag) => (
-          <li key={tag}>
-            <Tag>{tag}</Tag>
-          </li>
-        ))}
-      </ul>
-    ) : null}
-  </>
-);
+export const ContentRow: FC<Props> = ({
+  title,
+  description,
+  meta,
+  tags,
+  headingLevel = 2,
+}) => {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
+  return (
+    <>
+      <div className='flex flex-col-reverse gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8'>
+        <Heading className='text-xl font-medium tracking-tight text-deep-blue-900 md:text-2xl'>
+          {title}
+        </Heading>
+        <span className='shrink-0 text-sm text-deep-blue-600'>{meta}</span>
+      </div>
+      {description ? (
+        <p className='mt-2 max-w-xl text-[15px] leading-7 text-deep-blue-600'>
+          {description}
+        </p>
+      ) : null}
+      {tags && tags.length > 0 ? (
+        <ul className='mt-3 flex flex-wrap gap-2'>
+          {tags.map((tag) => (
+            <li key={tag}>
+              <Tag>{tag}</Tag>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+};

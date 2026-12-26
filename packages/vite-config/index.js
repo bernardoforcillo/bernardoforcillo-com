@@ -29,12 +29,49 @@ const devConfigJsPlugin = () => ({
 });
 
 /**
+ * The options handed to `tanstackStart()`. Split out so the sitemap and
+ * prerender contract can be asserted without instantiating the plugin.
+ * @param {Pick<import('./index.d.ts').CreateAppConfigOptions, 'sitemapHost' | 'frameworkSitemap' | 'pages' | 'prerender'>} options
+ */
+export const buildStartOptions = ({
+  sitemapHost,
+  frameworkSitemap = true,
+  pages = [],
+  prerender = {},
+}) => ({
+  srcDirectory: 'src',
+  pages,
+  // TanStack Start writes its sitemap after every other plugin, so when it is
+  // on it overwrites any sitemap.xml an app generates itself (vite-seo's
+  // src/sitemap.ts), stamps every URL with the build date and lists the
+  // `#fragment` links crawlLinks followed. An app that owns its sitemap turns
+  // it off with `frameworkSitemap: false`.
+  sitemap: { enabled: frameworkSitemap, host: sitemapHost },
+  // These defaults are the production contract: crawl every link and abort
+  // the build as soon as one of them 404s. The `prerender` option overrides
+  // individual keys and exists only for an app whose route set is still
+  // being built out — an override left in place ships broken links.
+  prerender: {
+    enabled: true,
+    crawlLinks: true,
+    autoSubfolderIndex: true,
+    autoStaticPathsDiscovery: true,
+    failOnError: true,
+    concurrency: 14,
+    ...prerender,
+  },
+  // `spa` is deliberately absent. Enabling it replaces dist/client/index.html
+  // with _shell.html and the home page loses its prerendered markup.
+});
+
+/**
  * @param {import('./index.d.ts').CreateAppConfigOptions} options
  * @returns {import('vite').UserConfig}
  */
 export const createAppConfig = ({
   root,
   sitemapHost,
+  frameworkSitemap = true,
   pages = [],
   plugins = [],
   prerender = {},
@@ -71,26 +108,9 @@ export const createAppConfig = ({
     devConfigJsPlugin(),
     ...plugins,
     tailwindcss(),
-    tanstackStart({
-      srcDirectory: 'src',
-      pages,
-      sitemap: { enabled: true, host: sitemapHost },
-      // These defaults are the production contract: crawl every link and abort
-      // the build as soon as one of them 404s. The `prerender` option overrides
-      // individual keys and exists only for an app whose route set is still
-      // being built out — an override left in place ships broken links.
-      prerender: {
-        enabled: true,
-        crawlLinks: true,
-        autoSubfolderIndex: true,
-        autoStaticPathsDiscovery: true,
-        failOnError: true,
-        concurrency: 14,
-        ...prerender,
-      },
-      // `spa` is deliberately absent. Enabling it replaces dist/client/index.html
-      // with _shell.html and the home page loses its prerendered markup.
-    }),
+    tanstackStart(
+      buildStartOptions({ sitemapHost, frameworkSitemap, pages, prerender }),
+    ),
     viteReact(),
   ],
 });

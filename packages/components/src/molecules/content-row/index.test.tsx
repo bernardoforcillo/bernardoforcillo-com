@@ -26,4 +26,12 @@ describe('ContentRow', () => {
     const html = renderToStaticMarkup(<ContentRow title='Amaro' meta='2026' />);
     expect(html).not.toContain('<ul');
   });
+
+  it('renders the title as h3 under a section heading', () => {
+    const html = renderToStaticMarkup(
+      <ContentRow title='Amaro' meta='2026' headingLevel={3} />,
+    );
+    expect(html).toContain('<h3');
+    expect(html).not.toContain('<h2');
+  });
 });

@@ -9,6 +9,9 @@ const root = import.meta.dirname;
 export default createAppConfig({
   root,
   sitemapHost: 'https://bernardoforcillo.com',
+  // src/sitemap.ts (vite-seo) owns sitemap.xml: it dates each URL from the
+  // content it lists. The framework sitemap would overwrite it.
+  frameworkSitemap: false,
   pages: [
     // Param routes crawlLinks cannot reach on its own.
     ...blogCategoryPages(root),
