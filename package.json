@@ -26,7 +26,7 @@
     "pnpm:update:all": "pnpm up --recursive",
     "prepare": "husky",
     "commitlint": "commitlint --edit",
-    "test:go": "go test ./packages/static-server/... ./apps/www/server/...",
+    "test:go": "go test ./apps/www/server/...",
     "test:e2e": "pnpm turbo test:e2e --filter=@bernardoforcillo-com/www",
     "test:config": "node --test \"scripts/verify/**/*.test.mjs\""
   },

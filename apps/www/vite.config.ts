@@ -37,9 +37,8 @@ export default createAppConfig({
         aliasHosts: ['www.bernardoforcillo.com'],
         redirects: () => contentRedirects(path.join(root, 'content')),
         staticLastmod,
-        // packages/static-server would serve the .br/.gz sidecars as plain
-        // files: enable when Task 2 moves the server to amaro/addons/site.
-        precompress: false,
+        // amaro/addons/site serves the .br/.gz sidecars by Accept-Encoding.
+        precompress: true,
       },
     }),
     contentCollections(),

@@ -25,8 +25,7 @@ RUN set -eu; \
       pnpm-lock.yaml \
       apps/www/Dockerfile \
       apps/www/content \
-      apps/www/server \
-      packages/static-server; do \
+      apps/www/server; do \
       if [ ! -e "$required" ]; then echo "MISSING: $required"; exit 1; fi; \
     done; \
     echo 'context ok'

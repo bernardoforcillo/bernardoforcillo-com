@@ -86,8 +86,8 @@ export const createAppConfig = ({
     // Matches the app's browserslist query
     // "> 0.1% and last 2 versions and not dead".
     target: 'baseline-widely-available',
-    // Pinned, not defaulted: the Go static server classifies anything under
-    // /assets/ as immutable (staticserver.Options.AssetPrefix). If the
+    // Pinned, not defaulted: the Go server (amaro/addons/site) caches anything
+    // under /assets/ as immutable. If the
     // framework ever changes its default output folder, hashed assets would
     // silently fall back to must-revalidate — no build error, just a cold
     // cache on every deploy.

@@ -7,8 +7,9 @@ CSS, prerendered at build time to static HTML and served from Cloud Run.
 ## How it is served
 
 The site is built into a container image (`apps/www/Dockerfile`) that runs
-`packages/static-server`, a Go static file server. It also answers `/config.js`
-and `/healthz`. The image runs on Cloud Run with Cloud DNS in front, all
+`apps/www/server`, a Go server built on Amaro's `addons/vite`. It serves the
+build as its `site-manifest.json` describes, and also answers `/config.js` and
+`/healthz`. The image runs on Cloud Run with Cloud DNS in front, all
 described in `infrastructure/`.
 
 ## Design system
@@ -34,7 +35,7 @@ pnpm build:web
 
 ## The container and Kubernetes manifests
 
-`apps/www/Dockerfile` and `packages/static-server` are what production runs;
+`apps/www/Dockerfile` and `apps/www/server` are what production runs;
 `kubernetes/` holds the older manifests, still covered by `verify.yaml`. Cloud
 Build builds and pushes the image, see `infrastructure/`.
 

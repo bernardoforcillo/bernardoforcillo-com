@@ -31,10 +31,7 @@ test('root package.json keeps the engine shim and the turbo test script', () => 
 
 test('root package.json exposes the Go and e2e test scripts', () => {
   const pkg = readJson('package.json');
-  assert.equal(
-    pkg.scripts['test:go'],
-    'go test ./packages/static-server/... ./apps/www/server/...',
-  );
+  assert.equal(pkg.scripts['test:go'], 'go test ./apps/www/server/...');
   assert.equal(
     pkg.scripts['test:e2e'],
     'pnpm turbo test:e2e --filter=@bernardoforcillo-com/www',
@@ -74,14 +71,6 @@ test('turbo build outputs are complete and free of Next.js artifacts', () => {
 test('turbo exposes a non-cached test:e2e task', () => {
   const turbo = readJson('turbo.json');
   assert.equal(turbo.tasks['test:e2e']?.cache, false);
-});
-
-test('the Go library package is wired into turbo build, test and clean', () => {
-  const pkg = readJson('packages/static-server/package.json');
-  assert.equal(pkg.name, '@monorepo/static-server');
-  assert.equal(pkg.scripts.build, 'go build ./...');
-  assert.equal(pkg.scripts.test, 'go test ./...');
-  assert.equal(pkg.scripts.clean, 'go clean ./...');
 });
 
 test('biome leaves the generated route tree alone', () => {
