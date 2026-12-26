@@ -69,6 +69,19 @@ function hasContent(h: Head): boolean {
   );
 }
 
+/**
+ * A route id without its pathless layout segments: TanStack puts them in the id
+ * (`/_default/about`) but not in the URL (`/about`). A segment starting with
+ * `_` is pathless.
+ */
+export function stripPathless(routeId: string): string {
+  const out = routeId
+    .split('/')
+    .filter((s) => !s.startsWith('_'))
+    .join('/');
+  return out === '' ? '/' : out;
+}
+
 type AnyRoute = {
   fullPath: string;
   parentRoute?: AnyRoute;

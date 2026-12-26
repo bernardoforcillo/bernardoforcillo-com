@@ -7,7 +7,7 @@
 import { parseHTML } from 'linkedom';
 import TurndownService from 'turndown';
 import type { ContentEntry } from '../types';
-import { enumerateRoutes } from './routes';
+import { enumerateRoutes, stripPathless } from './routes';
 
 /**
  * Options for prerendering static routes.
@@ -249,9 +249,11 @@ export async function prerenderRoutes(
       if (router.state?.statusCode === 404) throw new Error('route not found');
       if (matches.length === 0) throw new Error('no route matched');
       const deepest = matches[matches.length - 1]!;
+      // The raw id is also accepted, for a literal URL segment starting with `_`.
       if (
         deepest.routeId !== undefined &&
-        normalizePath(deepest.routeId) !== path
+        normalizePath(deepest.routeId) !== path &&
+        normalizePath(stripPathless(deepest.routeId)) !== path
       ) {
         throw new Error(`matched route "${deepest.routeId}" instead`);
       }

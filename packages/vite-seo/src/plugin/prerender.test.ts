@@ -1,3 +1,5 @@
+import { createRootRoute, createRoute } from '@tanstack/react-router';
+import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { edgeAll, edgeOk } from '../../test-fixtures/prerender/edge';
 import { okTree, tree } from '../../test-fixtures/prerender/tree';
@@ -286,5 +288,45 @@ describe('prerenderRoutes without react-dom/server', () => {
     await expect(
       fresh(okTree, { root: process.cwd(), load: async () => ({}) }),
     ).rejects.toThrow(/react-dom\/server/);
+  });
+});
+
+describe('prerenderRoutes: pathless layouts', () => {
+  const page = (text: string) => () => createElement('main', null, text);
+
+  it('matches static routes nested under pathless layouts', async () => {
+    const root = createRootRoute();
+    const layout = createRoute({ getParentRoute: () => root, id: '_default' });
+    const home = createRoute({
+      getParentRoute: () => layout,
+      path: '/',
+      component: page('HOME'),
+    });
+    const about = createRoute({
+      getParentRoute: () => layout,
+      path: '/about',
+      component: page('ABOUT'),
+    });
+    const inner = createRoute({ getParentRoute: () => layout, id: '_inner' });
+    const deep = createRoute({
+      getParentRoute: () => inner,
+      path: '/deep/page',
+      component: page('DEEP'),
+    });
+    const tree = root.addChildren([
+      layout.addChildren([home, about, inner.addChildren([deep])]),
+    ]);
+
+    const { pages, warnings } = await prerenderRoutes(tree, {
+      root: process.cwd(),
+      load: async () => ({}),
+    });
+
+    expect(warnings).toEqual([]);
+    expect(pages.map((p) => p.url).sort()).toEqual([
+      '/',
+      '/about',
+      '/deep/page',
+    ]);
   });
 });
