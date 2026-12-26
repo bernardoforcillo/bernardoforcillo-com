@@ -1,0 +1,46 @@
+name: 'release-vite-seo'
+on:
+  push:
+    tags:
+      - 'vite-seo@v*'
+  # To retry a release: run it on the tag, not on a branch.
+  workflow_dispatch:
+concurrency:
+  group: release-vite-seo
+  cancel-in-progress: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test
+        run: pnpm --filter @bernardoforcillo/vite-seo test
+      - name: Build
+        run: pnpm --filter @bernardoforcillo/vite-seo build
+      - name: Check the tag matches the version
+        working-directory: packages/vite-seo
+        run: |
+          expected="refs/tags/vite-seo@v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF" != "$expected" ]; then
+            echo "::error::ref is $GITHUB_REF, package.json expects $expected"
+            exit 1
+          fi
+      - name: Publish
+        working-directory: packages/vite-seo
+        run: npm publish --provenance --access public
+        env:
+          # Only needed until the trusted publisher is set up (docs/releasing.md).
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
