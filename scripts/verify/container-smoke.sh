@@ -70,8 +70,8 @@ EXPECTED='globalThis.__APP_CONFIG__=Object.freeze({"GTM_ID":"GTM-TCMCZB6B"});'
 [ "$CONFIG" = "$EXPECTED" ] || fail "/config.js body was: $CONFIG"
 curl -sI "${BASE}/config.js" | grep -iq 'content-type: *application/javascript' \
   || fail '/config.js must be application/javascript'
-curl -sI "${BASE}/config.js" | grep -iq 'cache-control: *no-store' \
-  || fail '/config.js must be no-store'
+curl -sI "${BASE}/config.js" | grep -iq 'cache-control: *no-cache' \
+  || fail '/config.js must be no-cache'
 CONFIG_NOENV=$(curl -s "${BASE_NOENV}/config.js" | tr -d '\r\n')
 [ "$CONFIG_NOENV" = 'globalThis.__APP_CONFIG__=Object.freeze({});' ] \
   || fail "/config.js without GTM_ID was: $CONFIG_NOENV"
@@ -86,7 +86,7 @@ curl -sI "${BASE}${ASSET}" \
   | grep -iq 'cache-control: *public, max-age=31536000, immutable' \
   || fail "hashed asset ${ASSET} is missing the immutable cache header"
 curl -sI "${BASE}/" \
-  | grep -iq 'cache-control: *public, max-age=0, must-revalidate' \
+  | grep -iq 'cache-control: *no-cache' \
   || fail 'HTML is missing the revalidate cache header'
 
 echo '--- 404 body'

@@ -283,3 +283,19 @@ func TestListenPort(t *testing.T) {
 		})
 	}
 }
+
+// The decoded path may hold a newline: logged as is, a request could forge
+// log lines.
+func TestAccessLogEscapesPath(t *testing.T) {
+	app := testApp(t)
+	var captured bytes.Buffer
+	log.SetOutput(&captured)
+	defer log.SetOutput(os.Stderr)
+
+	serve(app, http.MethodGet, "/a%0Aforged", "", nil)
+
+	logged := captured.String()
+	if !strings.Contains(logged, "GET /a%0Aforged 404") || strings.Count(logged, "\n") != 1 {
+		t.Fatalf("log = %q, want one line with the escaped path", logged)
+	}
+}

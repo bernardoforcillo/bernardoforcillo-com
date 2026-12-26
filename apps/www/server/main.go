@@ -101,7 +101,7 @@ func newApp(dist fs.FS, env func(string) string) (*amaro.App, error) {
 func accessLog() amaro.Middleware {
 	logger := middlewares.Logger(middlewares.WithLoggerLogFunc(
 		func(logger *log.Logger, duration time.Duration, c *amaro.Context, status int) {
-			logger.Printf("%s %s %d %s", c.Request.Method, c.Request.URL.Path, status,
+			logger.Printf("%s %s %d %s", c.Request.Method, c.Request.URL.EscapedPath(), status,
 				duration.Round(time.Microsecond))
 		}))
 
