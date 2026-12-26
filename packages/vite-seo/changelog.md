@@ -11,7 +11,7 @@
 ### Minor Changes
 
 - Add the `manifest` option. With `siteUrl` set, the build writes the site manifest inputs to `.vite-seo/manifest-inputs.json` in the client output.
-- Add the `vite-seo finalize <dist>` command: writes `site-manifest.json` and `sitemap.xml` (indexable pages only), precompresses text files to `.br` and `.gz`, and removes `.vite-seo/`. Run it after the whole build.
+- Add the `vite-seo finalize <dist>` command: writes `site-manifest.json` and `sitemap.xml` (indexable pages only), precompresses text files to `.br` and `.gz`, and removes `.vite-seo/`. Run it after the whole build. It fails if `sitemap.xml` is already there: turn off other generators, such as TanStack Start's `sitemap.enabled`.
 
 ### Patch Changes
 

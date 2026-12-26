@@ -18,6 +18,9 @@ const NOT_FOUND = ['404.html', '404/index.html'];
 
 type Warn = (message: string) => void;
 
+const FOREIGN_SITEMAP =
+  'vite-seo finalize owns sitemap.xml: turn off every other generator of it (TanStack Start: "sitemap.enabled: false"; also remove any public/sitemap.xml) and run finalize after the whole build';
+
 const trim = (path: string) => path.replace(/(?!^)\/$/, '');
 
 /** The path itself and, under "ignore", its other trailing slash form. */
@@ -80,10 +83,16 @@ async function staticRoutes(
     };
     if (facts.canonical !== undefined) {
       // A canonical on another site is not a route of this one.
-      const canonical = ownPath(
-        new URL(facts.canonical, inputs.origin + path),
-        inputs,
-      );
+      let url: URL;
+      try {
+        url = new URL(facts.canonical, inputs.origin + path);
+      } catch (err) {
+        throw new Error(
+          `vite-seo: ${file}: canonical "${facts.canonical}" is not a valid URL`,
+          { cause: err },
+        );
+      }
+      const canonical = ownPath(url, inputs);
       // A noindex page naming itself says nothing, and the server's check
       // rejects a canonical that points to an index:false route.
       const self = canonical !== undefined && trim(canonical) === trim(path);
@@ -101,28 +110,31 @@ async function staticRoutes(
 }
 
 /**
- * `sitemap.ts`, else for a page with pages under it the latest of theirs, else
- * `staticLastmod`, else nothing. Never the build date.
+ * `sitemap.ts`, else for a page with pages under it the latest `sitemap.ts`
+ * date of the indexable ones, else `staticLastmod`, else nothing. Never the
+ * build date.
  */
 function setLastmod(routes: SiteRoute[], inputs: ManifestInputs): void {
   const { trailingSlash, staticLastmod } = inputs.options;
-  const depth = (r: SiteRoute) =>
-    trim(r.path).split('/').filter(Boolean).length;
-  // Deepest first, so that the pages under a hub are dated before it.
-  for (const route of [...routes].sort((a, b) => depth(b) - depth(a))) {
-    let lastmod = forms(route.path, trailingSlash === 'ignore')
-      .map((p) => inputs.lastmod[p])
-      .find((v) => v !== undefined);
+  const own = new Map(
+    routes.map((route) => [
+      route,
+      forms(route.path, trailingSlash === 'ignore')
+        .map((p) => inputs.lastmod[p])
+        .find((v) => v !== undefined),
+    ]),
+  );
+  const later = (a: string | undefined, b: string) =>
+    a === undefined || Date.parse(b) > Date.parse(a) ? b : a;
+  for (const route of routes) {
+    let lastmod = own.get(route);
     if (lastmod === undefined) {
       const prefix = `${trim(route.path).replace(/\/$/, '')}/`;
       for (const child of routes) {
-        if (child === route || !trim(child.path).startsWith(prefix)) continue;
-        if (
-          child.lastmod !== undefined &&
-          (lastmod === undefined ||
-            Date.parse(child.lastmod) > Date.parse(lastmod))
-        )
-          lastmod = child.lastmod;
+        if (child === route || !child.index) continue;
+        const date = own.get(child);
+        if (date !== undefined && trim(child.path).startsWith(prefix))
+          lastmod = later(lastmod, date);
       }
     }
     lastmod ??= staticLastmod;
@@ -131,10 +143,10 @@ function setLastmod(routes: SiteRoute[], inputs: ManifestInputs): void {
 }
 
 /**
- * Dynamic templates with no prerendered page. There is no shell file to serve
- * them with, so they are left out of the manifest.
+ * Templates with no prerendered page are left out of the manifest: static ones
+ * have no file, and there is no shell file to serve dynamic ones with.
  */
-function warnDynamic(
+function warnOmitted(
   routes: SiteRoute[],
   inputs: ManifestInputs,
   notFound: string | undefined,
@@ -156,7 +168,6 @@ function warnDynamic(
   );
   const notFoundPath = notFound?.replace(/(\/index)?\.html$/, '');
   const omitted = inputs.templates
-    .filter((t) => t.dynamic)
     .map((t) => trim(pattern(t.path)))
     .filter((p) => {
       if (p === `/${notFoundPath}`) return false;
@@ -165,7 +176,7 @@ function warnDynamic(
     });
   if (omitted.length > 0) {
     warn(
-      `dynamic routes without a prerendered page are left out of ${MANIFEST_FILE}: ${[...new Set(omitted)].sort().join(', ')}`,
+      `routes without a prerendered page are left out of ${MANIFEST_FILE}: ${[...new Set(omitted)].sort().join(', ')}`,
     );
   }
 }
@@ -280,11 +291,16 @@ export async function finalizeManifest(
   warn: Warn = (message) => console.warn(`vite-seo: ${message}`),
 ): Promise<SiteManifest> {
   const files = new Set(await listFiles(dist));
+  if (files.has(SITEMAP_FILE)) {
+    throw new Error(
+      `vite-seo: ${SITEMAP_FILE} is already in the build. ${FOREIGN_SITEMAP}`,
+    );
+  }
   const notFound = notFoundFile(files, inputs.options.notFound);
   const routes = await staticRoutes(dist, inputs, files, notFound);
   setLastmod(routes, inputs);
   checkRedirects(routes, inputs);
-  warnDynamic(routes, inputs, notFound, warn);
+  warnOmitted(routes, inputs, notFound, warn);
 
   const { trailingSlash, aliasHosts } = inputs.options;
   const manifest: SiteManifest = {
@@ -307,7 +323,7 @@ export async function finalizeManifest(
   await replace(sitemapFile, xml);
   if ((await readFile(sitemapFile, 'utf8')) !== xml) {
     throw new Error(
-      `vite-seo: ${SITEMAP_FILE} was overwritten while it was being written: turn off the other sitemap generator (TanStack Start: "sitemap.enabled: false") and run finalize after the whole build`,
+      `vite-seo: ${SITEMAP_FILE} was overwritten while it was being written. ${FOREIGN_SITEMAP}`,
     );
   }
   return manifest;

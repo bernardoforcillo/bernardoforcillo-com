@@ -12,27 +12,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { XMLParser } from 'fast-xml-parser';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { run } from '../bin/finalize';
 import { INPUTS_FILE } from './collect';
 import type { ManifestInputs } from './collect';
 import { finalizeManifest } from './finalize';
 import type { SiteRoute } from './types';
-
-/** When set, another writer replaces sitemap.xml right after finalize does. */
-const foreign = vi.hoisted(() => ({ overwrite: false }));
-
-vi.mock('node:fs/promises', async (original) => {
-  const fs = await original<typeof import('node:fs/promises')>();
-  return {
-    ...fs,
-    writeFile: async (...args: Parameters<typeof fs.writeFile>) => {
-      await fs.writeFile(...args);
-      if (foreign.overwrite && String(args[0]).endsWith('sitemap.xml'))
-        await fs.writeFile(args[0], '<urlset/>');
-    },
-  };
-});
 
 const fixture = fileURLToPath(new URL('__fixtures__/dist', import.meta.url));
 const schema = JSON.parse(
@@ -52,7 +37,6 @@ beforeEach(async () => {
   warnings = [];
 });
 afterEach(async () => {
-  foreign.overwrite = false;
   await rm(dist, { recursive: true, force: true });
 });
 
@@ -178,6 +162,48 @@ describe('finalizeManifest', () => {
     expect(map.get('/blog')?.lastmod).toBe('2025-01-01');
   });
 
+  it('dates a hub from its indexable pages own dates, not staticLastmod', async () => {
+    const map = await routes(
+      inputs(
+        {
+          lastmod: {
+            '/blog/dev/first': '2026-03-01',
+            '/private': '2026-09-09',
+          },
+        },
+        { staticLastmod: '2026-08-08' },
+      ),
+    );
+    expect(map.get('/')?.lastmod).toBe('2026-03-01');
+    expect(map.get('/blog')?.lastmod).toBe('2026-03-01');
+    expect(map.get('/blog/dev/second')?.lastmod).toBe('2026-08-08');
+  });
+
+  it('a hub whose pages have no date of their own uses staticLastmod', async () => {
+    const map = await routes(inputs({ lastmod: {} }));
+    expect(map.get('/blog')?.lastmod).toBe('2026-01-10');
+  });
+
+  it('names the file and the href of a malformed canonical', async () => {
+    await writeFile(
+      join(dist, 'about/index.html'),
+      '<html><head><link rel="canonical" href="https://["></head></html>',
+    );
+    await expect(finalize()).rejects.toThrow(
+      /about\/index\.html.*"https:\/\/\["/,
+    );
+  });
+
+  it('lists a static template without a page in the same warning', async () => {
+    const value = inputs();
+    value.templates.push(template('/ghost'));
+    await finalize(value);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('/ghost');
+    expect(warnings[0]).toContain('/u/:id');
+    expect(warnings[0]).not.toMatch(/\/about|\/404/);
+  });
+
   it('finalize: static page uses staticLastmod', async () => {
     expect((await routes()).get('/about')?.lastmod).toBe('2026-01-10');
   });
@@ -201,6 +227,7 @@ describe('finalizeManifest', () => {
     );
     expect(always.get('/about/')?.file).toBe('about/index.html');
     expect(always.get('/about/')?.canonical).toBe('/about/');
+    await rm(join(dist, 'sitemap.xml'));
     const ignore = await routes(
       inputs(
         { lastmod: { '/about/': '2026-02-02' } },
@@ -257,8 +284,12 @@ describe('finalizeManifest', () => {
   });
 
   it('TestFinalizeDetectsForeignSitemap', async () => {
-    foreign.overwrite = true;
+    const foreign = '<urlset/>';
+    await writeFile(join(dist, 'sitemap.xml'), foreign);
     await expect(finalize()).rejects.toThrow(/sitemap\.enabled/);
+    // Nothing is written, and the other generator's file is left to be seen.
+    expect(await readFile(join(dist, 'sitemap.xml'), 'utf8')).toBe(foreign);
+    await expect(stat(join(dist, 'site-manifest.json'))).rejects.toThrow();
   });
 
   it('drops a stale sidecar of the sitemap it rewrites', async () => {
