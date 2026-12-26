@@ -1,5 +1,5 @@
 /**
- * Enumeration of TanStack Router routes for the `seo-routes.json` manifest.
+ * Enumeration of TanStack Router routes, for the prerender and the site manifest.
  *
  * Empirical check of the API (@tanstack/react-router 1.170.x), with
  * `createRouter({ routeTree, history: createMemoryHistory() })`:
@@ -13,9 +13,6 @@
  *    the ancestor -> leaf chain is derived.
  */
 import type { Head } from '../types';
-
-export type SeoRoute = { path: string; dynamic: boolean; head?: Head };
-export type SeoRoutesManifest = { version: 1; routes: SeoRoute[] };
 
 type MetaEntry = Head['meta'][number];
 
@@ -58,15 +55,6 @@ export function mergeHeads(heads: Head[]): Head {
   };
   for (const x of heads) if (x.cache !== undefined) result.cache = x.cache;
   return result;
-}
-
-function hasContent(h: Head): boolean {
-  return (
-    h.meta.length > 0 ||
-    h.links.length > 0 ||
-    h.scripts.length > 0 ||
-    h.cache !== undefined
-  );
 }
 
 /**
@@ -148,16 +136,4 @@ export async function enumerateRoutes(
     );
   }
   return out;
-}
-
-export async function buildSeoRoutes(
-  routeTree: unknown,
-): Promise<SeoRoutesManifest> {
-  const routes: SeoRoute[] = [];
-  for (const r of await enumerateRoutes(routeTree)) {
-    if (r.dynamic) routes.push({ path: r.path, dynamic: true });
-    else if (r.head && hasContent(r.head))
-      routes.push({ path: r.path, dynamic: false, head: r.head });
-  }
-  return { version: 1, routes };
 }

@@ -1,5 +1,19 @@
 # @bernardoforcillo/vite-seo
 
+## Unreleased
+
+### Breaking (0.x)
+
+- `seo-routes.json` is no longer emitted. It is replaced by `site-manifest.json` (version 2).
+
+### Minor Changes
+
+- Add the `manifest` option. With `siteUrl` set, the build writes the site manifest inputs to `.vite-seo/manifest-inputs.json` in the client output and no longer emits `sitemap.xml`, which the finalize step writes. `manifest: false` keeps the previous `sitemap.xml`.
+
+### Patch Changes
+
+- Prerender static routes nested under pathless layouts.
+
 ## 0.1.0
 
 ### Minor Changes

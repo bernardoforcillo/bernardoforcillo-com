@@ -2,6 +2,12 @@ import { existsSync } from 'node:fs';
 import { basename, isAbsolute, resolve } from 'node:path';
 import { createServer } from 'vite';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
+import {
+  INPUTS_FILE,
+  collectManifestInputs,
+  manifestSkipReason,
+} from '../manifest/collect';
+import type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
 import { loadContent } from './content';
 import type { ContentOptions } from './content';
@@ -9,9 +15,11 @@ import { atomToXml, jsonFeedToJson, rssToXml } from './feed';
 import { llmsFullToTxt, llmsToTxt, markdownForEntry } from './llms';
 import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 import type { PrerenderOptions } from './prerender';
-import { buildSeoRoutes } from './routes';
 import { manifestToJson, robotsToTxt, sitemapToXml } from './serialize';
 
+export { readManifestInputs } from '../manifest/collect';
+export type { ManifestInputs, ManifestOptions } from '../manifest/collect';
+export type { SiteRedirect } from '../manifest/types';
 export type { ContentOptions } from './content';
 export type { PrerenderOptions } from './prerender';
 
@@ -22,9 +30,15 @@ export interface ViteSeoOptions {
   siteUrl?: string;
   /**
    * Module (relative to the Vite root, or absolute) exporting `routeTree`.
-   * Default `src/routeTree.gen.ts` if it exists, otherwise no `seo-routes.json`.
+   * Default `src/routeTree.gen.ts` if it exists, otherwise no routes.
    */
   routeTree?: string;
+  /**
+   * Inputs of `site-manifest.json` (needs `siteUrl`). Unless `false`, the build
+   * writes them to `.vite-seo/manifest-inputs.json` and leaves `sitemap.xml` to
+   * the finalize step.
+   */
+  manifest?: false | ManifestOptions;
   /** Folder of markdown files (frontmatter + body): entries for feed, llms.txt and per-page `.md`. */
   content?: ContentOptions;
   /** Markdown generation from prerendered static routes (on by default when a route tree exists). */
@@ -42,6 +56,8 @@ type Generated = {
   feed?: { title: string; formats: FeedFormat[] };
   /** Route tree, loaded when a route tree file exists. */
   tree?: unknown;
+  /** What `sitemap.ts` returned. */
+  sitemap?: MetadataRoute.Sitemap;
 };
 
 /** How long a degraded dev context (tree/prerender failure) is reused before retrying. */
@@ -80,7 +96,6 @@ const RESERVED = new Set([
   'sitemap.xml',
   'robots.txt',
   'manifest.webmanifest',
-  'seo-routes.json',
 ]);
 const SERVED_AT_ROOT = new Set([
   'sitemap.xml',
@@ -260,8 +275,9 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     const feedFile = find('feed');
     const llmsFile = find('llms');
 
+    let sitemap: MetadataRoute.Sitemap | undefined;
     if (sitemapFile && wants('sitemap')) {
-      const sitemap = await resolveDefault<MetadataRoute.Sitemap>(
+      sitemap = await resolveDefault<MetadataRoute.Sitemap>(
         loader,
         sitemapFile,
         ctx,
@@ -350,7 +366,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       );
     }
 
-    return { files: out, warnings, feed: feedInfo, tree };
+    return { files: out, warnings, feed: feedInfo, tree, sitemap };
   }
 
   let devServer: ViteDevServer | undefined;
@@ -360,6 +376,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
   const loggedDev = new Set<string>();
   /** Result of the build run, read by transformIndexHtml (our generateBundle runs before Vite's HTML one). */
   let built: Generated | undefined;
+  let manifestInputs: ManifestInputs | undefined;
 
   const logDev = (message: string) => {
     if (loggedDev.has(message)) return;
@@ -406,6 +423,8 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
 
   return {
     name: 'vite-seo',
+    /** For other plugins; the finalize step reads the written file instead. */
+    api: { manifestInputs: () => manifestInputs },
     configResolved(config) {
       root = config.root;
       alias = config.resolve.alias;
@@ -486,6 +505,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     },
     async generateBundle() {
       built = undefined;
+      manifestInputs = undefined;
       const treeFile = routeTreeFile();
       if (
         !find('sitemap') &&
@@ -494,6 +514,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         !find('feed') &&
         !find('llms') &&
         !options.content &&
+        !options.manifest &&
         !treeFile
       ) {
         return;
@@ -512,15 +533,33 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         const context = await loadContext(loader, 'build');
         const generated = await produce(loader, context);
         for (const warning of generated.warnings) this.warn(warning);
+        // The finalize step writes sitemap.xml from the manifest routes.
+        const finalized =
+          manifestSkipReason(options.siteUrl, options.manifest) === undefined;
         for (const [fileName, { body }] of generated.files) {
+          if (finalized && fileName === 'sitemap.xml') continue;
           this.emitFile({ type: 'asset', fileName, source: body });
         }
-        if (treeFile && generated.tree) {
-          this.emitFile({
-            type: 'asset',
-            fileName: 'seo-routes.json',
-            source: `${JSON.stringify(await buildSeoRoutes(generated.tree), null, 2)}\n`,
+        // Once per build: only the client output is what gets finalized.
+        const client =
+          (this.environment?.config.consumer ?? 'client') === 'client';
+        if (client && options.manifest !== false) {
+          const inputs = await collectManifestInputs({
+            siteUrl: options.siteUrl,
+            tree: generated.tree,
+            sitemap: generated.sitemap,
+            options: options.manifest,
           });
+          if ('skipped' in inputs) {
+            this.warn(`vite-seo: ${inputs.skipped}`);
+          } else {
+            manifestInputs = inputs;
+            this.emitFile({
+              type: 'asset',
+              fileName: INPUTS_FILE,
+              source: `${JSON.stringify(inputs, null, 2)}\n`,
+            });
+          }
         }
         built = generated;
       } finally {

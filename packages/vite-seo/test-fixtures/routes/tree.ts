@@ -54,7 +54,7 @@ function build(withExtras: boolean) {
   );
 }
 
-/** Exactly the routes of crates/vite-serve/tests/fixtures/seo-routes.json. */
+/** Home, about and a post with a loader: the tree of the plugin fixtures. */
 export const sharedTree = build(false);
 
 /** Full tree, with /stats (beforeLoad) and /plain (no head). */
