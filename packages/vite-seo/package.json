@@ -14,6 +14,9 @@
     "url": "git+https://github.com/bernardoforcillo/bernardoforcillo-com.git",
     "directory": "packages/vite-seo"
   },
+  "engines": {
+    "node": ">=20.19"
+  },
   "publishConfig": {
     "access": "public",
     "provenance": true

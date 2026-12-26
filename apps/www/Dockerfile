@@ -37,6 +37,9 @@ FROM base AS builder
 COPY --from=deps /app/out/json/ .
 RUN pnpm install --frozen-lockfile
 COPY --from=deps /app/out/full/ .
+# Again, now that the sources are here: a workspace bin whose file was absent
+# at the first install (vite-seo's) is only linked by a later one.
+RUN pnpm install --frozen-lockfile --offline
 RUN pnpm turbo build --filter=@bernardoforcillo-com/www...
 # pages.json is the sitemap plugin's sidecar, removed by the app's own
 # scripts/clean-dist.mjs. Assert it rather than re-deleting it, so a regression
@@ -45,7 +48,9 @@ RUN test ! -e apps/www/dist/client/pages.json \
   && test -f apps/www/dist/client/index.html \
   && test -f apps/www/dist/client/404/index.html \
   && test -f apps/www/dist/client/sitemap.xml \
-  && test -f apps/www/dist/client/robots.txt
+  && test -f apps/www/dist/client/robots.txt \
+  && test -f apps/www/dist/client/site-manifest.json \
+  && test ! -e apps/www/dist/client/.vite-seo
 
 # ---------------------------------------------------------------------------
 # gobuilder: static binary embedding the prerendered site.
