@@ -1,7 +1,6 @@
 {
   "name": "@bernardoforcillo/vite-seo",
-  "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Next.js-style Metadata API for TanStack Router and Vite",
   "type": "module",
   "license": "MIT",
@@ -12,13 +11,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bernardoforcillo/web-packages.git",
+    "url": "git+https://github.com/bernardoforcillo/bernardoforcillo-com.git",
     "directory": "packages/vite-seo"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
-  "files": ["bin", "dist", "changelog.md"],
+  "files": ["bin", "dist", "schema", "changelog.md", "readme.md", "license.md"],
   "bin": {
     "vite-seo": "./bin/vite-seo.js"
   },
