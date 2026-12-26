@@ -39,6 +39,8 @@ const baseSchema = {
   description: z.string().min(1),
   date: isoDate,
   content: z.string(),
+  /** Old paths of this page; each gets a 301 to it. See src/content/redirects.ts. */
+  redirectFrom: z.array(z.string().startsWith('/')).default([]),
 };
 
 /**
