@@ -1,3 +1,4 @@
+export type * from './manifest/types';
 export type * from './types';
 export type * as Schema from './schema';
 export type { Thing } from './schema';

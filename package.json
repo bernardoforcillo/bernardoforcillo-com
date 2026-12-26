@@ -46,7 +46,7 @@
     "node": ">=24"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,json}": ["biome check --write"]
+    "*.{ts,tsx,js,jsx,json}": ["biome check --write --no-errors-on-unmatched"]
   },
   "packageManager": "pnpm@10.6.2"
 }
