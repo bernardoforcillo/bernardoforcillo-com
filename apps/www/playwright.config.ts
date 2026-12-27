@@ -18,7 +18,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `${containerEngine} run --rm --name www-smoke -p ${port}:3000 -e GTM_ID=GTM-TCMCZB6B ${image}`,
+    command: `${containerEngine} run --rm --name www-smoke -p ${port}:3000 -e GTM_ID=GTM-TCMCZB6B -e POSTHOG_KEY=phc_smoke -e POSTHOG_HOST=https://posthog.invalid ${image}`,
     url: `http://127.0.0.1:${port}/healthz`,
     reuseExistingServer: false,
     timeout: 120_000,

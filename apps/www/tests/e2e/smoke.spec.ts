@@ -44,6 +44,11 @@ test('an unknown path returns a real 404 with the 404 page body', async ({
   expect(response?.status()).toBe(404);
   expect(response?.headers()['content-type']).toContain('text/html');
   await expect(page.locator('body')).toContainText('404');
+  // Markers of 404/index.html, so a home-page fallback cannot pass. Read them
+  // from the served bytes: hydration replaces the document title.
+  const html = await response?.text();
+  expect(html).toContain('Page not found - Bernardo Forcillo</title>');
+  expect(html).toContain('<meta name="robots" content="noindex,nofollow"/>');
 });
 
 test('/healthz is plain text ok', async ({ request }) => {
@@ -53,15 +58,17 @@ test('/healthz is plain text ok', async ({ request }) => {
   expect((await response.text()).trim()).toBe('ok');
 });
 
-test('/config.js exposes GTM_ID from the environment', async ({ request }) => {
+test('/config.js exposes the allowlisted environment, revalidated each time', async ({
+  request,
+}) => {
   const response = await request.get('/config.js');
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain(
     'application/javascript',
   );
-  expect(response.headers()['cache-control']).toBe('no-store');
+  expect(response.headers()['cache-control']).toBe('no-cache');
   expect((await response.text()).trim()).toBe(
-    'globalThis.__APP_CONFIG__=Object.freeze({"GTM_ID":"GTM-TCMCZB6B"});',
+    'globalThis.__APP_CONFIG__=Object.freeze({"GTM_ID":"GTM-TCMCZB6B","POSTHOG_KEY":"phc_smoke","POSTHOG_HOST":"https://posthog.invalid"});',
   );
 });
 
@@ -91,4 +98,73 @@ test('navigation after hydration stays client side', async ({ page }) => {
     () => (window as unknown as { __navMarker?: number }).__navMarker,
   );
   expect(marker).toBe(1);
+});
+
+test('HSTS covers one year, without subdomains or preload', async ({
+  request,
+}) => {
+  const response = await request.get('/');
+  expect(response.headers()['strict-transport-security']).toBe(
+    'max-age=31536000',
+  );
+});
+
+test('the www host redirects to the apex', async ({ request }) => {
+  const response = await request.get('/about?x=1', {
+    headers: { host: 'www.bernardoforcillo.com' },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(301);
+  expect(response.headers().location).toBe(
+    'https://bernardoforcillo.com/about?x=1',
+  );
+});
+
+test('a trailing slash redirects to the bare path', async ({ request }) => {
+  const response = await request.get('/about/', { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers().location).toBe('/about');
+});
+
+test('a markdown twin names its HTML page as canonical', async ({
+  request,
+}) => {
+  const response = await request.get('/about.md');
+  expect(response.status()).toBe(200);
+  expect(response.headers().link).toBe(
+    '<https://bernardoforcillo.com/about>; rel="canonical"',
+  );
+});
+
+test('a renamed post redirects once and keeps the query', async ({
+  request,
+}) => {
+  const response = await request.get(
+    '/blog/security/cra-for-ctos?utm_source=linkedin',
+    { maxRedirects: 0 },
+  );
+  expect(response.status()).toBe(301);
+  const location = '/blog/security/cra-engineering?utm_source=linkedin';
+  expect(response.headers().location).toBe(location);
+  // One hop: the target answers itself instead of redirecting again.
+  const target = await request.get(location, { maxRedirects: 0 });
+  expect(target.status()).toBe(200);
+});
+
+test('site-manifest.json is served as version 2', async ({ request }) => {
+  const response = await request.get('/site-manifest.json');
+  expect(response.status()).toBe(200);
+  expect((await response.json()).version).toBe(2);
+});
+
+test('/config.js is not part of the manifest or the sitemap', async ({
+  request,
+}) => {
+  const config = await request.get('/config.js');
+  expect(config.headers()['cache-control']).not.toContain('immutable');
+  for (const path of ['/site-manifest.json', '/sitemap.xml']) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).not.toContain('config.js');
+  }
 });
