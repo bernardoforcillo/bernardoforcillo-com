@@ -78,7 +78,7 @@ Publisher", choose GitHub Actions:
 | Organization or user | `bernardoforcillo` |
 | Repository | `bernardoforcillo-com` |
 | Workflow filename | `release-vite-seo.yaml` |
-| Environment name | empty |
+| Environment name | `npm` |
 | Allowed actions | include `npm publish` |
 
 Then delete the `NPM_TOKEN` secret (`gh secret delete NPM_TOKEN`) and revoke the

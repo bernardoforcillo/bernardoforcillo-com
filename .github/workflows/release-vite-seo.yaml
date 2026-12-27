@@ -10,9 +10,10 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
-  id-token: write
 jobs:
-  publish:
+  # Installs, tests and packs with no publishing identity: dependency code and
+  # build scripts never run where an npm OIDC token can be minted.
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -20,6 +21,7 @@ jobs:
         with:
           # The whole history, to check the commit is on main.
           fetch-depth: 0
+          persist-credentials: false
       - name: Check the commit is on main
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
@@ -30,7 +32,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
       - name: Enable corepack
         run: corepack enable
       - name: Install dependencies
@@ -49,9 +50,39 @@ jobs:
             echo "::error::ref is $GITHUB_REF, package.json expects $expected"
             exit 1
           fi
-      - name: Publish
+      - name: Pack
         working-directory: packages/vite-seo
-        run: npm publish --provenance --access public
+        run: pnpm pack --pack-destination "$RUNNER_TEMP/package"
+      - name: Upload the tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-seo-package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Publishes the packed tarball and nothing else: no checkout, no install, no
+  # lifecycle scripts. The npm trusted publisher is bound to this environment.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Download the tarball
+        uses: actions/download-artifact@v4
+        with:
+          name: vite-seo-package
+          path: package
+      - name: Publish
+        run: npm publish package/*.tgz --provenance --access public --ignore-scripts
         env:
           # Only needed until the trusted publisher is set up (docs/releasing.md).
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
