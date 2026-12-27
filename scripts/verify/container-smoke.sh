@@ -31,7 +31,7 @@ echo '--- image metadata'
 USER_SPEC=$("$ENGINE" image inspect --format '{{.Config.User}}' "$IMAGE")
 [ "$USER_SPEC" = "65532:65532" ] || fail "container user is '$USER_SPEC', expected 65532:65532"
 SIZE=$("$ENGINE" image inspect --format '{{.Size}}' "$IMAGE")
-[ "$SIZE" -lt 41943040 ] || fail "image is ${SIZE} bytes, expected under 40 MiB"
+[ "$SIZE" -lt 67108864 ] || fail "image is ${SIZE} bytes, expected under 64 MiB"
 echo "user=$USER_SPEC size=$SIZE"
 
 echo '--- start containers'

@@ -142,9 +142,11 @@ test('the Dockerfile has the five expected stages and base images', () => {
 test('the Dockerfile copies the Go workspace explicitly', () => {
   const dockerfile = readText('apps/www/Dockerfile');
   assert.match(dockerfile, /COPY go\.work\* \.\//);
+  assert.ok(!dockerfile.includes('packages/static-server'));
+  // go.sum must be in place before the download that verifies against it.
   assert.match(
     dockerfile,
-    /COPY packages\/static-server \.\/packages\/static-server/,
+    /COPY apps\/www\/server\/go\.\* \.\/apps\/www\/server\/\r?\n[\s\S]*RUN go mod download/,
   );
   assert.match(dockerfile, /COPY apps\/www\/server \.\/apps\/www\/server/);
   assert.match(
@@ -163,6 +165,32 @@ test('the Dockerfile asserts the build output instead of repairing it', () => {
     !dockerfile.includes('rm -f apps/www/dist/client/pages.json'),
     'deleting pages.json here would mask a regression in clean-dist.mjs',
   );
+});
+
+test('site check blocks both the image build and pull requests', () => {
+  const command =
+    /go run github\.com\/bernardoforcillo\/amaro\/addons\/site\/cmd\/site check /;
+  const previous = [
+    '--previous https://bernardoforcillo.com/site-manifest.json',
+    '--previous https://bernardoforcillo.com/sitemap.xml',
+  ];
+  const dockerfile = readText('apps/www/Dockerfile');
+  const workflow = readText('.github/workflows/verify.yaml');
+  for (const text of [dockerfile, workflow]) {
+    assert.match(text, command);
+    for (const flag of previous) {
+      assert.ok(text.includes(flag), `missing ${flag}`);
+    }
+  }
+  assert.ok(
+    dockerfile.indexOf('cmd/site check') < dockerfile.indexOf('go build'),
+  );
+  assert.ok(
+    workflow.indexOf('pnpm build:web') < workflow.indexOf('cmd/site check'),
+  );
+  assert.match(workflow, /sarif_file: apps\/www\/server\/site-check\.sarif/);
+  assert.match(workflow, /go-version-file: 'apps\/www\/server\/go\.mod'/);
+  assert.match(workflow, /cache-dependency-path: 'apps\/www\/server\/go\.sum'/);
 });
 
 test('the Dockerfile carries no Next.js leftovers', () => {

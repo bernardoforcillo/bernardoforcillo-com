@@ -54,22 +54,25 @@ RUN test ! -e apps/www/dist/client/pages.json \
 
 # ---------------------------------------------------------------------------
 # gobuilder: static binary embedding the prerendered site.
-# go.work plus both module directories are copied explicitly; go:embed can only
-# reach files inside its own module, so dist/client lands in server/dist first.
+# go.work plus the server module are copied explicitly; go:embed can only reach
+# files inside its own module, so dist/client lands in server/dist first.
 # ---------------------------------------------------------------------------
 FROM golang:1.25-alpine AS gobuilder
 WORKDIR /src
 COPY go.work* ./
-COPY packages/static-server/go.* ./packages/static-server/
 COPY apps/www/server/go.* ./apps/www/server/
 WORKDIR /src/apps/www/server
 RUN go mod download
 WORKDIR /src
-COPY packages/static-server ./packages/static-server
 COPY apps/www/server ./apps/www/server
 COPY --from=builder /app/apps/www/dist/client ./apps/www/server/dist
 WORKDIR /src/apps/www/server
 RUN test -f dist/index.html
+# Blocks the deploy on a broken build. It runs from this module, so `go run`
+# uses the Amaro version go.mod pins. The --previous URLs are the live release.
+RUN go run github.com/bernardoforcillo/amaro/addons/site/cmd/site check ./dist \
+  --previous https://bernardoforcillo.com/site-manifest.json \
+  --previous https://bernardoforcillo.com/sitemap.xml
 RUN CGO_ENABLED=0 GOOS=linux go build \
   -trimpath -ldflags="-s -w" -o /out/server .
 
