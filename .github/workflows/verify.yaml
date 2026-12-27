@@ -49,6 +49,7 @@ jobs:
       # check runs in apps/www/Dockerfile.
       - name: Site check
         id: site-check
+        timeout-minutes: 5
         working-directory: apps/www/server
         run: >-
           go run github.com/bernardoforcillo/amaro/addons/site/cmd/site check ../dist/client
@@ -57,7 +58,7 @@ jobs:
           --format sarif --output site-check.sarif
       - name: Show the site check findings in code scanning
         # Pull requests from forks cannot write security events.
-        if: ${{ always() && steps.site-check.outcome != 'skipped' && github.event.pull_request.head.repo.fork != true }}
+        if: ${{ !cancelled() && hashFiles('apps/www/server/site-check.sarif') != '' && github.event.pull_request.head.repo.fork != true }}
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: apps/www/server/site-check.sarif

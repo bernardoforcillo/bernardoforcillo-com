@@ -32,11 +32,20 @@ async function redirectsDeclaredBy(file: string): Promise<string[]> {
     }
     return [];
   }
+  let redirectFrom: unknown;
   try {
-    return parse(frontmatter)?.redirectFrom ?? [];
+    redirectFrom = parse(frontmatter)?.redirectFrom;
   } catch (cause) {
     throw new Error(`${file}: invalid frontmatter`, { cause });
   }
+  if (redirectFrom === undefined || redirectFrom === null) return [];
+  if (
+    !Array.isArray(redirectFrom) ||
+    !redirectFrom.every((path) => typeof path === 'string')
+  ) {
+    throw new Error(`${file}: redirectFrom must be a list of paths`);
+  }
+  return redirectFrom;
 }
 
 /** A 301 for every old URL a content file lists under `redirectFrom`. */

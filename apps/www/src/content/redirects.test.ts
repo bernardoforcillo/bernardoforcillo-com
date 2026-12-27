@@ -93,6 +93,14 @@ describe('contentRedirects', () => {
     await expect(contentRedirects(dir)).rejects.toThrow(/open\.md/);
   });
 
+  it('redirectFrom that is not a list of paths throws naming the file', async () => {
+    await write('notes/scalar.md', 'redirectFrom: /old');
+
+    await expect(contentRedirects(dir)).rejects.toThrow(
+      /scalar\.md: redirectFrom must be a list of paths/,
+    );
+  });
+
   it('invalid YAML that declares redirectFrom throws naming the file', async () => {
     await write('notes/bad.md', 'redirectFrom: [/notes/old');
 
