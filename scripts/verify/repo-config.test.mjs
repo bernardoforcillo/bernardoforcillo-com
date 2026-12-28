@@ -167,6 +167,44 @@ test('the Dockerfile asserts the build output instead of repairing it', () => {
   );
 });
 
+// The lines of the Dockerfile RUN, or of the workflow step, that runs the check.
+const siteCheckBlock = (text, start) => {
+  const block = [...text.matchAll(start)]
+    .map((match) => match[0])
+    .find((candidate) => candidate.includes('cmd/site check'));
+  assert.ok(block, 'no block runs cmd/site check');
+  return block;
+};
+
+const dockerSiteCheck = () =>
+  siteCheckBlock(readText('apps/www/Dockerfile'), /^RUN (?:.*\\\r?\n)*.*$/gm);
+
+const workflowSiteCheck = () =>
+  siteCheckBlock(
+    readText('.github/workflows/verify.yaml'),
+    /^ {6}- .*(?:\r?\n(?: {8}.*)?)*/gm,
+  );
+
+// The first baseline is the live manifest, the second the sitemap it replaced.
+test('site check compares with the live manifest, then the live sitemap', () => {
+  for (const block of [dockerSiteCheck(), workflowSiteCheck()]) {
+    assert.deepEqual(
+      [...block.matchAll(/--previous[\s=]+(\S+)/g)].map((match) => match[1]),
+      [
+        'https://bernardoforcillo.com/site-manifest.json',
+        'https://bernardoforcillo.com/sitemap.xml',
+      ],
+    );
+  }
+});
+
+test('nothing swallows a failing site check', () => {
+  assert.ok(!workflowSiteCheck().includes('continue-on-error'));
+  for (const block of [dockerSiteCheck(), workflowSiteCheck()]) {
+    assert.ok(!/\|\|\s*true\b/.test(block), 'the site check ends in "|| true"');
+  }
+});
+
 test('site check blocks both the image build and pull requests', () => {
   const command =
     /go run github\.com\/bernardoforcillo\/amaro\/addons\/site\/cmd\/site check /;
