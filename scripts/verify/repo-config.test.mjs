@@ -219,3 +219,9 @@ test('only the deployment manifest changed under kubernetes/', () => {
   const service = readText('kubernetes/main/www/service.yaml');
   assert.match(service, /targetPort: 3000/);
 });
+
+// Without the leading "./" npm reads "package/x.tgz" as a GitHub shorthand.
+test('the release publishes the tarball as a local file spec', () => {
+  const workflow = readText('.github/workflows/release-vite-seo.yaml');
+  assert.match(workflow, /run: npm publish \.\/package\/\*\.tgz /);
+});
