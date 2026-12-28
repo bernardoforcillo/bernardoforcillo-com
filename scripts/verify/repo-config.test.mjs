@@ -263,3 +263,27 @@ test('the release publishes the tarball as a local file spec', () => {
   const workflow = readText('.github/workflows/release-vite-seo.yaml');
   assert.match(workflow, /run: npm publish \.\/package\/\*\.tgz /);
 });
+
+// The smoke tests run against a container image: without a build in the same
+// job they would test whatever image the runner happens to hold.
+test('CI builds the image, then runs the smoke and e2e tests against it', () => {
+  const workflow = readText('.github/workflows/verify.yaml');
+  const job = workflow.match(/^ {2}e2e:\r?\n(?:(?: {4}.*)?\r?\n)+/m)?.[0];
+  assert.ok(job, 'verify.yaml has no e2e job');
+
+  const steps = [
+    'docker build --load -t bernardoforcillo-com:smoke -f apps/www/Dockerfile .',
+    'sh scripts/verify/container-smoke.sh bernardoforcillo-com:smoke',
+    'playwright install --with-deps chromium',
+    'pnpm test:e2e',
+  ].map((command) => [command, job.indexOf(command)]);
+  for (const [command, at] of steps) {
+    assert.ok(at >= 0, `the e2e job does not run "${command}"`);
+  }
+  assert.deepEqual(
+    steps.map(([, at]) => at),
+    steps.map(([, at]) => at).sort((a, b) => a - b),
+  );
+  assert.match(job, /permissions:\r?\n {6}contents: read\r?\n {4}\S/);
+  assert.ok(!job.includes('continue-on-error'));
+});
