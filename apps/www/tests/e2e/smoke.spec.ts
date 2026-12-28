@@ -188,3 +188,19 @@ test('the 404 page is never served with 200', async ({ request }) => {
     expect(response.status(), path).toBe(status);
   }
 });
+
+test('the 404 title and robots survive hydration', async ({ page }) => {
+  await page.goto('/definitely-not-a-page');
+  // The served bytes are already right: wait until React has taken over.
+  await page.waitForFunction(() =>
+    Object.keys(document.body.firstElementChild ?? {}).some((key) =>
+      key.startsWith('__reactFiber'),
+    ),
+  );
+  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveTitle('Page not found - Bernardo Forcillo');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    'content',
+    'noindex,nofollow',
+  );
+});
