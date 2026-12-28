@@ -82,7 +82,7 @@ jobs:
           name: vite-seo-package
           path: package
       - name: Publish
-        run: npm publish package/*.tgz --provenance --access public --ignore-scripts
+        run: npm publish ./package/*.tgz --provenance --access public --ignore-scripts
         env:
           # Only needed until the trusted publisher is set up (docs/releasing.md).
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
