@@ -176,3 +176,15 @@ test('/index.html redirects to the root and keeps the query', async ({
   expect(response.status()).toBe(301);
   expect(response.headers().location).toBe('/?x=1');
 });
+
+// Neither the 404 page nor a markdown copy of it may answer 200: both would be
+// indexable.
+test('the 404 page is never served with 200', async ({ request }) => {
+  for (const [path, status] of [
+    ['/404', 404],
+    ['/404.md', 404],
+  ] as const) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(status);
+  }
+});
