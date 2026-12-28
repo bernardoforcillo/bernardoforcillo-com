@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { contentRedirects } from './redirects';
+import { contentRedirects, siteRedirects } from './redirects';
 
 let dir: string;
 
@@ -105,5 +105,16 @@ describe('contentRedirects', () => {
     await write('notes/bad.md', 'redirectFrom: [/notes/old');
 
     await expect(contentRedirects(dir)).rejects.toThrow(/bad\.md/);
+  });
+});
+
+describe('siteRedirects', () => {
+  it('sends the home page file name to the root, ahead of the content ones', async () => {
+    await write('notes/a-note.md', 'redirectFrom: [/notes/old-note]');
+
+    expect(await siteRedirects(dir)).toEqual([
+      { from: '/index.html', to: '/', status: 301 },
+      { from: '/notes/old-note', to: '/notes/a-note', status: 301 },
+    ]);
   });
 });

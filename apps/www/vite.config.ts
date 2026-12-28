@@ -4,7 +4,7 @@ import contentCollections from '@content-collections/vite';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { createAppConfig } from '@monorepo/vite-config';
 import { blogCategoryPages } from './scripts/blog-category-pages.mjs';
-import { contentRedirects } from './src/content/redirects.ts';
+import { siteRedirects } from './src/content/redirects.ts';
 
 const root = import.meta.dirname;
 
@@ -35,7 +35,7 @@ export default createAppConfig({
       manifest: {
         trailingSlash: 'never',
         aliasHosts: ['www.bernardoforcillo.com'],
-        redirects: () => contentRedirects(path.join(root, 'content')),
+        redirects: () => siteRedirects(path.join(root, 'content')),
         staticLastmod,
         // amaro/addons/site serves the .br/.gz sidecars by Accept-Encoding.
         precompress: true,

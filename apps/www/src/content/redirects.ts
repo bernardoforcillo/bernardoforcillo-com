@@ -91,3 +91,14 @@ export async function contentRedirects(
   }
   return [...redirects.values()];
 }
+
+/** Every redirect of the site: the fixed ones, then what the content declares. */
+export async function siteRedirects(
+  contentDir: string,
+): Promise<SiteRedirect[]> {
+  return [
+    // The file behind "/" is not a second URL of the home page.
+    { from: '/index.html', to: '/', status: 301 },
+    ...(await contentRedirects(contentDir)),
+  ];
+}

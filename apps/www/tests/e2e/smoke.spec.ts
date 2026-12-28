@@ -168,3 +168,11 @@ test('/config.js is not part of the manifest or the sitemap', async ({
     expect(await response.text()).not.toContain('config.js');
   }
 });
+
+test('/index.html redirects to the root and keeps the query', async ({
+  request,
+}) => {
+  const response = await request.get('/index.html?x=1', { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers().location).toBe('/?x=1');
+});
