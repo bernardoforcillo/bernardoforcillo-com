@@ -61,7 +61,7 @@ test('/healthz is plain text ok', async ({ request }) => {
 test('/config.js exposes the allowlisted environment, revalidated each time', async ({
   request,
 }) => {
-  const response = await request.get('/config.js');
+  const response = await request.get('/config.js', { maxRedirects: 0 });
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain(
     'application/javascript',
@@ -79,7 +79,7 @@ test('hashed assets are immutably cacheable', async ({ page, request }) => {
     .first()
     .getAttribute('src');
   expect(src).toBeTruthy();
-  const response = await request.get(src as string);
+  const response = await request.get(src as string, { maxRedirects: 0 });
   expect(response.status()).toBe(200);
   expect(response.headers()['cache-control']).toBe(
     'public, max-age=31536000, immutable',
@@ -103,7 +103,8 @@ test('navigation after hydration stays client side', async ({ page }) => {
 test('HSTS covers one year, without subdomains or preload', async ({
   request,
 }) => {
-  const response = await request.get('/');
+  const response = await request.get('/', { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
   expect(response.headers()['strict-transport-security']).toBe(
     'max-age=31536000',
   );
@@ -129,7 +130,7 @@ test('a trailing slash redirects to the bare path', async ({ request }) => {
 test('a markdown twin names its HTML page as canonical', async ({
   request,
 }) => {
-  const response = await request.get('/about.md');
+  const response = await request.get('/about.md', { maxRedirects: 0 });
   expect(response.status()).toBe(200);
   expect(response.headers().link).toBe(
     '<https://bernardoforcillo.com/about>; rel="canonical"',
@@ -160,7 +161,8 @@ test('site-manifest.json is served as version 2', async ({ request }) => {
 test('/config.js is not part of the manifest or the sitemap', async ({
   request,
 }) => {
-  const config = await request.get('/config.js');
+  const config = await request.get('/config.js', { maxRedirects: 0 });
+  expect(config.status()).toBe(200);
   expect(config.headers()['cache-control']).not.toContain('immutable');
   for (const path of ['/site-manifest.json', '/sitemap.xml']) {
     const response = await request.get(path);
@@ -193,8 +195,8 @@ test('the 404 title and robots survive hydration', async ({ page }) => {
   await page.goto('/definitely-not-a-page');
   // The served bytes are already right: wait until React has taken over.
   await page.waitForFunction(() =>
-    Object.keys(document.body.firstElementChild ?? {}).some((key) =>
-      key.startsWith('__reactFiber'),
+    [...document.body.children].some((element) =>
+      Object.keys(element).some((key) => key.startsWith('__reactFiber')),
     ),
   );
   await page.waitForLoadState('networkidle');
