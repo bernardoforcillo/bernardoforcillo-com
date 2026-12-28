@@ -43,14 +43,17 @@ RUN pnpm install --frozen-lockfile --offline
 RUN pnpm turbo build --filter=@bernardoforcillo-com/www...
 # pages.json (TanStack's sitemap sidecar, off here) and .vite-seo (inputs of
 # vite-seo finalize) must not ship. Assert it rather than delete it, so a
-# regression fails the image build instead of being papered over.
+# regression fails the image build instead of being papered over. A markdown
+# twin must exist for a real page (about.md) and never for the 404 page.
 RUN test ! -e apps/www/dist/client/pages.json \
   && test -f apps/www/dist/client/index.html \
   && test -f apps/www/dist/client/404/index.html \
   && test -f apps/www/dist/client/sitemap.xml \
   && test -f apps/www/dist/client/robots.txt \
   && test -f apps/www/dist/client/site-manifest.json \
-  && test ! -e apps/www/dist/client/.vite-seo
+  && test ! -e apps/www/dist/client/.vite-seo \
+  && test -f apps/www/dist/client/about.md \
+  && test ! -e apps/www/dist/client/404.md
 
 # ---------------------------------------------------------------------------
 # gobuilder: static binary embedding the prerendered site.
