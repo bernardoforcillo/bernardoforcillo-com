@@ -43,6 +43,12 @@ export type Site = {
   fromManifest: boolean;
 };
 
+/**
+ * Whether an HTML file is a whole document. Verification files and fragments
+ * have none of these tags.
+ */
+const isDocument = (html: string) => /<(html|head|body)[\s/>]/i.test(html);
+
 /** A page before it is read. */
 type Entry = { path: string; file: string; notFound: boolean };
 
@@ -310,8 +316,11 @@ export async function loadSite(
     : htmlEntries(files);
   for (const entry of entries) {
     if (site.byPath.has(entry.path)) continue;
+    const html = await read(entry.file);
+    // A route of the manifest is a page whatever it holds.
+    if (!manifest && !isDocument(html)) continue;
     const page: SitePage = {
-      ...scanPage(await read(entry.file)),
+      ...scanPage(html),
       ...entry,
       inSitemap: listed.has(site.origin + normalizePath(entry.path)),
     };

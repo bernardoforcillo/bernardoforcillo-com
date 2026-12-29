@@ -48,6 +48,17 @@ const manifest = (extra: object) =>
 const paths = (site: Site) => site.pages.map((p) => p.path);
 
 describe('loadSite', () => {
+  it('takes HTML with no html, head or body tag for no page', async () => {
+    const dist = await fixture({
+      'index.html': html('Home'),
+      'google123.html': 'google-site-verification: google123.html',
+      'part.html': '<header>Only a fragment</header>',
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(paths(site)).toEqual(['/']);
+    expect(isSitePath(site, '/google123.html')).toBe(true);
+  });
+
   it('loadSite maps html files to paths without a manifest', async () => {
     const dist = await fixture({
       'index.html': html('Home'),
