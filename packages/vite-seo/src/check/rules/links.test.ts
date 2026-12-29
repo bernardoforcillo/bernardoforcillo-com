@@ -57,6 +57,20 @@ describe('link rules', () => {
     expect(run(site)).toEqual([]);
   });
 
+  it('page-orphan takes a link to the .html file for a link to the page', () => {
+    const site = correctSite({
+      '/': correctPage('/', { body: links('/blog/post', '/guide/intro.html') }),
+      '/guide/intro': correctPage('/guide/intro'),
+    });
+    const intro = site.byPath.get('/guide/intro');
+    if (intro) intro.file = 'guide/intro.html';
+    site.files = new Set(
+      [...site.files].filter((f) => !f.startsWith('guide/')),
+    );
+    site.files.add('guide/intro.html');
+    expect(run(site)).toEqual([]);
+  });
+
   it('page-orphan fires on a page nothing links to or lists', () => {
     const site = correctSite({ '/alone': correctPage('/alone') });
     expect(run(site)).toEqual([['page-orphan', '/alone']]);

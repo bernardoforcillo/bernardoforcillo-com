@@ -1,5 +1,5 @@
 /** `<link rel=alternate hreflang>`. */
-import type { Site, SitePage } from '../../core/site';
+import { type Site, type SitePage, pageAt } from '../../core/site';
 import type { Rule, Severity } from '../types';
 import { ownPaths } from './resolve';
 import { indexable } from './subjects';
@@ -32,7 +32,7 @@ const rule = (
 const alternates = (site: Site, page: SitePage): SitePage[] =>
   page.hreflang.flatMap(({ href }) => {
     const found = ownPaths(site, page, href)
-      .map((path) => site.byPath.get(path))
+      .map((path) => pageAt(site, path))
       .find((other) => other !== undefined);
     return found && !found.notFound ? [found] : [];
   });

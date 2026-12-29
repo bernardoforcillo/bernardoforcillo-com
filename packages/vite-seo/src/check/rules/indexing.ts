@@ -1,5 +1,11 @@
 /** Canonicals and noindex. */
-import { type Site, type SitePage, redirectSource } from '../../core/site';
+import {
+  type Site,
+  type SitePage,
+  isDynamic,
+  pageAt,
+  redirectSource,
+} from '../../core/site';
 import { hostKey } from '../../manifest/hosts';
 import type { ResolvedConfig, Rule, Severity } from '../types';
 import { ownPaths } from './resolve';
@@ -30,10 +36,8 @@ function foreignHost(site: Site, page: SitePage): string | undefined {
 function canonicalTarget(site: Site, page: SitePage) {
   if (!page.canonical) return undefined;
   const paths = ownPaths(site, page, page.canonical);
-  const path = paths.find((p) => site.byPath.has(p)) ?? paths[0];
-  return path === undefined
-    ? undefined
-    : { path, target: site.byPath.get(path) };
+  const path = paths.find((p) => pageAt(site, p)) ?? paths[0];
+  return path === undefined ? undefined : { path, target: pageAt(site, path) };
 }
 
 /** A rule that judges each indexable page by itself. */
@@ -68,6 +72,7 @@ export const indexingRules: Rule[] = [
     const found = canonicalTarget(site, page);
     if (!found || (found.target && !found.target.notFound)) return undefined;
     if (ignored(found.path, ignore)) return undefined;
+    if (!found.target && isDynamic(site, found.path)) return undefined;
     const why =
       !found.target && redirectSource(site, found.path)
         ? 'redirects'

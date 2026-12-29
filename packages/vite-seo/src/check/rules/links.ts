@@ -3,6 +3,7 @@ import {
   type Site,
   type SitePage,
   isSitePath,
+  pageAt,
   redirectSource,
 } from '../../core/site';
 import type { Rule } from '../types';
@@ -22,7 +23,9 @@ function targets(site: Site, page: SitePage): string[] {
     const answered = paths.find(
       (path) => isSitePath(site, path) || redirectSource(site, path),
     );
-    return answered ?? paths[0] ?? [];
+    if (answered === undefined) return paths[0] ?? [];
+    // A link to the HTML file of a page is a link to the page.
+    return pageAt(site, answered)?.path ?? answered;
   });
   return [...new Set(found)];
 }

@@ -59,6 +59,26 @@ describe('indexing rules', () => {
     ]);
   });
 
+  it('canonical-not-found accepts the served .html file of a page', () => {
+    const site = correctSite({
+      '/guide/intro': correctPage('/guide/intro', {
+        canonical: 'https://example.com/guide/intro.html',
+      }),
+    });
+    const intro = site.byPath.get('/guide/intro');
+    if (intro) intro.file = 'guide/intro.html';
+    site.files.add('guide/intro.html');
+    expect(run(site)).toEqual([]);
+  });
+
+  it('canonical-not-found accepts a dynamic route', () => {
+    const site = correctSite(
+      { '/blog/post': correctPage('/blog/post', { canonical: '/posts/42' }) },
+      { dynamic: ['/posts/:id'] },
+    );
+    expect(run(site)).toEqual([]);
+  });
+
   it('canonical-noindex fires when the target is noindex', () => {
     const site = correctSite({
       '/thin': correctPage('/thin', { head: NOINDEX }),

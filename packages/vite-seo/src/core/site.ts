@@ -134,8 +134,32 @@ export function isSitePath(site: Site, path: string): boolean {
   return (
     site.byPath.has(target) ||
     forms.some((form) => site.files.has(form)) ||
-    site.dynamic.some((p) => matchPattern(trim(p), target) !== undefined)
+    isDynamic(site, target)
   );
+}
+
+/** Whether a dynamic route of the manifest answers `path`. */
+export function isDynamic(site: Site, path: string): boolean {
+  const trim = (p: string) => p.replace(/(?!^)\/$/, '');
+  const target = trim(path);
+  return site.dynamic.some((p) => matchPattern(trim(p), target) !== undefined);
+}
+
+const pagesByFile = new WeakMap<Site, Map<string, SitePage>>();
+
+/**
+ * The page `path` names: by its key, or by the HTML file it is served from,
+ * as "/guide/intro.html" for the page "/guide/intro".
+ */
+export function pageAt(site: Site, path: string): SitePage | undefined {
+  const page = site.byPath.get(path);
+  if (page || !/\.html\/?$/.test(path)) return page;
+  let byFile = pagesByFile.get(site);
+  if (!byFile) {
+    byFile = new Map(site.pages.map((p) => [p.file, p]));
+    pagesByFile.set(site, byFile);
+  }
+  return byFile.get(path.replace(/^\/|\/$/g, ''));
 }
 
 /** Whether a redirect of the manifest answers `path`. */
@@ -250,23 +274,40 @@ function sitemapLocs(xml: string): URL[] {
 const isIndex = (xml: string) =>
   /<sitemapindex[\s>]/.test(xml.replace(/<!--[\s\S]*?-->/g, ''));
 
+/** The files of the build that `urls` name. */
+const buildFiles = (site: Site, urls: string[]) =>
+  urls
+    .map((url) => ownPath(site, url, '/')?.slice(1))
+    .filter((file): file is string => !!file && site.files.has(file));
+
 /**
- * What sitemap.xml lists, as origin plus decoded path. A sitemap index is
- * followed one level, into those of its sitemaps that are files of the build.
+ * What the sitemaps list, as origin plus decoded path: sitemap.xml,
+ * sitemap-index.xml and those robots.txt names. A sitemap index is followed
+ * one level, into those of its sitemaps that are files of the build.
  */
 async function listedUrls(
   site: Site,
   read: (file: string) => Promise<string>,
 ): Promise<Set<string>> {
-  if (!site.files.has('sitemap.xml')) return new Set();
-  const xml = await read('sitemap.xml');
-  let locs = sitemapLocs(xml);
-  if (isIndex(xml)) {
-    const children = locs
-      .map((loc) => ownPath(site, loc.href, '/')?.slice(1))
-      .filter((file): file is string => !!file && site.files.has(file));
+  const roots = new Set([
+    ...['sitemap.xml', 'sitemap-index.xml'].filter((f) => site.files.has(f)),
+    ...buildFiles(site, site.robots?.sitemaps ?? []),
+  ]);
+  const locs: URL[] = [];
+  for (const root of roots) {
+    const xml = await read(root);
+    if (!isIndex(xml)) {
+      locs.push(...sitemapLocs(xml));
+      continue;
+    }
+    const children = buildFiles(
+      site,
+      sitemapLocs(xml).map((loc) => loc.href),
+    ).filter((file) => !roots.has(file));
     const sitemaps = await Promise.all(children.map(read));
-    locs = sitemaps.filter((child) => !isIndex(child)).flatMap(sitemapLocs);
+    locs.push(
+      ...sitemaps.filter((child) => !isIndex(child)).flatMap(sitemapLocs),
+    );
   }
   return new Set(
     locs.flatMap((url) => {
@@ -329,5 +370,11 @@ export async function loadSite(
     site.pages.push(page);
   }
   site.pages.sort((a, b) => (a.path < b.path ? -1 : 1));
+  // A sitemap may list the page by the HTML file it is served from.
+  for (const url of listed) {
+    if (!url.startsWith(`${site.origin}/`)) continue;
+    const page = pageAt(site, url.slice(site.origin.length));
+    if (page) page.inSitemap = true;
+  }
   return site;
 }

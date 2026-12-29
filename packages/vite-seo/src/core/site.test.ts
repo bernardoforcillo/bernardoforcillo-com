@@ -255,6 +255,38 @@ describe('loadSite', () => {
     ]);
   });
 
+  it('matches sitemap URLs of the .html files of pages', async () => {
+    const dist = await fixture({
+      'index.html': html('Home'),
+      'guide/intro.html': html('Intro'),
+      'sitemap.xml': sitemap(
+        `${ORIGIN}/index.html`,
+        `${ORIGIN}/guide/intro.html`,
+      ),
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(site.pages.map((p) => [p.path, p.inSitemap])).toEqual([
+      ['/', true],
+      ['/guide/intro', true],
+    ]);
+  });
+
+  it('reads sitemap-index.xml and the Sitemap lines of robots.txt', async () => {
+    const dist = await fixture({
+      'a/index.html': html('A'),
+      'b/index.html': html('B'),
+      'sitemap-index.xml': `<sitemapindex><sitemap><loc>${ORIGIN}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
+      'sitemap-0.xml': sitemap(`${ORIGIN}/a/`),
+      'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}/extra.xml\n`,
+      'extra.xml': sitemap(`${ORIGIN}/b`),
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(site.pages.map((p) => [p.path, p.inSitemap])).toEqual([
+      ['/a', true],
+      ['/b', true],
+    ]);
+  });
+
   it('follows a sitemap index one level into the files of the build', async () => {
     const index = (...locs: string[]) =>
       `<sitemapindex>${locs.map((l) => `<sitemap><loc>${l}</loc></sitemap>`).join('')}</sitemapindex>`;
