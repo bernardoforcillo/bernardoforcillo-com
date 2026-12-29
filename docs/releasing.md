@@ -17,9 +17,34 @@ builds and type-checks the built package. It stops if the tagged commit is not o
    git push origin vite-seo@v0.2.0
    ```
 
+5. Approve the release on npmjs.com (see [Staged publishing](#staged-publishing)).
+   Until you do, the new version is not installable.
+
 A published version cannot be overwritten: fix forward with a new one. To retry a
 run that failed before publishing, re-run it, or run the workflow on the tag:
 `gh workflow run release-vite-seo.yaml --ref vite-seo@v0.2.0`.
+
+### Staged publishing
+
+The package uses npm's staged publishing: `npm publish` submits the version for
+review instead of releasing it. Open the package on npmjs.com, find the staged
+version and approve it (2FA). Then check that `latest` moved:
+
+```sh
+npm view @bernardoforcillo/vite-seo dist-tags --prefer-online
+```
+
+On the first publish npm also creates a `0.0.0-stage` placeholder and points
+`latest` at it until the real version is approved; installing then gives an
+empty package. The placeholder stays in the version list afterwards; deprecate
+it if you like:
+
+```sh
+npm deprecate @bernardoforcillo/vite-seo@0.0.0-stage "placeholder from staged publishing"
+```
+
+Right after a release, `npm install` can still fail with `ETARGET` because of
+your local npm cache; add `--prefer-online`.
 
 ## One-time npm setup
 
@@ -28,6 +53,9 @@ npm accepts the identity of the workflow (OIDC), so no token is stored. You need
 publish rights on the `@bernardoforcillo` scope.
 
 ### First publish
+
+Done: 0.2.0 was published by hand on 2026-12-29. This section is kept for a new
+package.
 
 A trusted publisher is configured in the settings of a package, so the package
 must exist first. Publish the first version in one of these two ways.
@@ -47,7 +75,9 @@ the other way.
 
 **By hand, from your machine (no provenance for this version).**
 
-Publish from a commit that is on `main`, with a clean working tree:
+Publish from a commit that is on `main`, with a clean working tree. `publishConfig`
+asks for provenance, which npm can only produce in CI, so it must be turned off
+here:
 
 ```sh
 git switch main && git pull
@@ -66,7 +96,10 @@ git push origin vite-seo@v0.2.0
 
 The tag starts the workflow, which cannot publish an existing version: cancel
 that run (`gh run cancel`) or let it fail at the publish step. Do not re-run it;
-nothing on npm changes either way.
+nothing on npm changes either way. If no trusted publisher or `NPM_TOKEN` exists
+yet, it fails with `ENEEDAUTH`, which is just as harmless.
+
+Then approve the version (see [Staged publishing](#staged-publishing)).
 
 ### Trusted publisher
 
