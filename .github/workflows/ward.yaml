@@ -3,11 +3,9 @@ on:
   push:
     branches:
       - 'main'
-      - 'dev'
   pull_request:
     branches:
       - 'main'
-      - 'dev'
   # New advisories appear while the code stays still.
   schedule:
     - cron: '17 6 * * 1'
