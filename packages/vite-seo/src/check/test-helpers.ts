@@ -4,7 +4,7 @@ import type { Site, SitePage } from '../core/site';
 import { normalizePath } from '../manifest/path';
 
 const fileOf = (path: string) => {
-  if (path === '/404') return '404.html';
+  if (path === '/404' || path === '/404/') return '404.html';
   const dir = path.replace(/^\/|\/$/g, '');
   return dir ? `${dir}/index.html` : 'index.html';
 };

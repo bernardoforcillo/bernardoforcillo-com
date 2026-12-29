@@ -157,4 +157,14 @@ describe('siteFixture', () => {
     expect(fixture.byPath.get('/b')).toBe(fixture.pages[2]);
     expect(isSitePath(fixture, '/logo.png')).toBe(true);
   });
+
+  it('keeps the 404 page under trailingSlash always', () => {
+    const fixture = siteFixture(
+      { '/404': html() },
+      { trailingSlash: 'always' },
+    );
+    expect(fixture.pages.map((p) => [p.path, p.file, p.notFound])).toEqual([
+      ['/404/', '404.html', true],
+    ]);
+  });
 });
