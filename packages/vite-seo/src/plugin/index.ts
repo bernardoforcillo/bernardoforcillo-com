@@ -17,6 +17,17 @@ import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 import type { PrerenderOptions } from './prerender';
 import { manifestToJson, robotsToTxt, sitemapToXml } from './serialize';
 
+export { loadSite } from '../core/site';
+export type { Site, SitePage } from '../core/site';
+export { formatJson, formatSarif, formatText } from '../check/format';
+export { ALL_RULES, checkSite } from '../check/run';
+export type {
+  CheckConfig,
+  Finding,
+  Report,
+  Rule,
+  Severity,
+} from '../check/types';
 export { readManifestInputs } from '../manifest/collect';
 export type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 export type { SiteRedirect } from '../manifest/types';
