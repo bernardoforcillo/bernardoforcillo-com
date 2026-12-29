@@ -1,5 +1,11 @@
 # @bernardoforcillo/vite-seo
 
+## 0.2.1
+
+### Patch Changes
+
+- No changes to the package. First version published from CI through npm trusted publishing, with a provenance attestation that links it to the commit it was built from.
+
 ## 0.2.0
 
 First release on npm.
