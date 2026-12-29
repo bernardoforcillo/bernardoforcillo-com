@@ -145,4 +145,8 @@ describe('link rules', () => {
     });
     expect(run(site)).toEqual([]);
   });
+
+  it('link-broken fires on a link to the 404 page', () => {
+    expect(run(posting(['/404']))).toEqual([['link-broken', '/blog/post']]);
+  });
 });

@@ -49,7 +49,10 @@ export const linkRules: Rule[] = [
       perTarget(
         site,
         ignore,
-        (path) => !isSitePath(site, path) && !redirectSource(site, path),
+        (path) =>
+          // The 404 page is built, but its URL is not one the site answers.
+          site.byPath.get(path)?.notFound === true ||
+          (!isSitePath(site, path) && !redirectSource(site, path)),
         (path) => `broken link to ${path}`,
       ),
   },
