@@ -17,6 +17,8 @@ export type Page = {
   /** `og:*` and `article:*` meta, by property. */
   og: Record<string, string>;
   h1Count: number;
+  /** `<base href>`, which relative links are resolved against. */
+  base?: string;
   /** `<a href>` outside template and svg. */
   links: PageLink[];
   /** `<script type=application/ld+json>`. */
@@ -128,6 +130,9 @@ export function scanPage(html: string): Page {
     if (attr(link, 'type')?.toLowerCase() === 'text/markdown')
       page.markdownAlternate ??= href;
   }
+
+  const base = all('base[href]')[0];
+  if (base) page.base = attr(base, 'href');
 
   for (const a of all('a[href]')) {
     const link: PageLink = {

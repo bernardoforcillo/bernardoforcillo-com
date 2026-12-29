@@ -12,6 +12,18 @@ export function ownPaths(site: Site, page: SitePage, href: string): string[] {
   const eitherSlash = !site.fromManifest || site.trailingSlash === 'ignore';
   if (eitherSlash && page.path !== '/' && /\/index\.html$/.test(page.file))
     bases.push(`${page.path.replace(/\/$/, '')}/`);
-  const paths = bases.flatMap((base) => ownPath(site, href, base) ?? []);
+  const target = href.trim();
+  // A bare fragment is no link to another page, whatever <base> says.
+  if (target.startsWith('#')) return [];
+  const paths = bases.flatMap((base) => {
+    if (!page.base || !target) return ownPath(site, target, base) ?? [];
+    try {
+      const root = new URL(base.replace(/%/g, '%25'), site.origin);
+      const url = new URL(target, new URL(page.base, root));
+      return ownPath(site, url.href, base) ?? [];
+    } catch {
+      return [];
+    }
+  });
   return [...new Set(paths)];
 }
