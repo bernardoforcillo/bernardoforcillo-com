@@ -1,7 +1,7 @@
 import { FOCUS_RING, PageHeader } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { ArrowUpRight, BookOpen, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { blogPosts } from '~/content';
 import { CATEGORY_HUBS } from '~/content/hubs';
 import { formatDay, groupByMonth } from '~/lib/group-by-month';
@@ -40,6 +40,13 @@ export const Route = createFileRoute('/_default/blog/')({
 function BlogIndexPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const search = useRef<HTMLInputElement>(null);
+
+  // Words typed on the prerendered page, before React took over, only show in
+  // the field: search for them once.
+  useEffect(() => {
+    if (search.current?.value) setQuery(search.current.value);
+  }, []);
   const categories = [
     ...new Set(blogPosts.map((post) => post.categorySlug)),
   ].sort();
@@ -76,6 +83,7 @@ function BlogIndexPage() {
             className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-deep-blue-600'
           />
           <input
+            ref={search}
             type='search'
             aria-label='Search articles'
             value={query}

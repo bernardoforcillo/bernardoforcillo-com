@@ -410,24 +410,23 @@ test('the motto on the About page is fully lit once scrolled into view', async (
   page,
 }) => {
   await page.goto('/about');
+  // The clock only shows once the page is live and has settled its scroll.
+  await expect(page.locator('footer time')).toHaveText(/^\d{2}:\d{2}$/);
   const lines = page.locator('.motto strong');
   await expect(lines).toHaveCount(3);
+  const progress = () =>
+    lines.evaluateAll((all) =>
+      all.map((line) =>
+        Number(line.getAnimations()[0]?.effect?.getComputedTiming().progress),
+      ),
+    );
+  expect(await progress()).toEqual([0, 0, 0]);
   await page
     .locator('.motto')
     .evaluate((motto) =>
       motto.scrollIntoView({ block: 'start', behavior: 'instant' }),
     );
-  await expect
-    .poll(() =>
-      lines.evaluateAll((all) =>
-        all.every(
-          (line) =>
-            getComputedStyle(line).color ===
-            getComputedStyle(line.parentElement as Element).color,
-        ),
-      ),
-    )
-    .toBe(true);
+  await expect.poll(progress).toEqual([1, 1, 1]);
 });
 
 test('the project demos show the right command and route', async ({ page }) => {
