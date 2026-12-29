@@ -1,0 +1,72 @@
+/** Runs the rules over a built site and scores its pages. */
+import type { Site } from '../core/site';
+import type {
+  CheckConfig,
+  Finding,
+  Report,
+  ResolvedConfig,
+  Rule,
+} from './types';
+
+export const ALL_RULES: Rule[] = [];
+
+/** What is reported, alone among page findings, for a client-only SPA. */
+const SPA: Rule = {
+  id: 'no-prerendered-pages',
+  severity: 'warning',
+  docs: 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics',
+  check: () => [{ message: 'no prerendered pages; page rules skipped' }],
+};
+
+function isShell(site: Site): boolean {
+  const pages = site.pages.filter((page) => !page.notFound);
+  return pages.length > 0 && pages.every((page) => page.wordCount === 0);
+}
+
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function checkSite(
+  site: Site,
+  rules: Rule[],
+  config: CheckConfig = {},
+): Report {
+  const resolved: ResolvedConfig = {
+    rules: config.rules ?? {},
+    titleMaxLength: config.titleMaxLength ?? 70,
+    thinWords: config.thinWords ?? 200,
+  };
+  const shell = isShell(site);
+
+  const findings: Finding[] = [];
+  for (const rule of shell ? [SPA, ...rules] : rules) {
+    const severity = resolved.rules[rule.id] ?? rule.severity;
+    if (severity === 'off') continue;
+    for (const { page, message } of rule.check(site, resolved)) {
+      // A shell's pages have nothing to judge: only site findings count.
+      if (shell && page !== undefined) continue;
+      findings.push({
+        rule: rule.id,
+        severity,
+        ...(page !== undefined && { page }),
+        message,
+        docs: rule.docs,
+      });
+    }
+  }
+  // Site findings have no page, so they come first.
+  findings.sort(
+    (a, b) => compare(a.page ?? '', b.page ?? '') || compare(a.rule, b.rule),
+  );
+
+  const scores = site.pages
+    .map(({ path }) => {
+      const lost = findings
+        .filter((finding) => finding.page === path)
+        .reduce((sum, f) => sum + (f.severity === 'error' ? 25 : 5), 0);
+      return { page: path, score: Math.max(0, 100 - lost) };
+    })
+    .sort((a, b) => a.score - b.score || compare(a.page, b.page));
+
+  const errors = findings.filter((f) => f.severity === 'error').length;
+  return { findings, scores, errors, warnings: findings.length - errors };
+}
