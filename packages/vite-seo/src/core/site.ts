@@ -18,6 +18,8 @@ export type SitePage = Page & {
   file: string;
   notFound: boolean;
   inSitemap: boolean;
+  /** The path of the route's markdown alternate in the manifest. */
+  markdown?: string;
 };
 
 export type Site = {
@@ -51,7 +53,12 @@ const isDocument = (html: string) =>
   /<!doctype|<(html|head|body|title|meta)[\s/>]/i.test(html);
 
 /** A page before it is read. */
-type Entry = { path: string; file: string; notFound: boolean };
+type Entry = {
+  path: string;
+  file: string;
+  notFound: boolean;
+  markdown?: string;
+};
 
 const MANIFEST_FILE = 'site-manifest.json';
 
@@ -207,11 +214,17 @@ function manifestEntries(
     manifest.notFound === undefined ? undefined : inBuild(manifest.notFound);
   const entries: Entry[] = manifest.routes
     .filter((route) => route.kind === 'static' && route.file !== notFound)
-    .map((route) => ({
-      path: normalizePath(route.path, policy),
-      file: inBuild(route.file),
-      notFound: false,
-    }));
+    .map((route) => {
+      const markdown = route.alternates?.find(
+        (alt) => alt.type.toLowerCase() === 'text/markdown',
+      )?.path;
+      return {
+        path: normalizePath(route.path, policy),
+        file: inBuild(route.file),
+        notFound: false,
+        ...(markdown !== undefined && { markdown }),
+      };
+    });
   if (notFound !== undefined)
     entries.unshift({
       path: pathOfFile(notFound, policy),

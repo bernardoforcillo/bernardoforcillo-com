@@ -158,6 +158,26 @@ describe('loadSite', () => {
     expect(site.byPath.get('/a/')?.title).toBe('A');
   });
 
+  it('takes the markdown alternate of a manifest route', async () => {
+    const dist = await fixture({
+      'site-manifest.json': manifest({
+        routes: [
+          {
+            path: '/a',
+            file: 'a/index.html',
+            kind: 'static',
+            index: true,
+            alternates: [{ path: '/a.md', type: 'text/markdown' }],
+          },
+        ],
+      }),
+      'a/index.html': html('A'),
+      'a.md': '# A',
+    });
+    const site = await loadSite(dist);
+    expect(site.byPath.get('/a')?.markdown).toBe('/a.md');
+  });
+
   it('names a manifest file that is not in the build', async () => {
     const dist = await fixture({
       'site-manifest.json': manifest({

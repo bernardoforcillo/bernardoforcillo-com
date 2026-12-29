@@ -34,6 +34,15 @@ describe('geo rules', () => {
     ]);
   });
 
+  it('markdown-missing takes the markdown alternate of the manifest', () => {
+    const site = correctSite({
+      '/blog/post': correctPage('/blog/post', { markdown: '' }),
+    });
+    const page = site.byPath.get('/blog/post');
+    if (page) page.markdown = '/blog/post.md';
+    expect(run(site)).toEqual([]);
+  });
+
   it('markdown-missing fires when the alternate is not a file', () => {
     expect(post({ markdown: '/gone.md' })).toEqual([
       ['markdown-missing', '/blog/post'],

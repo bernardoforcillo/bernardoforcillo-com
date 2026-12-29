@@ -49,7 +49,8 @@ const articles = (page: SitePage) =>
 
 export const geoRules: Rule[] = [
   perPage('markdown-missing', 'https://llmstxt.org/', (page, site) => {
-    const href = page.markdownAlternate;
+    // The head's link, else the alternate the manifest serves in a header.
+    const href = page.markdownAlternate ?? page.markdown;
     if (!href) return 'the page has no markdown alternate';
     const isFile = ownPaths(site, page, href).some((path) =>
       site.files.has(path.slice(1)),
