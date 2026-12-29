@@ -1,5 +1,6 @@
 /** Every rule of `vite-seo check`. */
 import type { Rule } from '../types';
 import { headRules } from './head';
+import { indexingRules } from './indexing';
 
-export const RULES: Rule[] = [...headRules];
+export const RULES: Rule[] = [...headRules, ...indexingRules];
