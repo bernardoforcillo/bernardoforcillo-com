@@ -1,15 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { pageHead } from '~/lib/seo';
+import { notFoundHead } from '~/lib/seo/not-found-head';
 import { NotFound } from '~/templates/navigation/not-found';
 
 export const Route = createFileRoute('/_default/404')({
-  head: () =>
-    pageHead({
-      title: 'Page not found',
-      description: 'The page you were looking for does not exist.',
-      path: '/404',
-      noIndex: true,
-    }),
+  head: notFoundHead,
   component: NotFoundPage,
 });
 

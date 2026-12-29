@@ -87,6 +87,20 @@ describe('pageHead', () => {
     });
   });
 
+  it('keeps links followable on a noindex page that asks for it', () => {
+    const thin = pageHead({
+      title: 'Hello World',
+      description: 'A thin page.',
+      path: '/blog/engineering/hello-world',
+      noIndex: true,
+      follow: true,
+    });
+    expect(metaOf(thin)).toContainEqual({
+      name: 'robots',
+      content: 'noindex,follow',
+    });
+  });
+
   it('renders JSON-LD as a single ld+json script', () => {
     const withGraph = pageHead({
       description: 'Home.',

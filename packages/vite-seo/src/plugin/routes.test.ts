@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   H,
@@ -6,12 +5,8 @@ import {
   layered,
   noHeadTree,
 } from '../../test-fixtures/routes/cases';
-import {
-  routeTree,
-  sharedTree,
-  throwingTree,
-} from '../../test-fixtures/routes/tree';
-import { buildSeoRoutes, mergeHeads } from './routes';
+import { routeTree, throwingTree } from '../../test-fixtures/routes/tree';
+import { enumerateRoutes, mergeHeads } from './routes';
 
 const h = H;
 
@@ -62,19 +57,9 @@ describe('mergeHeads', () => {
   });
 });
 
-describe('buildSeoRoutes', () => {
-  it('matches the shared JSON fixture', async () => {
-    const expected = JSON.parse(
-      readFileSync(
-        new URL('../../test-fixtures/seo-routes.json', import.meta.url),
-        'utf8',
-      ),
-    );
-    const manifest = await buildSeoRoutes(sharedTree);
-    expect(JSON.parse(JSON.stringify(manifest))).toEqual(expected);
-  });
+describe('enumerateRoutes', () => {
   it('marks loader/beforeLoad/param routes dynamic without head', async () => {
-    const { routes } = await buildSeoRoutes(routeTree);
+    const routes = await enumerateRoutes(routeTree);
     for (const p of ['/posts/$postId', '/stats']) {
       const r = routes.find((x) => x.path === p)!;
       expect(r.dynamic).toBe(true);
@@ -82,22 +67,26 @@ describe('buildSeoRoutes', () => {
     }
   });
   it('a throwing head makes the route dynamic', async () => {
-    const { routes } = await buildSeoRoutes(throwingTree);
-    expect(routes).toEqual([{ path: '/boom', dynamic: true }]);
+    expect(await enumerateRoutes(throwingTree)).toEqual([
+      { path: '/boom', dynamic: true },
+    ]);
   });
 });
 
-const only = async (tree: unknown) => (await buildSeoRoutes(tree)).routes;
+const only = enumerateRoutes;
+const empty = { meta: [], links: [], scripts: [] };
 
-describe('buildSeoRoutes: chain semantics', () => {
+describe('enumerateRoutes: chain semantics', () => {
   it('emits a head-less static route with the root head when the root has one', async () => {
     const routes = await only(routeTree);
     const plain = routes.find((x) => x.path === '/plain')!;
     expect(plain.dynamic).toBe(false);
     expect(plain.head?.meta).toEqual([{ title: 'Site' }]);
   });
-  it('omits static routes when no head exists anywhere in the chain', async () => {
-    expect(await only(noHeadTree)).toEqual([]);
+  it('gives an empty head when no head exists anywhere in the chain', async () => {
+    const routes = await only(noHeadTree);
+    expect(routes.length).toBeGreaterThan(0);
+    for (const r of routes) expect(r.head).toEqual(empty);
   });
   it('ancestor loader makes descendants dynamic', async () => {
     const routes = await only(
@@ -188,7 +177,8 @@ describe('buildSeoRoutes: chain semantics', () => {
     ]);
   });
   it('a head returning undefined contributes nothing', async () => {
-    expect(await only(layered({}, {}, { head: () => undefined }))).toEqual([]);
+    const bare = await only(layered({}, {}, { head: () => undefined }));
+    expect(bare.find((x) => x.path === '/l/leaf')!.head).toEqual(empty);
     const routes = await only(
       layered(
         { head: () => H({ meta: [{ title: 'r' }] }) },
@@ -201,6 +191,6 @@ describe('buildSeoRoutes: chain semantics', () => {
     ]);
   });
   it('empty route tree gives no routes', async () => {
-    expect(await buildSeoRoutes(emptyTree)).toEqual({ version: 1, routes: [] });
+    expect(await only(emptyTree)).toEqual([]);
   });
 });

@@ -1,9 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { XMLValidator } from 'fast-xml-parser';
-import { build, createLogger, createServer } from 'vite';
+import { build, createBuilder, createLogger, createServer } from 'vite';
 import type { Rollup } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { viteSeo } from './index';
@@ -163,41 +169,114 @@ async function runFixture(
   return run(join(fixturesDir, name), options);
 }
 
-describe('viteSeo seo-routes.json', () => {
-  it('emits seo-routes.json from the default src/routeTree.gen.ts', async () => {
-    const { get } = await runFixture('default');
-    const raw = get('seo-routes.json')!;
-    expect(raw.endsWith('}\n')).toBe(true);
-    expect(raw).toContain('\n  "version": 1');
-    const manifest = JSON.parse(raw);
-    expect(manifest.version).toBe(1);
-    const paths = manifest.routes.map((r: { path: string }) => r.path).sort();
-    expect(paths).toEqual(['/', '/about', '/posts/$postId']);
-    const post = manifest.routes.find(
-      (r: { path: string }) => r.path === '/posts/$postId',
-    );
-    expect(post).toEqual({ path: '/posts/$postId', dynamic: true });
-    const about = manifest.routes.find(
-      (r: { path: string }) => r.path === '/about',
-    );
-    expect(about.dynamic).toBe(false);
-    expect(about.head.meta.length).toBeGreaterThan(0);
+const INPUTS = '.vite-seo/manifest-inputs.json';
+const withSite = { siteUrl: 'https://example.com' };
+
+describe('viteSeo manifest inputs', () => {
+  const inputs = (get: (name: string) => string | undefined) =>
+    JSON.parse(get(INPUTS)!) as {
+      origin: string;
+      templates: { path: string; dynamic: boolean }[];
+      redirects: unknown[];
+      lastmod: Record<string, string>;
+    };
+  const paths = (get: (name: string) => string | undefined) =>
+    inputs(get)
+      .templates.map((r) => r.path)
+      .sort();
+
+  it('plugin: no seo-routes.json emitted', async () => {
+    for (const options of [{}, withSite, { manifest: false as const }]) {
+      const { names } = await runFixture('default', options);
+      expect(names).not.toContain('seo-routes.json');
+    }
   }, 60000);
 
-  it('honours the routeTree option (relative path)', async () => {
-    const { get } = await runFixture('custom', { routeTree: 'src/tree.ts' });
-    expect(JSON.parse(get('seo-routes.json')!).version).toBe(1);
+  it('writes the inputs from the default src/routeTree.gen.ts', async () => {
+    const { get } = await runFixture('default', withSite);
+    expect(inputs(get).origin).toBe('https://example.com');
+    expect(paths(get)).toEqual(['/', '/about', '/posts/$postId']);
   }, 60000);
 
-  it('honours the routeTree option (absolute path)', async () => {
+  it('honours the routeTree option (relative and absolute path)', async () => {
     const abs = join(fixturesDir, 'custom', 'src', 'tree.ts');
-    const { get } = await runFixture('custom', { routeTree: abs });
-    expect(JSON.parse(get('seo-routes.json')!).routes.length).toBe(3);
+    for (const routeTree of ['src/tree.ts', abs]) {
+      const { get } = await runFixture('custom', { ...withSite, routeTree });
+      expect(paths(get)).toHaveLength(3);
+    }
   }, 60000);
 
-  it('emits nothing without a route tree file or option', async () => {
-    const { names } = await runFixture('none');
-    expect(names).not.toContain('seo-routes.json');
+  it('takes lastmod from sitemap.ts and does not emit sitemap.xml', async () => {
+    const root = site({
+      'src/sitemap.js': `export default [{ url: "https://example.com/a", lastModified: "2026-01-02" }];`,
+      'src/robots.js': `export default { rules: { userAgent: "*" } };`,
+    });
+    const { get, names } = await run(root, {
+      ...withSite,
+      manifest: { redirects: () => [{ from: '/old', to: '/a' }] },
+    });
+    expect(inputs(get).lastmod).toEqual({ '/a': '2026-01-02' });
+    expect(inputs(get).redirects).toEqual([
+      { from: '/old', to: '/a', status: 301 },
+    ]);
+    expect(names).not.toContain('sitemap.xml');
+    expect(get('robots.txt')).toContain('/sitemap.xml');
+  }, 60000);
+
+  it('manifest: false keeps sitemap.xml and writes no inputs', async () => {
+    const root = site({ 'src/sitemap.js': sitemapTs });
+    const { names } = await run(root, { ...withSite, manifest: false });
+    expect(names).toContain('sitemap.xml');
+    expect(names).not.toContain(INPUTS);
+  }, 60000);
+
+  it('without siteUrl warns once and leaves the other outputs', async () => {
+    const root = site({ 'src/sitemap.js': sitemapTs });
+    const warns: string[] = [];
+    const result = (await build({
+      root,
+      configFile: false,
+      customLogger: captureLogger(warns),
+      plugins: [viteSeo()],
+      build: { write: false, outDir: join(root, 'dist') },
+    })) as Rollup.RollupOutput;
+    const names = result.output.map((o) => o.fileName);
+    expect(warns.filter((w) => /manifest.*siteUrl/i.test(w))).toHaveLength(1);
+    expect(names).toContain('sitemap.xml');
+    expect(names).not.toContain(INPUTS);
+  }, 60000);
+
+  it('writes the inputs into the client outDir only', async () => {
+    const root = site({
+      'src/sitemap.js': sitemapTs,
+      'src/server.js': 'export default 1;',
+    });
+    const warns: string[] = [];
+    const builder = await createBuilder({
+      root,
+      configFile: false,
+      customLogger: captureLogger(warns),
+      plugins: [viteSeo(withSite)],
+      environments: {
+        client: { build: { outDir: join(root, 'dist/client') } },
+        ssr: {
+          build: {
+            outDir: join(root, 'dist/server'),
+            rollupOptions: { input: join(root, 'src/server.js') },
+          },
+        },
+      },
+    });
+    await builder.build(builder.environments.client!);
+    await builder.build(builder.environments.ssr!);
+    expect(existsSync(join(root, 'dist/client', INPUTS))).toBe(true);
+    expect(existsSync(join(root, 'dist/server', INPUTS))).toBe(false);
+    expect(existsSync(join(root, 'dist/server/sitemap.xml'))).toBe(false);
+  }, 60000);
+
+  it('emits nothing without a route tree file, conventions or content', async () => {
+    const { names } = await runFixture('none', withSite);
+    expect(names).not.toContain(INPUTS);
   }, 60000);
 
   it('fails naming the file when routeTree is not exported', async () => {
@@ -254,9 +333,8 @@ describe('viteSeo content-site build', () => {
     expect(feed).toContain('Hello: world &amp; co');
     expect(feed).not.toContain('Draft');
     expect(get('llms.txt')).toContain('https://example.com/blog/ciao');
-    expect(get('sitemap.xml')).toContain(
-      '<loc>https://example.com/blog/ciao</loc>',
-    );
+    expect(names).not.toContain('sitemap.xml');
+    expect(JSON.parse(get(INPUTS)!).lastmod).toEqual({});
     expect(names).not.toContain('atom.xml');
     expect(names).not.toContain('bozza.md');
     expect(get('blog/ciao.md')).toContain('Post body with ]]> and & inside.');
@@ -281,7 +359,7 @@ describe('viteSeo content-site build', () => {
     expect(full.indexOf('Welcome to the site.')).toBeLessThan(
       full.indexOf('ABOUT-ROUTE-TEXT'),
     );
-    expect(names).toContain('seo-routes.json');
+    expect(names).toContain(INPUTS);
   }, 60000);
 
   it('markdown.prerender false disables the pages', async () => {

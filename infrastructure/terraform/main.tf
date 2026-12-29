@@ -131,8 +131,15 @@ resource "google_cloud_run_v2_service" "website" {
   lifecycle {
     ignore_changes = [
       template[0].containers[0].image,
+      # infrastructure/cloudbuild.yaml sets GTM_ID, POSTHOG_KEY and
+      # POSTHOG_HOST on every deploy; without this an apply strips them and
+      # /config.js goes empty until the next deploy.
+      template[0].containers[0].env,
       template[0].labels,
       template[0].revision,
+      # Service-level scaling (not template.scaling above) is unused; the API
+      # echoes it back as zeros, so leaving it undeclared is a permanent diff.
+      scaling,
       client,
       client_version,
     ]
@@ -186,8 +193,8 @@ resource "google_cloudbuild_trigger" "deploy" {
     _REGION     = var.region
     _RUN_REGION = var.run_region
     _SERVICE    = var.service_name
-    _IMAGE   = local.image_base
-    _RUN_SA  = google_service_account.run.email
+    _IMAGE      = local.image_base
+    _RUN_SA     = google_service_account.run.email
   }
 
   depends_on = [

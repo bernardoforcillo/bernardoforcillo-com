@@ -1,0 +1,387 @@
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020';
+import { XMLParser } from 'fast-xml-parser';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { run } from '../bin/finalize';
+import { INPUTS_FILE } from './collect';
+import type { ManifestInputs } from './collect';
+import { finalizeManifest } from './finalize';
+import type { SiteRoute } from './types';
+
+const fixture = fileURLToPath(new URL('__fixtures__/dist', import.meta.url));
+const schema = JSON.parse(
+  await readFile(
+    new URL('../../schema/site-manifest.v2.schema.json', import.meta.url),
+    'utf8',
+  ),
+);
+const validate = new Ajv2020({ validateFormats: false }).compile(schema);
+
+let dist: string;
+let warnings: string[];
+
+beforeEach(async () => {
+  dist = await mkdtemp(join(tmpdir(), 'vite-seo-final-'));
+  await cp(fixture, dist, { recursive: true });
+  warnings = [];
+});
+afterEach(async () => {
+  await rm(dist, { recursive: true, force: true });
+});
+
+const template = (path: string, dynamic = false) => ({ path, dynamic });
+
+function inputs(
+  over: Partial<ManifestInputs> = {},
+  options: Partial<ManifestInputs['options']> = {},
+): ManifestInputs {
+  return {
+    origin: 'https://example.com',
+    options: {
+      trailingSlash: 'never',
+      aliasHosts: [],
+      precompress: true,
+      staticLastmod: '2026-01-10',
+      ...options,
+    },
+    templates: [
+      template('/'),
+      template('/about'),
+      template('/private'),
+      template('/404'),
+      template('/blog', true),
+      { ...template('/blog/$category/$post', true) },
+      template('/u/$id', true),
+      template('/docs/$', true),
+    ],
+    lastmod: {
+      '/blog/dev/first': '2026-03-01',
+      '/blog/dev/second': '2026-05-20T10:00:00Z',
+    },
+    sitemap: {},
+    redirects: [],
+    ...over,
+  };
+}
+
+const finalize = (value = inputs()) =>
+  finalizeManifest(dist, value, (w) => warnings.push(w));
+
+async function routes(value = inputs()): Promise<Map<string, SiteRoute>> {
+  const manifest = await finalize(value);
+  return new Map(manifest.routes.map((r) => [r.path, r]));
+}
+
+type Url = Record<string, unknown> & { loc: string };
+
+async function sitemap(): Promise<Url[]> {
+  const xml = await readFile(join(dist, 'sitemap.xml'), 'utf8');
+  const parsed = new XMLParser({
+    ignoreAttributes: false,
+    parseTagValue: false,
+    isArray: (name) => name === 'url',
+  }).parse(xml);
+  return parsed.urlset.url ?? [];
+}
+
+describe('finalizeManifest', () => {
+  it('makes one static route per index.html, without the 404 page', async () => {
+    const manifest = await finalize();
+    expect(manifest.routes.map((r) => [r.path, r.file, r.kind])).toEqual([
+      ['/', 'index.html', 'static'],
+      ['/about', 'about/index.html', 'static'],
+      ['/blog', 'blog/index.html', 'static'],
+      ['/blog/dev/first', 'blog/dev/first/index.html', 'static'],
+      ['/blog/dev/second', 'blog/dev/second/index.html', 'static'],
+      ['/private', 'private/index.html', 'static'],
+    ]);
+    expect(manifest.notFound).toBe('404/index.html');
+    expect(manifest).toMatchObject({
+      version: 2,
+      origin: 'https://example.com',
+      trailingSlash: 'never',
+    });
+    expect(Date.parse(manifest.generatedAt)).not.toBeNaN();
+    expect(
+      JSON.parse(await readFile(join(dist, 'site-manifest.json'), 'utf8')),
+    ).toEqual(manifest);
+  });
+
+  it('finalize: prerendered instance is static with its own canonical', async () => {
+    const route = (await routes()).get('/blog/dev/first');
+    expect(route).toMatchObject({
+      kind: 'static',
+      canonical: '/blog/dev/first',
+      index: true,
+    });
+    expect(route).not.toHaveProperty('head');
+  });
+
+  it('warns once about dynamic templates without instances and omits them', async () => {
+    await finalize();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('/u/:id');
+    expect(warnings[0]).toContain('/docs/*splat');
+    expect(warnings[0]).not.toContain('/blog');
+  });
+
+  it('finalize: noindex from meta tag', async () => {
+    expect((await routes()).get('/private')?.index).toBe(false);
+    expect((await sitemap()).map((u) => u.loc)).not.toContain(
+      'https://example.com/private',
+    );
+  });
+
+  it('drops the self canonical of a noindex page', async () => {
+    await writeFile(
+      join(dist, 'private/index.html'),
+      '<html><head><meta name="robots" content="noindex"><link rel="canonical" href="https://example.com/private"></head></html>',
+    );
+    expect((await routes()).get('/private')).not.toHaveProperty('canonical');
+  });
+
+  it('finalize: hub lastmod is max of children', async () => {
+    const map = await routes();
+    expect(map.get('/blog')?.lastmod).toBe('2026-05-20T10:00:00Z');
+    expect(map.get('/')?.lastmod).toBe('2026-05-20T10:00:00Z');
+  });
+
+  it('a hub with its own lastModified keeps it', async () => {
+    const map = await routes(inputs({ lastmod: { '/blog': '2025-01-01' } }));
+    expect(map.get('/blog')?.lastmod).toBe('2025-01-01');
+  });
+
+  it('dates a hub from its indexable pages own dates, not staticLastmod', async () => {
+    const map = await routes(
+      inputs(
+        {
+          lastmod: {
+            '/blog/dev/first': '2026-03-01',
+            '/private': '2026-09-09',
+          },
+        },
+        { staticLastmod: '2026-08-08' },
+      ),
+    );
+    expect(map.get('/')?.lastmod).toBe('2026-03-01');
+    expect(map.get('/blog')?.lastmod).toBe('2026-03-01');
+    expect(map.get('/blog/dev/second')?.lastmod).toBe('2026-08-08');
+  });
+
+  it('a hub whose pages have no date of their own uses staticLastmod', async () => {
+    const map = await routes(inputs({ lastmod: {} }));
+    expect(map.get('/blog')?.lastmod).toBe('2026-01-10');
+  });
+
+  it('names the file and the href of a malformed canonical', async () => {
+    await writeFile(
+      join(dist, 'about/index.html'),
+      '<html><head><link rel="canonical" href="https://["></head></html>',
+    );
+    await expect(finalize()).rejects.toThrow(
+      /about\/index\.html.*"https:\/\/\["/,
+    );
+  });
+
+  it('lists a static template without a page in the same warning', async () => {
+    const value = inputs();
+    value.templates.push(template('/ghost'));
+    await finalize(value);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('/ghost');
+    expect(warnings[0]).toContain('/u/:id');
+    expect(warnings[0]).not.toMatch(/\/about|\/404/);
+  });
+
+  it('finalize: static page uses staticLastmod', async () => {
+    expect((await routes()).get('/about')?.lastmod).toBe('2026-01-10');
+  });
+
+  it('has no lastmod without a source', async () => {
+    const map = await routes(inputs({}, { staticLastmod: undefined }));
+    expect(map.get('/about')).not.toHaveProperty('lastmod');
+  });
+
+  it('finalize: md alternate', async () => {
+    const map = await routes();
+    expect(map.get('/blog/dev/first')?.alternates).toEqual([
+      { path: '/blog/dev/first.md', type: 'text/markdown' },
+    ]);
+    expect(map.get('/about')).not.toHaveProperty('alternates');
+  });
+
+  it('applies the trailing slash policy, and reads lastmod in both forms', async () => {
+    const always = await routes(
+      inputs({ lastmod: {} }, { trailingSlash: 'always' }),
+    );
+    expect(always.get('/about/')?.file).toBe('about/index.html');
+    expect(always.get('/about/')?.canonical).toBe('/about/');
+    await rm(join(dist, 'sitemap.xml'));
+    const ignore = await routes(
+      inputs(
+        { lastmod: { '/about/': '2026-02-02' } },
+        { trailingSlash: 'ignore' },
+      ),
+    );
+    expect(ignore.get('/about')?.lastmod).toBe('2026-02-02');
+  });
+
+  it('finalize: sitemap has only indexable routes and no fragments', async () => {
+    await finalize(
+      inputs({
+        sitemap: {
+          '/about': {
+            url: '/about',
+            changeFrequency: 'monthly',
+            priority: 0.5,
+            alternates: {
+              languages: { it: '/it/about', de: 'https://example.de/about' },
+            },
+          },
+          '/private': { url: '/private' },
+          '/missing': { url: '/missing' },
+          '/about?x=1': { url: '/about?x=1' },
+          'https://other.example/': { url: 'https://other.example/' },
+        },
+      }),
+    );
+    const urls = await sitemap();
+    expect(urls.map((u) => u.loc)).toEqual([
+      'https://example.com/',
+      'https://example.com/about',
+      'https://example.com/blog',
+      'https://example.com/blog/dev/first',
+      'https://example.com/blog/dev/second',
+    ]);
+    expect(urls[1]).toMatchObject({
+      lastmod: '2026-01-10',
+      changefreq: 'monthly',
+      priority: '0.5',
+    });
+    const xml = await readFile(join(dist, 'sitemap.xml'), 'utf8');
+    expect(xml).toContain('hreflang="it" href="https://example.com/it/about"');
+    expect(xml).toContain('hreflang="de" href="https://example.de/about"');
+    const dropped = warnings.filter((w) => w.includes('sitemap'));
+    expect(dropped).toHaveLength(1);
+    for (const url of [
+      '/private',
+      '/missing',
+      '/about?x=1',
+      'https://other.example/',
+    ])
+      expect(dropped[0]).toContain(url);
+  });
+
+  it('TestFinalizeDetectsForeignSitemap', async () => {
+    const foreign = '<urlset/>';
+    await writeFile(join(dist, 'sitemap.xml'), foreign);
+    await expect(finalize()).rejects.toThrow(/sitemap\.enabled/);
+    // Nothing is written, and the other generator's file is left to be seen.
+    expect(await readFile(join(dist, 'sitemap.xml'), 'utf8')).toBe(foreign);
+    await expect(stat(join(dist, 'site-manifest.json'))).rejects.toThrow();
+  });
+
+  it('drops a stale sidecar of the sitemap it rewrites', async () => {
+    await writeFile(join(dist, 'sitemap.xml.br'), 'stale');
+    await finalize();
+    await expect(stat(join(dist, 'sitemap.xml.br'))).rejects.toThrow();
+  });
+
+  it('finalize: output validates against schema', async () => {
+    await finalize(
+      inputs(
+        { redirects: [{ from: '/old/:id', to: '/about', status: 308 }] },
+        { aliasHosts: ['www.example.com'] },
+      ),
+    );
+    validate(
+      JSON.parse(await readFile(join(dist, 'site-manifest.json'), 'utf8')),
+    );
+    expect(validate.errors).toBeNull();
+  });
+
+  it.each([
+    ['a prerendered instance', '/blog/dev/first', '/blog/dev/first'],
+    ['a pattern', '/blog/:category/:post', '/blog/dev/first'],
+    ['a splat', '/blog/*rest', '/blog/dev/first'],
+  ])('fails when %s redirect shadows a page', async (_, from, path) => {
+    await expect(
+      finalize(inputs({ redirects: [{ from, to: '/about', status: 301 }] })),
+    ).rejects.toThrow(`"${path}"`);
+  });
+
+  it('under "ignore" a redirect shadows either slash form, unless it only adds the slash', async () => {
+    const redirect = (to: string) =>
+      inputs(
+        { redirects: [{ from: '/about/', to, status: 301 }] },
+        { trailingSlash: 'ignore' },
+      );
+    await expect(finalize(redirect('/blog'))).rejects.toThrow('"/about"');
+    await expect(
+      finalize(redirect('https://example.com/about')),
+    ).resolves.toBeDefined();
+  });
+
+  it('fails when a redirect target is not a route', async () => {
+    await expect(
+      finalize(
+        inputs({ redirects: [{ from: '/old', to: '/nope', status: 301 }] }),
+      ),
+    ).rejects.toThrow('"/nope"');
+  });
+
+  it('fails when the notFound file does not exist', async () => {
+    await expect(
+      finalize(inputs({}, { notFound: '404.html' })),
+    ).rejects.toThrow('404.html');
+  });
+});
+
+describe('vite-seo finalize', () => {
+  const messages: string[] = [];
+  const log = (m: string) => messages.push(m);
+  beforeEach(() => {
+    messages.length = 0;
+  });
+
+  it('writes the outputs, precompresses them and removes .vite-seo', async () => {
+    await mkdir(join(dist, '.vite-seo'));
+    await writeFile(
+      join(dist, INPUTS_FILE),
+      JSON.stringify(
+        inputs({
+          redirects: Array.from({ length: 30 }, (_, i) => ({
+            from: `/old-page-number-${i}`,
+            to: '/about',
+            status: 301,
+          })),
+        }),
+      ),
+    );
+    expect(await run(['finalize', dist], log)).toBe(0);
+    await expect(stat(join(dist, '.vite-seo'))).rejects.toThrow();
+    await stat(join(dist, 'site-manifest.json.br'));
+    await stat(join(dist, 'assets/app.js.gz'));
+  });
+
+  it('exits 1 with a clear error without the inputs', async () => {
+    expect(await run(['finalize', dist], log)).toBe(1);
+    expect(messages.join('\n')).toContain('manifest-inputs.json');
+  });
+
+  it('exits 2 on a wrong command line', async () => {
+    expect(await run(['finalize'], log)).toBe(2);
+    expect(messages.join('\n')).toContain('vite-seo finalize <dist>');
+  });
+});

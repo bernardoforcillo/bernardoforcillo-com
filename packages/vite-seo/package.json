@@ -1,7 +1,6 @@
 {
   "name": "@bernardoforcillo/vite-seo",
-  "private": true,
-  "version": "0.1.0",
+  "version": "0.2.1",
   "description": "Next.js-style Metadata API for TanStack Router and Vite",
   "type": "module",
   "license": "MIT",
@@ -12,13 +11,20 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bernardoforcillo/web-packages.git",
+    "url": "git+https://github.com/bernardoforcillo/bernardoforcillo-com.git",
     "directory": "packages/vite-seo"
   },
-  "publishConfig": {
-    "access": "public"
+  "engines": {
+    "node": ">=20.19"
   },
-  "files": ["dist", "changelog.md"],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": ["bin", "dist", "schema", "changelog.md", "readme.md", "license.md"],
+  "bin": {
+    "vite-seo": "./bin/vite-seo.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -32,7 +38,9 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:dist-types": "tsc -p test-fixtures/dist-types/tsconfig.json",
+    "sync-schema": "node scripts/sync-schema.mjs"
   },
   "dependencies": {
     "linkedom": "^0.18.15",
@@ -62,6 +70,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/turndown": "^5.0.6",
+    "ajv": "^8.20.0",
     "fast-xml-parser": "^5.12.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

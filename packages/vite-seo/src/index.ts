@@ -1,6 +1,7 @@
+export type * from './manifest/types';
 export type * from './types';
-export type * as Schema from './schema';
-export type { Thing } from './schema';
+export type * as Schema from './schema/index.js';
+export type { Thing } from './schema/index.js';
 export { defineSeo } from './seo';
 export type { SeoInput } from './seo';
 export {

@@ -14,6 +14,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,8 +29,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: 'packages/static-server/go.mod'
-          cache-dependency-path: 'packages/static-server/go.sum'
+          go-version-file: 'apps/www/server/go.mod'
+          cache-dependency-path: 'apps/www/server/go.sum'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Lint and format
@@ -36,9 +39,59 @@ jobs:
         run: pnpm test:config
       - name: Unit tests
         run: pnpm test
+      - name: Published types
+        run: |
+          pnpm turbo build --filter=@bernardoforcillo/vite-seo
+          pnpm --filter @bernardoforcillo/vite-seo test:dist-types
       - name: Build the site
         run: pnpm build:web
       - name: Static quality checks
         run: node apps/www/scripts/assert-quality.mjs
+      # Exits non-zero on any error finding, in every output format. The same
+      # check runs in apps/www/Dockerfile.
+      - name: Site check
+        id: site-check
+        timeout-minutes: 5
+        working-directory: apps/www/server
+        run: >-
+          go run github.com/bernardoforcillo/amaro/addons/site/cmd/site check ../dist/client
+          --previous https://bernardoforcillo.com/site-manifest.json
+          --previous https://bernardoforcillo.com/sitemap.xml
+          --format sarif --output site-check.sarif
+      - name: Show the site check findings in code scanning
+        # Pull requests from forks cannot write security events.
+        if: ${{ !cancelled() && hashFiles('apps/www/server/site-check.sarif') != '' && github.event.pull_request.head.repo.fork != true }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: apps/www/server/site-check.sarif
       - name: Kubernetes manifests
         run: sh scripts/verify/k8s-check.sh
+  # The built container, as it is deployed: curl-level contract, then browser.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # The tests below only ever run the image built here. --load puts it in
+      # the local image store whichever buildx driver the runner defaults to.
+      - name: Build the image
+        run: docker build --load -t bernardoforcillo-com:smoke -f apps/www/Dockerfile .
+      - name: Container contract
+        run: sh scripts/verify/container-smoke.sh bernardoforcillo-com:smoke
+      - name: Install the browser
+        run: pnpm --filter @bernardoforcillo-com/www exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: pnpm test:e2e

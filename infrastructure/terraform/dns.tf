@@ -24,6 +24,23 @@ resource "google_dns_managed_zone" "apex" {
   depends_on = [google_project_service.enabled]
 }
 
+# www gets its own mapping: Cloud Run provisions a separate managed certificate
+# per mapped host, and serves www only so the Go server can answer it with a
+# 301 to the apex (AliasHosts in apps/www/server/main.go). A bare DNS record
+# without the mapping would reach Google's front end and fail TLS.
+resource "google_cloud_run_domain_mapping" "www" {
+  location = var.run_region
+  name     = "www.${var.domain}"
+
+  metadata {
+    namespace = var.project_id
+  }
+
+  spec {
+    route_name = google_cloud_run_v2_service.website.name
+  }
+}
+
 locals {
   mapping_records = google_cloud_run_domain_mapping.apex.status[0].resource_records
 }
@@ -36,6 +53,18 @@ resource "google_dns_record_set" "apex" {
   type         = each.value
   ttl          = 300
   rrdatas      = [for r in local.mapping_records : r.rrdata if r.type == each.value]
+}
+
+# A subdomain mapping asks for a CNAME (ghs.googlehosted.com.), read from the
+# mapping's status like the apex A/AAAA records above.
+resource "google_dns_record_set" "www" {
+  managed_zone = google_dns_managed_zone.apex.name
+  name         = "www.${google_dns_managed_zone.apex.dns_name}"
+  type         = "CNAME"
+  ttl          = 300
+  rrdatas = [
+    for r in google_cloud_run_domain_mapping.www.status[0].resource_records : r.rrdata if r.type == "CNAME"
+  ]
 }
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 {
   "extends": "@monorepo/tsconfig/vite-app.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "~/*": ["./src/*"],
       "content-collections": ["./.content-collections/generated"]

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { byDateDesc, countByCategory, mergeLatest, splitBlogPath } from './lib';
+import {
+  byDateDesc,
+  countByCategory,
+  groupPosts,
+  mergeLatest,
+  splitBlogPath,
+  toPostSummary,
+} from './lib';
 
 describe('byDateDesc', () => {
   it('sorts newest first', () => {
@@ -79,5 +86,90 @@ describe('mergeLatest', () => {
 
   it('returns an empty list when there is nothing', () => {
     expect(mergeLatest([], [], 3)).toEqual([]);
+  });
+});
+
+describe('toPostSummary', () => {
+  it('keeps only what a list row renders', () => {
+    const post = {
+      title: 'T',
+      description: 'D',
+      date: '2026-11-20',
+      updated: '2026-12-16',
+      categorySlug: 'security',
+      postSlug: 'cra-engineering',
+      html: '<p>long</p>',
+      content: 'long',
+    };
+    expect(toPostSummary(post)).toEqual({
+      title: 'T',
+      description: 'D',
+      date: '2026-11-20',
+      updated: '2026-12-16',
+      categorySlug: 'security',
+      postSlug: 'cra-engineering',
+    });
+  });
+
+  it('omits updated when the post has none', () => {
+    const summary = toPostSummary({
+      title: 'T',
+      description: 'D',
+      date: '2026-11-20',
+      categorySlug: 'c',
+      postSlug: 'p',
+    });
+    expect('updated' in summary).toBe(false);
+  });
+});
+
+describe('groupPosts', () => {
+  const posts = [{ postSlug: 'a' }, { postSlug: 'b' }, { postSlug: 'c' }];
+  const rest = { label: 'More', description: 'Everything else.' };
+
+  it('orders posts as the groups list them and collects the rest', () => {
+    const groups = groupPosts(
+      [{ label: 'Start here', description: 'x', posts: ['c', 'a'] }],
+      posts,
+      rest,
+    );
+    expect(
+      groups.map((g) => [g.label, g.posts.map((p) => p.postSlug)]),
+    ).toEqual([
+      ['Start here', ['c', 'a']],
+      ['More', ['b']],
+    ]);
+  });
+
+  it('adds no rest group when every post is placed', () => {
+    const groups = groupPosts(
+      [{ label: 'All', description: 'x', posts: ['a', 'b', 'c'] }],
+      posts,
+      rest,
+    );
+    expect(groups).toHaveLength(1);
+  });
+
+  it('throws on a slug the category does not contain', () => {
+    expect(() =>
+      groupPosts(
+        [{ label: 'G', description: 'x', posts: ['zzz'] }],
+        posts,
+        rest,
+      ),
+    ).toThrow(/no post "zzz"/);
+  });
+
+  it('throws on a post listed twice', () => {
+    expect(() =>
+      groupPosts(
+        [
+          { label: 'G', description: 'x', posts: ['a'] },
+          { label: 'H', description: 'x', posts: ['a'] },
+        ],
+        posts,
+        rest,
+      ),
+    ).toThrow(/listed twice/);
   });
 });

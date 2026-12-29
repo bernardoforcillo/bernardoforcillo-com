@@ -3,6 +3,8 @@ title: 'Engineering for the Cyber Resilience Act: Annex I, SBOMs and an evidence
 seoTitle: 'CRA engineering: Annex I requirements and SBOM'
 description: 'Cyber Resilience Act engineering: Annex I as requirements, a CRA-grade SBOM, updates, the cloud back end in scope and the technical file as a build output.'
 date: 2026-11-20
+redirectFrom:
+  - /blog/security/cra-for-ctos
 updated: 2026-12-16
 tags:
   - cyber resilience act

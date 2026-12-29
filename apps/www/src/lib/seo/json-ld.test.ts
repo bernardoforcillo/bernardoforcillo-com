@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
   buildCreativeWorkJsonLd,
   buildDefinedTermSetJsonLd,
   buildFaqJsonLd,
@@ -304,6 +305,29 @@ describe('buildCreativeWorkJsonLd with source code details', () => {
       version: '0.5.0',
       license: 'https://opensource.org/license/mit',
       codeRepository: 'https://github.com/bernardoforcillo/amaro',
+    });
+  });
+});
+
+describe('buildCollectionPageJsonLd', () => {
+  it('lists the hub pages as a positioned ItemList', () => {
+    const node = buildCollectionPageJsonLd({
+      name: 'Hub',
+      description: 'A hub.',
+      path: '/blog/security',
+      items: [
+        { name: 'A', path: '/blog/security/a' },
+        { name: 'B', path: '/blog/security/b' },
+      ],
+    });
+    expect(node['@type']).toBe('CollectionPage');
+    expect(node.url).toBe('https://bernardoforcillo.com/blog/security');
+    expect(node.mainEntity.numberOfItems).toBe(2);
+    expect(node.mainEntity.itemListElement[1]).toEqual({
+      '@type': 'ListItem',
+      position: 2,
+      name: 'B',
+      url: 'https://bernardoforcillo.com/blog/security/b',
     });
   });
 });

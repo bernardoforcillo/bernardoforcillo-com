@@ -37,34 +37,45 @@ FROM base AS builder
 COPY --from=deps /app/out/json/ .
 RUN pnpm install --frozen-lockfile
 COPY --from=deps /app/out/full/ .
+# Again, now that the sources are here: a workspace bin whose file was absent
+# at the first install (vite-seo's) is only linked by a later one.
+RUN pnpm install --frozen-lockfile --offline
 RUN pnpm turbo build --filter=@bernardoforcillo-com/www...
-# pages.json is the sitemap plugin's sidecar, removed by the app's own
-# scripts/clean-dist.mjs. Assert it rather than re-deleting it, so a regression
-# in that script fails the image build instead of being papered over.
+# pages.json (TanStack's sitemap sidecar, off here) and .vite-seo (inputs of
+# vite-seo finalize) must not ship. Assert it rather than delete it, so a
+# regression fails the image build instead of being papered over. A markdown
+# twin must exist for a real page (about.md) and never for the 404 page.
 RUN test ! -e apps/www/dist/client/pages.json \
   && test -f apps/www/dist/client/index.html \
   && test -f apps/www/dist/client/404/index.html \
   && test -f apps/www/dist/client/sitemap.xml \
-  && test -f apps/www/dist/client/robots.txt
+  && test -f apps/www/dist/client/robots.txt \
+  && test -f apps/www/dist/client/site-manifest.json \
+  && test ! -e apps/www/dist/client/.vite-seo \
+  && test -f apps/www/dist/client/about.md \
+  && test ! -e apps/www/dist/client/404.md
 
 # ---------------------------------------------------------------------------
 # gobuilder: static binary embedding the prerendered site.
-# go.work plus both module directories are copied explicitly; go:embed can only
-# reach files inside its own module, so dist/client lands in server/dist first.
+# go.work plus the server module are copied explicitly; go:embed can only reach
+# files inside its own module, so dist/client lands in server/dist first.
 # ---------------------------------------------------------------------------
 FROM golang:1.25-alpine AS gobuilder
 WORKDIR /src
 COPY go.work* ./
-COPY packages/static-server/go.* ./packages/static-server/
 COPY apps/www/server/go.* ./apps/www/server/
 WORKDIR /src/apps/www/server
 RUN go mod download
 WORKDIR /src
-COPY packages/static-server ./packages/static-server
 COPY apps/www/server ./apps/www/server
 COPY --from=builder /app/apps/www/dist/client ./apps/www/server/dist
 WORKDIR /src/apps/www/server
 RUN test -f dist/index.html
+# Blocks the deploy on a broken build. It runs from this module, so `go run`
+# uses the Amaro version go.mod pins. The --previous URLs are the live release.
+RUN go run github.com/bernardoforcillo/amaro/addons/site/cmd/site check ./dist \
+  --previous https://bernardoforcillo.com/site-manifest.json \
+  --previous https://bernardoforcillo.com/sitemap.xml
 RUN CGO_ENABLED=0 GOOS=linux go build \
   -trimpath -ldflags="-s -w" -o /out/server .
 

@@ -12,10 +12,12 @@ export {
 } from './site';
 export { absoluteUrl, formatSocialTitle, formatTitle } from './title';
 export { pageHead } from './page-head';
+export { THIN_PAGES, isIndexable, isThinPage } from './indexing';
 export type { PageHead, PageHeadInput } from './page-head';
 export {
   buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
   buildCreativeWorkJsonLd,
   buildDefinedTermSetJsonLd,
   buildFaqJsonLd,
@@ -28,6 +30,7 @@ export { extractDefinedTerms } from './glossary';
 export type {
   ArticleJsonLdInput,
   BreadcrumbItem,
+  CollectionPageJsonLdInput,
   CreativeWorkJsonLdInput,
   Entity,
 } from './json-ld';

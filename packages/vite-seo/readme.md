@@ -4,8 +4,9 @@ Next.js-style Metadata API for TanStack Router and Vite: describe the title,
 Open Graph, Twitter, canonical and JSON-LD of a page and get the `head` for your
 route. A Vite plugin generates `sitemap.xml`, `robots.txt`,
 `manifest.webmanifest`, RSS/Atom/JSON feeds, `llms.txt` / `llms-full.txt` and a
-markdown version of every page, plus a `seo-routes.json` manifest for the
-[`vite-serve`](../../crates/vite-serve/readme.md) server.
+markdown version of every page. After the build, `vite-seo finalize` writes a
+[site manifest](#site-manifest) (`site-manifest.json`) and `sitemap.xml` for the
+Go server [`amaro/addons/site`](https://github.com/bernardoforcillo/amaro/tree/v0.6.0/addons/site).
 
 ## Installation
 
@@ -156,11 +157,10 @@ example `headline: 5`). The schema.org types are there for autocompletion.
 
 ### `cache` directive
 
-`cache: { revalidate: 60 }` or `cache: false` is reserved: the directive is
-reported in the result of `head()` (`head.cache`) and carried into
-`seo-routes.json`, but TanStack Router drops unknown keys on the server path.
-By itself it has no effect; [`vite-serve`](../../crates/vite-serve/readme.md)
-turns it into a `Cache-Control` header.
+`cache: { revalidate: 60 }` or `cache: false` is reserved: it is reported in the
+result of `head()` (`head.cache`), but TanStack Router drops unknown keys on the
+server path, and the [site manifest](#site-manifest) does not carry it. It has no
+effect on HTTP caching.
 
 ## Vite plugin
 
@@ -187,6 +187,7 @@ Options:
 | `siteUrl` | none | Site origin, for example `https://example.com`. Used for the automatic `Sitemap:` line in `robots.txt` and to absolutise URLs in feeds, `llms.txt` and prerendered links. It must be an origin (no path). `metadataBase` is not read at build time. |
 | `routeTree` | `src/routeTree.gen.ts` if it exists | Module exporting `routeTree`, relative to the Vite root or absolute. |
 | `content` | none | `{ dir, baseUrl? }`: folder of markdown files, see [Content](#content). |
+| `manifest` | on when `siteUrl` is set | `false` or the options of the [site manifest](#site-manifest). Not to be confused with `manifest.ts`, the web app manifest. |
 | `markdown.prerender` | on when a route tree exists | `false`, `true` or `{ createRouter?, strict? }`, see [Markdown prerender](#markdown-prerender). |
 
 In dev, generated files are served by a middleware; in a build they are emitted
@@ -231,6 +232,14 @@ export default (): MetadataRoute.Manifest => ({
   icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }],
 });
 ```
+
+With `siteUrl` set and `manifest` not `false`, the build does not emit
+`sitemap.xml`: [`vite-seo finalize`](#site-manifest) writes it, and `sitemap.ts`
+only adds details to the pages found in the build. In `vite dev`, and with
+`manifest: false`, `sitemap.xml` is what `sitemap.ts` returns.
+
+With `siteUrl` set, a `lastModified` must be a `Date`, `YYYY-MM-DD` or an
+RFC 3339 date-time (`2026-01-31T10:00:00Z`); anything else fails the build.
 
 With `siteUrl` set, if `sitemap.ts` exists and `robots.ts` does not declare
 `sitemap`, the line `Sitemap: https://example.com/sitemap.xml` is appended to
@@ -353,7 +362,7 @@ This applies to `sitemap.ts`, `robots.ts`, `manifest.ts`, `feed.ts` and
 
 With a route tree (`src/routeTree.gen.ts` or `routeTree`), the plugin renders
 every **static** route to HTML, converts it to markdown and emits it as a
-`.md` file, so `vite-serve` can answer `Accept: text/markdown`. It is **on by
+`.md` file, which agents and crawlers can read next to the page. It is **on by
 default**; turn it off with `markdown: { prerender: false }`.
 
 ```ts
@@ -398,102 +407,120 @@ the build output: `/` is `index.md`, `/about` is `about.md`, and an entry
 coming from an `index.md` source is `<url>/index.md`. Each file starts with
 generated frontmatter (`title`, `url`, and `description` / `date` when present)
 followed by the body. A `.md` that would overwrite a generated file (`feed.xml`,
-`llms.txt`, `sitemap.xml`, `seo-routes.json`, ...) fails the build; so does two
+`llms.txt`, `sitemap.xml`, ...) fails the build; so does two
 entries mapping to the same file.
 
-`vite-serve` serves them at their direct URL (`/blog/hello.md`) and through
-`Accept: text/markdown` on `/blog/hello`.
+`amaro/addons/site` serves them at their direct URL (`/blog/hello.md`), with a
+`Link: <...>; rel="canonical"` header pointing back to the page. It does not
+negotiate them through `Accept: text/markdown`.
 
-## Route manifest (`seo-routes.json`)
+## Site manifest
 
-In a build the plugin also emits `seo-routes.json` in `outDir`, a manifest that
-describes the site routes and their `head`, meant to be read by a Rust server
-([`vite-serve`](../../crates/vite-serve/readme.md)). It is produced from
-`routeTree` (by default `src/routeTree.gen.ts`, if it exists; otherwise the
-manifest is not emitted).
+`site-manifest.json` (version 2) lists every page of the build with its file,
+whether it is indexable, its canonical URL, `lastmod` and markdown alternate,
+plus the redirects. [`amaro/addons/site`](https://github.com/bernardoforcillo/amaro/tree/v0.6.0/addons/site)
+serves a build from it. It needs `siteUrl` and is written in two steps:
 
-Contract, `version: 1`:
+1. `vite build` saves what only the build knows (routes, `sitemap.ts`,
+   redirects) to `.vite-seo/manifest-inputs.json` in the client output.
+2. `vite-seo finalize <dist>` reads the finished files, writes
+   `site-manifest.json` and `sitemap.xml`, precompresses text files to `.br` and
+   `.gz`, and removes `.vite-seo/`.
 
-```json
-{
-  "version": 1,
-  "routes": [
-    { "path": "/about", "dynamic": false, "head": { "meta": [], "links": [], "scripts": [] } },
-    { "path": "/posts/$postId", "dynamic": true }
-  ]
-}
-```
-
-- `path`: full route path, with parameters in TanStack form (`$postId`).
-- `dynamic`: `true` if the route has parameters, a `loader` or a `beforeLoad`
-  (along its chain), or if its `head` fails when evaluated. Static routes whose
-  merged head is empty are left out of `routes` altogether.
-- `head`: present only when `dynamic` is `false`. Dynamic routes carry no
-  `head`. A static route is emitted with the merged `head` of the whole chain,
-  from the root to the leaf (later entries replace those with the same key).
-
-### The `head` of a route
-
-Full example of a static route:
+Run `finalize` **last**, after everything that writes or changes files in the
+client output (prerender, image generation, cleanup):
 
 ```json
 {
-  "path": "/about",
-  "dynamic": false,
-  "head": {
-    "meta": [
-      { "title": "About | Site" },
-      { "name": "description", "content": "About us" },
-      { "property": "og:title", "content": "About | Site" }
-    ],
-    "links": [
-      { "rel": "canonical", "href": "https://example.com/about" },
-      { "rel": "alternate", "hrefLang": "en", "href": "https://example.com/en/about" }
-    ],
-    "scripts": [
-      { "type": "application/ld+json", "children": "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebPage\"}]}" }
-    ],
-    "cache": { "revalidate": 60 }
+  "scripts": {
+    "build": "vite build && vite-seo finalize dist/client"
   }
 }
 ```
 
-- `meta`: list of attribute to value maps. An entry with only the `title` key
-  becomes `<title>`; all others become `<meta>`.
-- `links`: list of attribute to value maps, rendered as `<link>`. The language
-  attribute is written `hrefLang` (not `hreflang`), as in React.
-- `scripts`: list of `{ type, children }`, rendered as `<script type="...">`.
-  For JSON-LD, `children` is the already serialized JSON string (with `<`
-  escaped as `\u003c`).
-- `cache`: optional. `false` means "do not cache" (`no-store`);
-  `{ "revalidate": n }` means a shared cache of `n` seconds
-  (`public, s-maxage=n`). The value is only carried in the manifest: whoever
-  reads it applies it, and the server configuration can override it.
-- Unknown keys are not allowed in routes and in `head`: the format is closed,
-  and a breaking change means a new `version` number.
+Only `finalize` may write `sitemap.xml`: it fails if the file is already there.
+With TanStack Start, set `sitemap.enabled` to `false`, and remove any
+`public/sitemap.xml` or script that generates one:
 
-### JSON Schema
-
-The contract is described by a JSON Schema (draft 2020-12) in the repository, in
-[`schema/seo-routes.schema.json`](schema/seo-routes.schema.json). Use it to
-validate the file in CI or in an editor, for example with `ajv`:
-
-```sh
-npx ajv-cli validate --spec=draft2020 \
-  -s node_modules/@bernardoforcillo/vite-seo/schema/seo-routes.schema.json \
-  -d dist/seo-routes.json
+```ts
+tanstackStart({
+  prerender: { enabled: true, crawlLinks: true },
+  sitemap: { enabled: false },
+});
 ```
 
-The schema forbids a `head` on dynamic routes and requires it on static ones.
-Note: the `schema/` folder is currently not part of the published package (the
-`files` field of `package.json` lists only `dist` and `changelog.md`), so the
-command above only works if you add it to `files` or use the file from the
-repository.
+Never deploy a build on which `finalize` did not run: `.vite-seo/` would still be
+in it.
 
-### `routeTree` option
+### Options
+
+```ts
+viteSeo({
+  siteUrl: "https://example.com",
+  manifest: {
+    trailingSlash: "never",
+    aliasHosts: ["www.example.com"],
+    redirects: [{ from: "/blog-old/:slug", to: "/blog/:slug", status: 301 }],
+    staticLastmod: "2026-01-31",
+  },
+});
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `trailingSlash` | `"never"` | `"never"`, `"always"` or `"ignore"`: the form of page URLs. |
+| `aliasHosts` | `[]` | Other bare hostnames that serve the site. |
+| `redirects` | `[]` | List, or a (possibly async) function returning it, of `{ from, to, status? }`. `from` and `to` accept `:name` (one segment) and a final `*name`; `status` is 301 (default) or 308. A redirect that shadows a page, or points to a path that is not one, fails. |
+| `staticLastmod` | none | `YYYY-MM-DD` for pages with no better date. |
+| `notFound` | `404.html`, else `404/index.html` | File served for unknown URLs. |
+| `precompress` | `true` | Write `.br` and `.gz` files. |
+
+`manifest: false` turns the manifest off; the build then emits `sitemap.xml`
+itself.
+
+### What ends up in it
+
+- The pages are the `index.html` files of the build, so every page must be
+  prerendered. Route templates with no page are left out, with a warning.
+- A page with `noindex` is `index: false` and stays out of `sitemap.xml`.
+- `lastmod` comes from `sitemap.ts`; else, for a page with pages under it, the
+  latest of their dates; else `staticLastmod`; else there is none. It is never
+  the build date.
+- `sitemap.ts` entries that are not an indexable page of the build are left out
+  of `sitemap.xml`, with a warning.
+
+The JSON Schema ships with the package as
+`schema/site-manifest.v2.schema.json`.
+
+### Serving and checking
+
+In Go (`go get github.com/bernardoforcillo/amaro@v0.6.0`), with `build` an
+`fs.FS` rooted at the client output:
+
+```go
+m, err := site.Load(build) // reads and validates site-manifest.json
+if err != nil {
+	log.Fatal(err)
+}
+app := amaro.New(amaro.WithRouter(routers.NewTrieRouter()))
+if err := site.Register(app, m, build, site.Options{HealthPath: "/healthz"}); err != nil {
+	log.Fatal(err)
+}
+```
+
+In CI, check the build against the previous release before deploying:
+
+```sh
+go run github.com/bernardoforcillo/amaro/addons/site/cmd/site@v0.6.0 \
+  check dist/client --previous https://example.com/site-manifest.json
+```
+
+Leave `--previous` out on the first release.
+
+## Route tree
 
 The `routeTree` option names the module exporting `routeTree`, relative to the
-Vite root or absolute:
+Vite root or absolute (default `src/routeTree.gen.ts`, if it exists):
 
 ```ts
 viteSeo({ routeTree: "src/routeTree.gen.ts" });
@@ -518,7 +545,7 @@ instances.
 - **Dev serves direct URLs only.** In `vite dev` the generated files
   (`/feed.xml`, `/atom.xml`, `/feed.json`, `/llms.txt`, `/llms-full.txt`,
   `/page.md`, ...) are served at their direct URL. There is no `Accept`
-  negotiation (that lives in `vite-serve`) and no hot reload of content files:
+  negotiation and no hot reload of content files:
   restart the dev server after editing them.
 - **No user aliases or plugins in the build-time loader.** Convention files, the
   route tree and the `createRouter` module are loaded with a minimal Vite SSR

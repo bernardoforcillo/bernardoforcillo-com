@@ -6,6 +6,7 @@ import { formatDate } from '~/lib/format-date';
 import {
   buildBreadcrumbJsonLd,
   buildCreativeWorkJsonLd,
+  isThinPage,
   pageHead,
 } from '~/lib/seo';
 import { ArticleFooter } from '~/templates/content/article-footer';
@@ -31,6 +32,9 @@ export const Route = createFileRoute('/_default/notes/$noteSlug')({
       path,
       type: 'article',
       publishedTime: note.date,
+      // Thin notes stay reachable and keep passing links, but out of the index.
+      noIndex: isThinPage(path),
+      follow: true,
       jsonLd: [
         buildCreativeWorkJsonLd({
           title: note.title,

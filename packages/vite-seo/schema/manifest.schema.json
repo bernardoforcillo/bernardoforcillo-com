@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/bernardoforcillo/kruvi/packages/vite-seo/schema/manifest.schema.json",
+  "$id": "https://github.com/bernardoforcillo/bernardoforcillo-com/packages/vite-seo/schema/manifest.schema.json",
   "title": "Web App Manifest",
   "description": "W3C Web Application Manifest, as accepted by MetadataRoute.Manifest in @bernardoforcillo/vite-seo.",
   "type": "object",

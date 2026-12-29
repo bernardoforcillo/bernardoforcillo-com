@@ -159,7 +159,6 @@ local/
 **/*.test
 **/*.out
 apps/www/server/server
-packages/static-server/coverage.out
 
 # Test reports
 playwright-report

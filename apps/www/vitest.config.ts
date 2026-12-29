@@ -8,6 +8,7 @@ export default defineConfig({
   // tsconfig's `jsx: react-jsx`, so no transform option is needed.
   // The i18n messages are generated, not committed: compile them before the
   // tests import them, with the same options as vite.config.ts.
+  define: { __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()) },
   plugins: [
     paraglideVitePlugin({
       project: './project.inlang',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAppConfig } from './index.js';
+import { buildStartOptions, createAppConfig } from './index.js';
 
 const config = createAppConfig({
   root: '/repo/apps/www',
@@ -56,5 +56,29 @@ describe('createAppConfig', () => {
     expect(names.indexOf('caller:first')).toBeLessThan(
       names.findIndex((name) => name.includes('react')),
     );
+  });
+});
+
+describe('buildStartOptions', () => {
+  const host = 'https://bernardoforcillo.com';
+
+  it('keeps the framework sitemap on by default', () => {
+    expect(buildStartOptions({ sitemapHost: host }).sitemap).toEqual({
+      enabled: true,
+      host,
+    });
+  });
+
+  it('turns the framework sitemap off for an app that owns its sitemap', () => {
+    expect(
+      buildStartOptions({ sitemapHost: host, frameworkSitemap: false }).sitemap
+        .enabled,
+    ).toBe(false);
+  });
+
+  it('keeps the crawl-and-fail prerender contract unless overridden', () => {
+    const { prerender } = buildStartOptions({ sitemapHost: host });
+    expect(prerender.crawlLinks).toBe(true);
+    expect(prerender.failOnError).toBe(true);
   });
 });

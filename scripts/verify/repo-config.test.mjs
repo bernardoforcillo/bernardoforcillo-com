@@ -31,10 +31,7 @@ test('root package.json keeps the engine shim and the turbo test script', () => 
 
 test('root package.json exposes the Go and e2e test scripts', () => {
   const pkg = readJson('package.json');
-  assert.equal(
-    pkg.scripts['test:go'],
-    'go test ./packages/static-server/... ./apps/www/server/...',
-  );
+  assert.equal(pkg.scripts['test:go'], 'go test ./apps/www/server/...');
   assert.equal(
     pkg.scripts['test:e2e'],
     'pnpm turbo test:e2e --filter=@bernardoforcillo-com/www',
@@ -74,14 +71,6 @@ test('turbo build outputs are complete and free of Next.js artifacts', () => {
 test('turbo exposes a non-cached test:e2e task', () => {
   const turbo = readJson('turbo.json');
   assert.equal(turbo.tasks['test:e2e']?.cache, false);
-});
-
-test('the Go library package is wired into turbo build, test and clean', () => {
-  const pkg = readJson('packages/static-server/package.json');
-  assert.equal(pkg.name, '@monorepo/static-server');
-  assert.equal(pkg.scripts.build, 'go build ./...');
-  assert.equal(pkg.scripts.test, 'go test ./...');
-  assert.equal(pkg.scripts.clean, 'go clean ./...');
 });
 
 test('biome leaves the generated route tree alone', () => {
@@ -153,9 +142,11 @@ test('the Dockerfile has the five expected stages and base images', () => {
 test('the Dockerfile copies the Go workspace explicitly', () => {
   const dockerfile = readText('apps/www/Dockerfile');
   assert.match(dockerfile, /COPY go\.work\* \.\//);
+  assert.ok(!dockerfile.includes('packages/static-server'));
+  // go.sum must be in place before the download that verifies against it.
   assert.match(
     dockerfile,
-    /COPY packages\/static-server \.\/packages\/static-server/,
+    /COPY apps\/www\/server\/go\.\* \.\/apps\/www\/server\/\r?\n[\s\S]*RUN go mod download/,
   );
   assert.match(dockerfile, /COPY apps\/www\/server \.\/apps\/www\/server/);
   assert.match(
@@ -174,6 +165,70 @@ test('the Dockerfile asserts the build output instead of repairing it', () => {
     !dockerfile.includes('rm -f apps/www/dist/client/pages.json'),
     'deleting pages.json here would mask a regression in clean-dist.mjs',
   );
+});
+
+// The lines of the Dockerfile RUN, or of the workflow step, that runs the check.
+const siteCheckBlock = (text, start) => {
+  const block = [...text.matchAll(start)]
+    .map((match) => match[0])
+    .find((candidate) => candidate.includes('cmd/site check'));
+  assert.ok(block, 'no block runs cmd/site check');
+  return block;
+};
+
+const dockerSiteCheck = () =>
+  siteCheckBlock(readText('apps/www/Dockerfile'), /^RUN (?:.*\\\r?\n)*.*$/gm);
+
+const workflowSiteCheck = () =>
+  siteCheckBlock(
+    readText('.github/workflows/verify.yaml'),
+    /^ {6}- .*(?:\r?\n(?: {8}.*)?)*/gm,
+  );
+
+// The first baseline is the live manifest, the second the sitemap it replaced.
+test('site check compares with the live manifest, then the live sitemap', () => {
+  for (const block of [dockerSiteCheck(), workflowSiteCheck()]) {
+    assert.deepEqual(
+      [...block.matchAll(/--previous[\s=]+(\S+)/g)].map((match) => match[1]),
+      [
+        'https://bernardoforcillo.com/site-manifest.json',
+        'https://bernardoforcillo.com/sitemap.xml',
+      ],
+    );
+  }
+});
+
+test('nothing swallows a failing site check', () => {
+  assert.ok(!workflowSiteCheck().includes('continue-on-error'));
+  for (const block of [dockerSiteCheck(), workflowSiteCheck()]) {
+    assert.ok(!/\|\|\s*true\b/.test(block), 'the site check ends in "|| true"');
+  }
+});
+
+test('site check blocks both the image build and pull requests', () => {
+  const command =
+    /go run github\.com\/bernardoforcillo\/amaro\/addons\/site\/cmd\/site check /;
+  const previous = [
+    '--previous https://bernardoforcillo.com/site-manifest.json',
+    '--previous https://bernardoforcillo.com/sitemap.xml',
+  ];
+  const dockerfile = readText('apps/www/Dockerfile');
+  const workflow = readText('.github/workflows/verify.yaml');
+  for (const text of [dockerfile, workflow]) {
+    assert.match(text, command);
+    for (const flag of previous) {
+      assert.ok(text.includes(flag), `missing ${flag}`);
+    }
+  }
+  assert.ok(
+    dockerfile.indexOf('cmd/site check') < dockerfile.indexOf('go build'),
+  );
+  assert.ok(
+    workflow.indexOf('pnpm build:web') < workflow.indexOf('cmd/site check'),
+  );
+  assert.match(workflow, /sarif_file: apps\/www\/server\/site-check\.sarif/);
+  assert.match(workflow, /go-version-file: 'apps\/www\/server\/go\.mod'/);
+  assert.match(workflow, /cache-dependency-path: 'apps\/www\/server\/go\.sum'/);
 });
 
 test('the Dockerfile carries no Next.js leftovers', () => {
@@ -201,4 +256,34 @@ test('only the deployment manifest changed under kubernetes/', () => {
 
   const service = readText('kubernetes/main/www/service.yaml');
   assert.match(service, /targetPort: 3000/);
+});
+
+// Without the leading "./" npm reads "package/x.tgz" as a GitHub shorthand.
+test('the release publishes the tarball as a local file spec', () => {
+  const workflow = readText('.github/workflows/release-vite-seo.yaml');
+  assert.match(workflow, /run: npm publish \.\/package\/\*\.tgz /);
+});
+
+// The smoke tests run against a container image: without a build in the same
+// job they would test whatever image the runner happens to hold.
+test('CI builds the image, then runs the smoke and e2e tests against it', () => {
+  const workflow = readText('.github/workflows/verify.yaml');
+  const job = workflow.match(/^ {2}e2e:\r?\n(?:(?: {4}.*)?\r?\n)+/m)?.[0];
+  assert.ok(job, 'verify.yaml has no e2e job');
+
+  const steps = [
+    'docker build --load -t bernardoforcillo-com:smoke -f apps/www/Dockerfile .',
+    'sh scripts/verify/container-smoke.sh bernardoforcillo-com:smoke',
+    'playwright install --with-deps chromium',
+    'pnpm test:e2e',
+  ].map((command) => [command, job.indexOf(command)]);
+  for (const [command, at] of steps) {
+    assert.ok(at >= 0, `the e2e job does not run "${command}"`);
+  }
+  assert.deepEqual(
+    steps.map(([, at]) => at),
+    steps.map(([, at]) => at).sort((a, b) => a - b),
+  );
+  assert.match(job, /permissions:\r?\n {6}contents: read\r?\n {4}\S/);
+  assert.ok(!job.includes('continue-on-error'));
 });

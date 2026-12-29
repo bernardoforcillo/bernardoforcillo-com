@@ -387,3 +387,43 @@ export const buildProfilePageJsonLd = (path: string) => ({
   mainEntity: PERSON_NODE,
   isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}/#website` },
 });
+
+export type CollectionPageJsonLdInput = {
+  name: string;
+  description: string;
+  /** Root-relative path of the hub. */
+  path: string;
+  /** The pages the hub lists, in the order it shows them. */
+  items: { name: string; path: string }[];
+};
+
+/**
+ * A hub page as a schema.org `CollectionPage` whose main entity is the
+ * `ItemList` of the pages it shows. Only list pages the hub actually links.
+ */
+export const buildCollectionPageJsonLd = ({
+  name,
+  description,
+  path,
+  items,
+}: CollectionPageJsonLdInput) => ({
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${absoluteUrl(path)}#collection`,
+  name,
+  description,
+  url: absoluteUrl(path),
+  inLanguage: 'en',
+  isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}/#website` },
+  author: PERSON_NODE,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: absoluteUrl(item.path),
+    })),
+  },
+});

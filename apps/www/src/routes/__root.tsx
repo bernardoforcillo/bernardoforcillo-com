@@ -11,12 +11,13 @@ import {
   SITE_URL,
   TITLE_DEFAULT,
 } from '~/lib/seo';
+import { notFoundHead } from '~/lib/seo/not-found-head';
 import appCss from '~/styles/global.css?url';
 import { NotFound } from '~/templates/navigation/not-found';
 import { SiteShell } from '~/templates/navigation/site-shell';
 
 export const Route = createRootRoute({
-  head: () => ({
+  head: ({ match }) => ({
     // There is no top-level `title` here: the head option returns only
     // { links, scripts, meta, styles }. The title lives inside `meta`, and the
     // deepest matching route's entry wins.
@@ -34,6 +35,13 @@ export const Route = createRootRoute({
       { name: 'publisher', content: SITE_NAME },
       // Matches the dark canvas, so mobile browser chrome blends with the page.
       { name: 'theme-color', content: '#0b1120' },
+      // An unknown URL (and a notFound() that bubbled up) has no leaf route to
+      // describe it, so the root repeats the 404 page's head. Without it,
+      // hydration would swap the prerendered title and noindex for the defaults
+      // above; the later entry wins.
+      // `match?.`: vite-seo calls this head without one at build time, and a
+      // head that throws there costs every page its markdown twin.
+      ...(match?._notFound ? (notFoundHead().meta ?? []) : []),
     ],
     // No rel="canonical" here. Links are not deduplicated across matched
     // routes, so a root canonical plus a leaf canonical emits two of them.
