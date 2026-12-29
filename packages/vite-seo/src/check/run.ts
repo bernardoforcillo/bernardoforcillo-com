@@ -1,5 +1,6 @@
 /** Runs the rules over a built site and scores its pages. */
 import type { Site } from '../core/site';
+import { RULES } from './rules';
 import type {
   CheckConfig,
   Finding,
@@ -8,7 +9,7 @@ import type {
   Rule,
 } from './types';
 
-export const ALL_RULES: Rule[] = [];
+export const ALL_RULES: Rule[] = RULES;
 
 /** What is reported, alone among page findings, for a client-only SPA. */
 const SPA: Rule = {
