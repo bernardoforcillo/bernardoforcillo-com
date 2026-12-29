@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { normalizePath } from '../manifest/path';
-import { type Site, loadSite, ownPath } from './site';
+import { type Site, isSitePath, loadSite, ownPath } from './site';
 
 const ORIGIN = 'https://example.com';
 const dirs: string[] = [];
@@ -60,6 +60,7 @@ describe('loadSite', () => {
     expect(site.aliasHosts).toEqual([]);
     expect(site.trailingSlash).toBe('never');
     expect(site.redirects).toEqual([]);
+    expect(site.dynamic).toEqual([]);
     expect(site.fromManifest).toBe(false);
     expect(site.byPath.get('/a')).toMatchObject({
       file: 'a/index.html',
@@ -123,6 +124,7 @@ describe('loadSite', () => {
     expect(site.aliasHosts).toEqual(['www.example.com']);
     expect(site.trailingSlash).toBe('always');
     expect(site.redirects).toEqual([{ from: '/old', to: '/a/' }]);
+    expect(site.dynamic).toEqual(['/p/:id']);
     expect(paths(site)).toEqual(['/', '/404/', '/a/']);
     expect(site.pages.map((p) => p.notFound)).toEqual([false, true, false]);
     expect(site.byPath.get('/a/')?.title).toBe('A');
@@ -188,6 +190,68 @@ describe('loadSite', () => {
       ['/c', false],
       ['/d', false],
     ]);
+  });
+
+  it('follows a sitemap index one level into the files of the build', async () => {
+    const index = (...locs: string[]) =>
+      `<sitemapindex>${locs.map((l) => `<sitemap><loc>${l}</loc></sitemap>`).join('')}</sitemapindex>`;
+    const dist = await fixture({
+      'a/index.html': html('A'),
+      'b/index.html': html('B'),
+      'c/index.html': html('C'),
+      'd/index.html': html('D'),
+      'sitemap.xml': index(
+        `${ORIGIN}/sitemaps/one.xml`,
+        `${ORIGIN}/nested.xml`,
+        `${ORIGIN}/missing.xml`,
+        'https://other.com/foreign.xml',
+      ),
+      'sitemaps/one.xml': sitemap(`${ORIGIN}/a`, `${ORIGIN}/b`),
+      'nested.xml': index(`${ORIGIN}/deep.xml`),
+      'deep.xml': sitemap(`${ORIGIN}/c`),
+      'foreign.xml': sitemap(`${ORIGIN}/d`),
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(site.pages.map((p) => [p.path, p.inSitemap])).toEqual([
+      ['/a', true],
+      ['/b', true],
+      ['/c', false],
+      ['/d', false],
+    ]);
+  });
+});
+
+describe('isSitePath', () => {
+  const site = {
+    byPath: new Map([['/a', {}]]),
+    files: new Set([
+      'index.html',
+      'feed.xml',
+      'docs/index.html',
+      'legacy.html',
+      'blog/café.md',
+    ]),
+    dynamic: ['/p/:id', '/files/*rest', '/q/:id/'],
+  } as unknown as Site;
+
+  it.each([
+    ['/a', true],
+    ['/', true],
+    ['/feed.xml', true],
+    ['/docs', true],
+    ['/docs/', true],
+    ['/legacy', true],
+    ['/blog/caf%C3%A9.md', true],
+    ['/p/1', true],
+    ['/p/1/', true],
+    ['/q/1', true],
+    ['/files/x/y', true],
+    ['/p', false],
+    ['/p/1/2', false],
+    ['/files', false],
+    ['/nope', false],
+  ])('%s is %s', (path, expected) => {
+    expect(isSitePath(site, path)).toBe(expected);
   });
 });
 

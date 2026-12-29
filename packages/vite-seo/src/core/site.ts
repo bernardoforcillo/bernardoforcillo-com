@@ -1,7 +1,11 @@
 /** A built site as the checks see it: its pages, files and routing. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { type TrailingSlash, normalizePath } from '../manifest/path';
+import {
+  type TrailingSlash,
+  matchPattern,
+  normalizePath,
+} from '../manifest/path';
 import { listFiles } from '../manifest/precompress';
 import type { SiteManifest } from '../manifest/types';
 import { type Page, scanPage } from './page';
@@ -25,6 +29,8 @@ export type Site = {
   /** Every file in dist, posix, relative. */
   files: Set<string>;
   redirects: { from: string; to: string }[];
+  /** The path patterns of the manifest's dynamic routes. */
+  dynamic: string[];
   /** The parsed robots.txt, if there is one. */
   robots?: Robots;
   fromManifest: boolean;
@@ -85,6 +91,25 @@ export function ownPath(
   )
     return undefined;
   return normalizePath(decode(url.pathname), site.trailingSlash);
+}
+
+/**
+ * Whether the site answers `path`: a page, a file of the build (also as
+ * `path/index.html` or `path.html`) or a dynamic route.
+ */
+export function isSitePath(site: Site, path: string): boolean {
+  const trim = (p: string) => p.replace(/(?!^)\/$/, '');
+  if (site.byPath.has(path)) return true;
+  const target = trim(decode(path));
+  const file = target.slice(1);
+  const forms = file
+    ? [file, `${file}/index.html`, `${file}.html`]
+    : ['index.html'];
+  return (
+    site.byPath.has(target) ||
+    forms.some((form) => site.files.has(form)) ||
+    site.dynamic.some((p) => matchPattern(trim(p), target) !== undefined)
+  );
 }
 
 const pathOfFile = (file: string, policy: TrailingSlash) =>
@@ -155,9 +180,9 @@ const ENTITIES: Record<string, string> = {
   apos: "'",
 };
 
-/** The absolute URLs of the `<loc>` elements, as origin plus decoded path. */
-function sitemapUrls(xml: string): Set<string> {
-  const urls = new Set<string>();
+/** The absolute URLs of the `<loc>` elements. */
+function sitemapLocs(xml: string): URL[] {
+  const urls: URL[] = [];
   const locs = xml
     .replace(/<!--[\s\S]*?-->/g, '')
     .matchAll(/<loc>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/loc>/g);
@@ -172,13 +197,38 @@ function sitemapUrls(xml: string): Set<string> {
       },
     );
     try {
-      const url = new URL(text.trim());
-      urls.add(url.origin + normalizePath(decode(url.pathname)));
+      urls.push(new URL(text.trim()));
     } catch {
       // A relative or broken <loc> names no page.
     }
   }
   return urls;
+}
+
+const isIndex = (xml: string) =>
+  /<sitemapindex[\s>]/.test(xml.replace(/<!--[\s\S]*?-->/g, ''));
+
+/**
+ * What sitemap.xml lists, as origin plus decoded path. A sitemap index is
+ * followed one level, into those of its sitemaps that are files of the build.
+ */
+async function listedUrls(
+  site: Site,
+  read: (file: string) => Promise<string>,
+): Promise<Set<string>> {
+  if (!site.files.has('sitemap.xml')) return new Set();
+  const xml = await read('sitemap.xml');
+  let locs = sitemapLocs(xml);
+  if (isIndex(xml)) {
+    const children = locs
+      .map((loc) => ownPath(site, loc.href, '/')?.slice(1))
+      .filter((file): file is string => !!file && site.files.has(file));
+    const sitemaps = await Promise.all(children.map(read));
+    locs = sitemaps.filter((child) => !isIndex(child)).flatMap(sitemapLocs);
+  }
+  return new Set(
+    locs.map((url) => url.origin + normalizePath(decode(url.pathname))),
+  );
 }
 
 export async function loadSite(
@@ -206,14 +256,15 @@ export async function loadSite(
       from,
       to,
     })),
+    dynamic: (manifest?.routes ?? [])
+      .filter((route) => route.kind === 'dynamic')
+      .map((route) => route.path),
     fromManifest: manifest !== undefined,
   };
   if (files.has('robots.txt'))
     site.robots = parseRobots(await read('robots.txt'));
 
-  const listed = files.has('sitemap.xml')
-    ? sitemapUrls(await read('sitemap.xml'))
-    : new Set<string>();
+  const listed = await listedUrls(site, read);
   const entries = manifest
     ? manifestEntries(manifest, files, site.trailingSlash)
     : htmlEntries(files);

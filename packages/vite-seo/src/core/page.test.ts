@@ -110,8 +110,7 @@ describe('scanPage', () => {
     const valid = { '@type': 'WebPage', name: 'A &amp; <b>' };
     const [bad, good] = scanPage(
       doc(
-        '<script type="application/ld+json">{"@type": }</script>' +
-          `<script type="application/ld+json">${JSON.stringify(valid)}</script>`,
+        `<script type="application/ld+json">{"@type": }</script><script type="application/ld+json">${JSON.stringify(valid)}</script>`,
       ),
     ).jsonLd;
     expect(bad?.raw).toBe('{"@type": }');
