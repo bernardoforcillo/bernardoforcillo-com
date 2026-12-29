@@ -1,6 +1,7 @@
 import { FOCUS_RING } from '@monorepo/components';
 import GanigaMark from '~/assets/icons/ganiga-mark';
 import { EXPERIENCE } from '../data';
+import { ROW_CLASS, RowList } from '../row-list';
 
 const LOGOS = { ganiga: GanigaMark };
 
@@ -15,33 +16,34 @@ export const ExperienceSection = () => (
     >
       Experience
     </h2>
-    <ul className='-mx-2 grid gap-1'>
-      {EXPERIENCE.map((item) => {
+    <RowList
+      rows={EXPERIENCE.map((item) => {
         const Logo = LOGOS[item.logo];
-        return (
-          <li key={item.company}>
+        return {
+          key: item.company,
+          content: (
             <a
               href={item.href}
               target='_blank'
               rel='noopener noreferrer'
-              className={`${FOCUS_RING} group grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl px-2 py-3 transition-colors hover:bg-deep-blue-50`}
+              className={`${ROW_CLASS} ${FOCUS_RING}`}
             >
-              <span className='project-icon flex size-10 items-center justify-center rounded-xl border border-deep-blue-200 bg-white'>
-                <Logo className='size-6.5' />
+              <span className='flex size-11 items-center justify-center rounded-xl border border-deep-blue-200 bg-white'>
+                <Logo className='size-7' />
               </span>
               <div className='min-w-0'>
-                <h3 className='text-[15px] font-medium tracking-tight'>
+                <h3 className='text-base font-medium tracking-tight'>
                   {item.role}
                 </h3>
-                <p className='text-sm leading-normal text-deep-blue-600'>
+                <p className='text-[15px] leading-normal text-deep-blue-600'>
                   {item.company}
                 </p>
               </div>
               <p className='text-[13px] text-deep-blue-600'>{item.period}</p>
             </a>
-          </li>
-        );
+          ),
+        };
       })}
-    </ul>
+    />
   </section>
 );

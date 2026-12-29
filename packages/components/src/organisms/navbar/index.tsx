@@ -31,7 +31,7 @@ export const Navbar: FC<Props> = ({ Link, items, pathname, cta }) => {
   const [hovered, setHovered] = useState<string | null>(null);
 
   return (
-    <header className='nav-pill sticky top-3 z-50 mx-auto mt-3 w-fit max-w-[calc(100%_-_16px)] sm:top-5 sm:mt-5'>
+    <header className='site-nav nav-pill sticky top-3 z-50 mx-auto mt-3 w-fit max-w-[calc(100%_-_16px)] sm:top-5 sm:mt-5'>
       <div className='flex max-w-full items-center gap-1 p-1.5 sm:gap-2 sm:p-2'>
         <nav aria-label='Main' className='min-w-0'>
           <MotionConfig reducedMotion='user'>

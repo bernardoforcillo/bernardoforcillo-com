@@ -64,6 +64,19 @@ function AttributionsPage() {
             </p>
           </li>
         </ul>
+        <h2 className='text-lg font-semibold tracking-tight'>Typeface</h2>
+        <p className='text-sm leading-6 text-deep-blue-600'>
+          The site is set in{' '}
+          <a
+            className={`${FOCUS_RING} rounded-sm text-azure-radiance-700 underline underline-offset-4`}
+            href='https://github.com/github/mona-sans'
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            Mona Sans
+          </a>{' '}
+          by GitHub, under the SIL Open Font License.
+        </p>
         <h2 className='text-lg font-semibold tracking-tight'>Icons</h2>
         <p className='text-sm leading-6 text-deep-blue-600'>
           The animated illustrations on the home page are drawn for this site.

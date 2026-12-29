@@ -7,17 +7,18 @@
 @source "../../../../packages/components/src";
 
 @font-face {
-  font-family: "Inter";
-  src: url("../assets/fonts/inter/variable-regular.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Mona Sans";
+  src: url("../assets/fonts/mona-sans/variable-regular.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Inter";
-  src: url("../assets/fonts/inter/variable-italic.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Mona Sans";
+  src: url("../assets/fonts/mona-sans/variable-italic.woff2") format("woff2");
+  font-weight: 200 900;
   font-style: italic;
   font-display: swap;
 }
@@ -27,6 +28,12 @@
     html {
       scroll-behavior: smooth;
     }
+  }
+
+  /* Mona Sans has a width axis: headings run slightly wider than the text. */
+  h1,
+  h2 {
+    font-stretch: 106%;
   }
 
   body {
@@ -168,14 +175,6 @@
   display: inline-block;
   vertical-align: -0.15em;
 }
-.project-icon {
-  transition: scale 260ms var(--ease-overshoot), rotate 260ms
-    var(--ease-overshoot);
-}
-.group:is(:hover, :focus-visible) .project-icon {
-  scale: 1.07;
-  rotate: -4deg;
-}
 .project-icon-ward {
   background: linear-gradient(145deg, #324f7b, #131e31);
   color: #f0f6ff;
@@ -290,12 +289,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .project-card,
-  .project-icon,
   .pressable,
   .arrow-nudge {
     transition: none;
   }
-  .group:is(:hover, :focus-visible) .project-icon,
   .pressable:active {
     scale: none;
     rotate: none;
@@ -605,5 +602,94 @@
   100% {
     stroke-dashoffset: 0;
     opacity: 0.5;
+  }
+}
+
+/* Row logos answer the pointer once, each in its own way. */
+.ganiga-leaf {
+  transform-box: view-box;
+  transform-origin: 30% 95%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .group:is(:hover, :focus-visible) .ganiga-leaf {
+    animation: ganiga-fan 700ms var(--ease-in-out-cubic);
+    animation-delay: calc(var(--leaf) * 45ms);
+  }
+  .group:is(:hover, :focus-visible) .project-icon-ward path:last-child {
+    stroke-dasharray: 9;
+    animation: ward-tick 520ms 80ms var(--ease-out-quart) backwards;
+  }
+  .group:is(:hover, :focus-visible) .project-icon-amaro rect {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: amaro-node 420ms var(--ease-in-out-cubic);
+  }
+  /* Lucide draws the two lower nodes first and the entry node last. */
+  .group:is(:hover, :focus-visible) .project-icon-amaro rect:nth-of-type(1) {
+    animation-delay: 240ms;
+  }
+  .group:is(:hover, :focus-visible) .project-icon-amaro rect:nth-of-type(2) {
+    animation-delay: 160ms;
+  }
+  .pop-in {
+    animation: pop-in 260ms var(--ease-overshoot);
+  }
+}
+@keyframes ganiga-fan {
+  45% {
+    transform: rotate(calc((var(--leaf) - 1.5) * 9deg));
+  }
+}
+@keyframes ward-tick {
+  from {
+    stroke-dashoffset: 9;
+  }
+}
+@keyframes amaro-node {
+  50% {
+    fill: currentColor;
+    transform: scale(1.18);
+  }
+}
+@keyframes pop-in {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+/* Page changes: a short cross-fade with the nav held in place, while the title
+   that was clicked travels to the top of its own page. */
+.site-nav {
+  view-transition-name: site-nav;
+}
+/* The old page is gone before the new one arrives: two texts never overlap. */
+::view-transition-old(root) {
+  animation-duration: 90ms;
+}
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-delay: 90ms;
+}
+::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out-quart);
+}
+::view-transition-group(site-nav) {
+  z-index: 1;
+}
+/* The titles that stay behind leave with their page. */
+::view-transition-old(.title) {
+  animation-duration: 90ms;
+}
+::view-transition-new(.title) {
+  animation-duration: 200ms;
+  animation-delay: 60ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

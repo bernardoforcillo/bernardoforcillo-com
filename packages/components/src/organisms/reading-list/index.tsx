@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { FOCUS_RING } from '../../primitives/focus';
 import type { LinkComponent } from '../../primitives/link';
 
@@ -9,6 +10,8 @@ type Item = {
   date: string;
   dateLabel: string;
   kind: string;
+  /** Styles for the title alone, e.g. its view transition name. */
+  titleStyle?: CSSProperties;
 };
 
 type Props = {
@@ -59,14 +62,17 @@ export const ReadingList = ({ Link, label, items, allHref }: Props) => {
               className={`group surface-hover flex flex-col-reverse gap-x-6 gap-y-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between ${FOCUS_RING}`}
             >
               <div className='min-w-0'>
-                <h3 className='text-[15px] font-medium tracking-tight text-deep-blue-900'>
+                <h3
+                  style={item.titleStyle}
+                  className='text-[15px] font-medium tracking-tight text-deep-blue-900'
+                >
                   {item.title}
                 </h3>
                 <p className='mt-0.5 line-clamp-2 text-sm leading-normal text-deep-blue-600 sm:line-clamp-1'>
                   {item.description}
                 </p>
               </div>
-              <p className='shrink-0 text-[13px] tabular-nums text-deep-blue-600 sm:text-right'>
+              <p className='shrink-0 text-[13px] text-deep-blue-600 sm:text-right'>
                 <time dateTime={item.date}>{item.dateLabel}</time>
                 <span className='sm:hidden'> · </span>
                 <span className='lowercase sm:mt-0.5 sm:block'>

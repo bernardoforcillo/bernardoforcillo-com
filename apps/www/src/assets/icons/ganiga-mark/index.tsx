@@ -1,4 +1,4 @@
-import { type SVGProps, useId } from 'react';
+import { type CSSProperties, type SVGProps, useId } from 'react';
 
 const LEAVES = [
   {
@@ -50,7 +50,13 @@ const GanigaMark = (props: SVGProps<SVGSVGElement>) => {
         ))}
       </defs>
       {LEAVES.map(({ d, from }, index) => (
-        <path key={from} d={d} fill={`url(#ganiga-${id}-${index})`} />
+        <path
+          key={from}
+          d={d}
+          fill={`url(#ganiga-${id}-${index})`}
+          className='ganiga-leaf'
+          style={{ '--leaf': index } as CSSProperties}
+        />
       ))}
     </svg>
   );

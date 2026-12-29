@@ -9,6 +9,7 @@ import {
   isThinPage,
   pageHead,
 } from '~/lib/seo';
+import { titleTransition } from '~/lib/title-transition';
 import { ArticleFooter } from '~/templates/content/article-footer';
 import { ArticleHeader } from '~/templates/content/article-header';
 
@@ -58,6 +59,7 @@ function NotePage() {
   return (
     <>
       <ArticleHeader
+        titleStyle={titleTransition(note.noteSlug)}
         trail={[
           { name: 'Notes', path: '/notes' },
           { name: note.title, path: `/notes/${note.noteSlug}` },

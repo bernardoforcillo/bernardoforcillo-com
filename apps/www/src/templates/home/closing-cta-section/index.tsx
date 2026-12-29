@@ -1,6 +1,7 @@
 import { BUTTON_PRIMARY } from '@monorepo/components';
 import { ArrowUpRight } from 'lucide-react';
 import { CONTACT_EMAIL } from '~/lib/seo';
+import { CopyEmail } from '~/templates/home/copy-email';
 
 export const ClosingCtaSection = () => (
   <section
@@ -22,9 +23,9 @@ export const ClosingCtaSection = () => (
         Get in touch{' '}
         <ArrowUpRight size={16} className='arrow-nudge' aria-hidden='true' />
       </a>
-      <p className='mt-3 break-all text-sm text-deep-blue-600'>
-        {CONTACT_EMAIL}
-      </p>
+      <div className='mt-2'>
+        <CopyEmail />
+      </div>
     </div>
   </section>
 );

@@ -21,6 +21,7 @@ import {
   OG_IMAGE_WIDTH,
   blogOgImagePath,
 } from '~/lib/seo/og-image';
+import { titleTransition } from '~/lib/title-transition';
 import { ArticleFooter } from '~/templates/content/article-footer';
 import { ArticleHeader } from '~/templates/content/article-header';
 
@@ -121,6 +122,7 @@ function BlogPostPage() {
   return (
     <>
       <ArticleHeader
+        titleStyle={titleTransition(post.postSlug)}
         trail={[
           { name: 'Blog', path: '/blog' },
           { name: hub?.heading ?? post.categorySlug, path: hubPath },

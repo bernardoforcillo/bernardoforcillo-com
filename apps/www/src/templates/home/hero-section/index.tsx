@@ -10,7 +10,7 @@ import { Accent } from '../accent';
 export const HeroSection = () => (
   <section className='site-hero relative px-6 pb-12 pt-17 sm:px-10 sm:pb-16 sm:pt-28'>
     <div className='relative'>
-      <div className='animate-rise flex items-center gap-3.5'>
+      <div className='animate-rise flex items-center gap-4'>
         <Link
           to='/about'
           className={`pressable shrink-0 rounded-full ${FOCUS_RING}`}
@@ -21,11 +21,11 @@ export const HeroSection = () => (
             alt=''
             width={460}
             height={460}
-            className='size-12 rounded-full object-cover'
+            className='size-14 rounded-full object-cover'
           />
         </Link>
         <div>
-          <h1 className='text-xl font-semibold leading-tight tracking-tight'>
+          <h1 className='text-[22px] font-semibold leading-tight tracking-[-0.02em]'>
             Bernardo Forcillo
           </h1>
           <p className='mt-0.5 text-[15px] text-deep-blue-600'>
@@ -33,7 +33,7 @@ export const HeroSection = () => (
           </p>
         </div>
       </div>
-      <div className='mt-7 max-w-[58ch] space-y-4 text-[17px] leading-[1.65] text-deep-blue-700'>
+      <div className='mt-7 max-w-[58ch] space-y-4 text-[18px] leading-[1.62] text-deep-blue-700'>
         <p className='animate-rise [--rise-step:1]'>
           Engineering for the real world. I build across{' '}
           <Accent kind='systems'>distributed systems</Accent>,{' '}

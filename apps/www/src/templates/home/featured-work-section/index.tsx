@@ -1,7 +1,14 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Link } from '@tanstack/react-router';
-import { ArrowUpRight, Box, Network, ShieldCheck } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Box,
+  type LucideIcon,
+  Network,
+  ShieldCheck,
+} from 'lucide-react';
 import { featuredProjects } from '../featured';
+import { ROW_CLASS, RowList } from '../row-list';
 
 type FeaturedProject = {
   projectSlug: string;
@@ -122,6 +129,22 @@ export const ProjectCards = ({
   </ul>
 );
 
+const ROWS: Record<
+  string,
+  { icon: LucideIcon; tile: string; summary: string } | undefined
+> = {
+  ward: {
+    icon: ShieldCheck,
+    tile: 'project-icon-ward',
+    summary: 'Open-source SBOM and vulnerability analysis.',
+  },
+  amaro: {
+    icon: Network,
+    tile: 'project-icon-amaro',
+    summary: 'High-performance Go web framework.',
+  },
+};
+
 export const FeaturedWorkSection = ({
   projects,
 }: { projects: readonly FeaturedProject[] }) => {
@@ -143,36 +166,29 @@ export const FeaturedWorkSection = ({
           <ArrowUpRight size={14} className='arrow-nudge' aria-hidden='true' />
         </Link>
       </div>
-      <ul className='-mx-2 grid gap-1'>
-        {featuredProjects(projects).map((project) => {
-          const Icon =
-            project.projectSlug === 'ward'
-              ? ShieldCheck
-              : project.projectSlug === 'amaro'
-                ? Network
-                : Box;
-          return (
-            <li key={project.projectSlug}>
+      <RowList
+        rows={featuredProjects(projects).map((project) => {
+          const row = ROWS[project.projectSlug];
+          const Icon = row?.icon ?? Box;
+          return {
+            key: project.projectSlug,
+            content: (
               <Link
                 to='/projects/$projectSlug'
                 params={{ projectSlug: project.projectSlug }}
-                className={`${FOCUS_RING} group grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl px-2 py-3 transition-colors hover:bg-deep-blue-50`}
+                className={`${ROW_CLASS} ${FOCUS_RING}`}
               >
                 <span
-                  className={`project-icon flex size-10 items-center justify-center rounded-xl ${project.projectSlug === 'ward' ? 'project-icon-ward' : 'project-icon-amaro'}`}
+                  className={`flex size-11 items-center justify-center rounded-xl ${row?.tile ?? 'project-icon-amaro'}`}
                 >
-                  <Icon size={20} strokeWidth={1.7} aria-hidden='true' />
+                  <Icon size={22} strokeWidth={1.7} aria-hidden='true' />
                 </span>
                 <div className='min-w-0'>
-                  <h3 className='text-[15px] font-medium tracking-tight'>
+                  <h3 className='w-fit text-base font-medium tracking-tight'>
                     {project.projectSlug === 'ward' ? 'Ward' : project.title}
                   </h3>
-                  <p className='text-sm leading-normal text-deep-blue-600'>
-                    {project.projectSlug === 'ward'
-                      ? 'Open-source SBOM and vulnerability analysis.'
-                      : project.projectSlug === 'amaro'
-                        ? 'High-performance Go web framework.'
-                        : project.description}
+                  <p className='text-[15px] leading-normal text-deep-blue-600'>
+                    {row?.summary ?? project.description}
                   </p>
                 </div>
                 <ArrowUpRight
@@ -181,10 +197,10 @@ export const FeaturedWorkSection = ({
                   className='arrow-nudge shrink-0 text-deep-blue-400 group-hover:text-azure-radiance-700'
                 />
               </Link>
-            </li>
-          );
+            ),
+          };
         })}
-      </ul>
+      />
     </section>
   );
 };
