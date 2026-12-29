@@ -23,6 +23,16 @@ describe('indexing rules', () => {
     ]);
   });
 
+  it('canonical-foreign-host is only a warning', () => {
+    const site = correctSite({
+      '/blog/post': correctPage('/blog/post', {
+        canonical: 'https://other.example/blog/post',
+      }),
+    });
+    const [finding] = checkSite(site, indexingRules).findings;
+    expect(finding?.severity).toBe('warning');
+  });
+
   it('canonical-foreign-host fires on another host', () => {
     expect(post({ canonical: 'https://other.example/blog/post' })).toEqual([
       ['canonical-foreign-host', '/blog/post'],

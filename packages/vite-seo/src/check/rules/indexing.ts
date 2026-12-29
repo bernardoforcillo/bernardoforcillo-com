@@ -56,7 +56,7 @@ export const indexingRules: Rule[] = [
   perPage('canonical-missing', 'warning', (_, page) =>
     page.canonical ? undefined : 'the page has no canonical URL',
   ),
-  perPage('canonical-foreign-host', 'error', (site, page) => {
+  perPage('canonical-foreign-host', 'warning', (site, page) => {
     const host = foreignHost(site, page);
     return host && `the canonical is on another host: ${host}`;
   }),
