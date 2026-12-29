@@ -362,3 +362,35 @@ test('the footer shows the local time in Pisa', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('footer time')).toHaveText(/^\d{2}:\d{2}$/);
 });
+
+test('the contact address copies on click', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Close and continue without accepting' })
+    .click();
+  await page.getByRole('button', { name: /^Copy / }).click();
+  await expect(page.getByText('Copied', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'me@bernardoforcillo.com',
+  );
+});
+
+test('a post opened from the home page starts at its title', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  const link = page
+    .locator('section[aria-label="Latest writing"] a[href^="/blog/"]')
+    .first();
+  await link.locator('h3').waitFor();
+  const title = await link.locator('h3').innerText();
+  await link.click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: title }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(errors).toEqual([]);
+});
