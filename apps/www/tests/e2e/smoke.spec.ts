@@ -111,11 +111,16 @@ test('article search filters by full text and category', async ({ page }) => {
   await expect(page.getByLabel('Search articles')).toHaveValue('');
   await expect(page.getByRole('heading', { name: 'Guides' })).toBeVisible();
   await page
-    .getByLabel('Category', { exact: true })
-    .selectOption('engineering');
+    .getByRole('group', { name: 'Category' })
+    .getByText('engineering', { exact: true })
+    .click();
+  const results = page.getByRole('region', { name: 'Results' });
   await expect(
-    page.locator('a[href^="/blog/engineering/"]').first(),
+    results.locator('a[href^="/blog/engineering/"]').first(),
   ).toBeVisible();
+  await expect(
+    results.locator('a:not([href^="/blog/engineering/"])'),
+  ).toHaveCount(0);
 });
 
 test('navigation fits a narrow mobile viewport', async ({ page }) => {
@@ -393,4 +398,28 @@ test('a post opened from the home page starts at its title', async ({
   ).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(errors).toEqual([]);
+});
+
+test('the motto on the About page is fully lit once scrolled into view', async ({
+  page,
+}) => {
+  await page.goto('/about');
+  const lines = page.locator('.motto strong');
+  await expect(lines).toHaveCount(3);
+  await page
+    .locator('.motto')
+    .evaluate((motto) =>
+      motto.scrollIntoView({ block: 'start', behavior: 'instant' }),
+    );
+  await expect
+    .poll(() =>
+      lines.evaluateAll((all) =>
+        all.every(
+          (line) =>
+            getComputedStyle(line).color ===
+            getComputedStyle(line.parentElement as Element).color,
+        ),
+      ),
+    )
+    .toBe(true);
 });

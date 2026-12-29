@@ -5,6 +5,39 @@ import { ROW_CLASS, RowList } from '../row-list';
 
 const LOGOS = { ganiga: GanigaMark };
 
+/** Also on the About page. */
+export const ExperienceList = () => (
+  <RowList
+    rows={EXPERIENCE.map((item) => {
+      const Logo = LOGOS[item.logo];
+      return {
+        key: item.company,
+        content: (
+          <a
+            href={item.href}
+            target='_blank'
+            rel='noopener noreferrer'
+            className={`${ROW_CLASS} ${FOCUS_RING}`}
+          >
+            <span className='flex size-11 items-center justify-center rounded-xl border border-deep-blue-200 bg-white'>
+              <Logo className='size-7' />
+            </span>
+            <div className='min-w-0'>
+              <h3 className='text-base font-medium tracking-tight'>
+                {item.role}
+              </h3>
+              <p className='text-[15px] leading-normal text-deep-blue-600'>
+                {item.company}
+              </p>
+            </div>
+            <p className='text-[13px] text-deep-blue-600'>{item.period}</p>
+          </a>
+        ),
+      };
+    })}
+  />
+);
+
 export const ExperienceSection = () => (
   <section
     aria-labelledby='experience-title'
@@ -16,34 +49,6 @@ export const ExperienceSection = () => (
     >
       Experience
     </h2>
-    <RowList
-      rows={EXPERIENCE.map((item) => {
-        const Logo = LOGOS[item.logo];
-        return {
-          key: item.company,
-          content: (
-            <a
-              href={item.href}
-              target='_blank'
-              rel='noopener noreferrer'
-              className={`${ROW_CLASS} ${FOCUS_RING}`}
-            >
-              <span className='flex size-11 items-center justify-center rounded-xl border border-deep-blue-200 bg-white'>
-                <Logo className='size-7' />
-              </span>
-              <div className='min-w-0'>
-                <h3 className='text-base font-medium tracking-tight'>
-                  {item.role}
-                </h3>
-                <p className='text-[15px] leading-normal text-deep-blue-600'>
-                  {item.company}
-                </p>
-              </div>
-              <p className='text-[13px] text-deep-blue-600'>{item.period}</p>
-            </a>
-          ),
-        };
-      })}
-    />
+    <ExperienceList />
   </section>
 );

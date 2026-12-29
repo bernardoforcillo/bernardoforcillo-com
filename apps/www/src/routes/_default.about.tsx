@@ -6,15 +6,23 @@ import {
   CircuitBoard,
   FlaskConical,
   FolderCode,
+  GraduationCap,
   MapPin,
   Network,
-  Rocket,
 } from 'lucide-react';
 import GanigaMark from '~/assets/icons/ganiga-mark';
 import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
 import XMark from '~/assets/icons/x-mark';
 import { CONTACT_EMAIL, buildProfilePageJsonLd, pageHead } from '~/lib/seo';
+import { ExperienceList } from '~/templates/home/experience-section';
+import { ROW_CLASS, RowList } from '~/templates/home/row-list';
+
+const HEADING_CLASS = 'mb-4 text-base font-semibold tracking-tight';
+const LEAD_CLASS =
+  'text-[clamp(1.25rem,3.4vw,1.5rem)] font-medium leading-[1.4] tracking-[-0.015em] text-deep-blue-900 text-pretty';
+const TILE_CLASS =
+  'flex size-11 items-center justify-center rounded-xl border border-deep-blue-200 bg-white text-deep-blue-700';
 
 // Kept as-is: the document description is part of the SEO parity baseline.
 const DESCRIPTION = 'About Bernardo';
@@ -118,28 +126,46 @@ function AboutPage() {
               />{' '}
               Pisa, Italy
             </span>
-            <span>Bernardo Forcillo</span>
           </figcaption>
         </figure>
       </header>
 
-      <div className='about-story mt-14 max-w-[640px] space-y-12 sm:mt-16'>
+      <div className='about-story mt-14 max-w-[640px] space-y-16 sm:mt-16'>
+        <section aria-labelledby='background'>
+          <h2 id='background' className={HEADING_CLASS}>
+            Experience and education
+          </h2>
+          <ExperienceList />
+          <div className={`${ROW_CLASS} -mx-3`}>
+            <span className={TILE_CLASS}>
+              <GraduationCap size={20} strokeWidth={1.7} aria-hidden='true' />
+            </span>
+            <div className='min-w-0'>
+              <h3 className='text-base font-medium tracking-tight'>
+                Computer engineering
+              </h3>
+              <p className='text-[15px] leading-normal text-deep-blue-600'>
+                University of Basilicata
+              </p>
+            </div>
+          </div>
+        </section>
+
         <section aria-labelledby='my-story'>
-          <h2
-            id='my-story'
-            className='mb-4 text-lg font-semibold tracking-tight'
-          >
+          <h2 id='my-story' className={HEADING_CLASS}>
             My story
           </h2>
-          <p className='text-base leading-[1.8] text-deep-blue-700'>
+          <p className={LEAD_CLASS}>
             I come from Bernalda, a small town in Basilicata, in southern Italy.
+          </p>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
             I studied computer engineering at the University of Basilicata,
             where I had the opportunity to explore the principles behind
             computing and develop a more structured way of approaching complex
             problems. My interests extend across science, technology, and
             design, particularly where these disciplines meet.
           </p>
-          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
             Moving from Bernalda to Pisa was a natural next step for me. I enjoy
             putting myself in unfamiliar environments and taking on new
             challenges. I’m competitive by nature, and I find a great deal of
@@ -151,22 +177,22 @@ function AboutPage() {
         </section>
 
         <section aria-labelledby='startup-mindset'>
-          <h2
-            id='startup-mindset'
-            className='mb-4 text-lg font-semibold tracking-tight'
-          >
+          <h2 id='startup-mindset' className={HEADING_CLASS}>
             Growing up inspired by San Francisco
           </h2>
-          <p className='text-base leading-[1.8] text-deep-blue-700'>
+          <p className={LEAD_CLASS}>
             Ever since I was a child growing up in Bernalda, I’ve been
             fascinated by what was happening in San Francisco and Silicon
-            Valley. I was drawn to the stories of people who started with an
-            idea, built a company around it, and changed the way entire
-            industries worked. That culture of ambition, experimentation, and
-            questioning established conventions has had a lasting influence on
-            what I want to do with my life.
+            Valley.
           </p>
-          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
+            I was drawn to the stories of people who started with an idea, built
+            a company around it, and changed the way entire industries worked.
+            That culture of ambition, experimentation, and questioning
+            established conventions has had a lasting influence on what I want
+            to do with my life.
+          </p>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
             The startup ecosystem continues to excite me for the same reasons. I
             love the combination of technical ingenuity, entrepreneurship, and
             the determination it takes to bring something entirely new into the
@@ -174,7 +200,7 @@ function AboutPage() {
             quo, take on problems worth solving, and create products that make a
             lasting difference.
           </p>
-          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
             I’m interested in the whole process, from identifying a problem
             worth solving and questioning the initial assumptions to designing a
             solution, building it, and seeing how it performs in practice. The
@@ -183,7 +209,7 @@ function AboutPage() {
             I want to keep learning, trying difficult things, and contributing
             to products that have a meaningful impact.
           </p>
-          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
             Today, I’m building infrastructure and products at{' '}
             <a
               href='https://ganiga.ai/'
@@ -206,22 +232,21 @@ function AboutPage() {
         </section>
 
         <section aria-labelledby='my-approach'>
-          <h2
-            id='my-approach'
-            className='mb-4 text-lg font-semibold tracking-tight'
-          >
+          <h2 id='my-approach' className={HEADING_CLASS}>
             How I think and build
           </h2>
-          <p className='text-base leading-[1.8] text-deep-blue-700'>
+          <p className={LEAD_CLASS}>
             Two of the people who have most influenced the way I think are
-            Charlie Munger and Warren Buffett. I’m particularly interested in
-            their emphasis on mental models, independent judgment, understanding
-            incentives, and thinking in decades. I find the idea of building a
-            broad understanding of the world, drawing connections between
-            different disciplines, and letting knowledge compound over time
-            incredibly powerful.
+            Charlie Munger and Warren Buffett.
           </p>
-          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
+            I’m particularly interested in their emphasis on mental models,
+            independent judgment, understanding incentives, and thinking in
+            decades. I find the idea of building a broad understanding of the
+            world, drawing connections between different disciplines, and
+            letting knowledge compound over time incredibly powerful.
+          </p>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
             I also admire Elon Musk’s relentlessness, his willingness to take on
             unusually difficult problems, and his insistence on seeing ambitious
             ideas through to execution. These influences shape my own ambitions.
@@ -229,7 +254,7 @@ function AboutPage() {
             to question conventional wisdom, and the drive to act decisively
             when it is time to build.
           </p>
-          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
+          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
             My work brings together{' '}
             <span className='inline-accent-violet'>
               research <FlaskConical size={16} aria-hidden='true' />
@@ -246,56 +271,46 @@ function AboutPage() {
             </span>{' '}
             someone will actually use.
           </p>
-          <p className='mt-4 text-base leading-[1.8] text-deep-blue-700'>
-            My personal motto is{' '}
-            <strong className='font-semibold text-deep-blue-900'>
-              Be relentless. Act different.{' '}
-              <span className='inline-accent-blue'>
-                Ship fast. <Rocket size={16} aria-hidden='true' />
-              </span>
-            </strong>{' '}
-            It reminds me to stay curious, think independently, and keep moving
-            from ideas to things that work.
-          </p>
+          <div className='py-14 sm:py-20'>
+            <p className='text-base text-deep-blue-700'>My personal motto is</p>
+            <p className='motto mt-3'>
+              <strong>Be relentless.</strong> <strong>Act different.</strong>{' '}
+              <strong>Ship fast.</strong>
+            </p>
+            <p className='mt-6 max-w-[52ch] text-base leading-[1.75] text-deep-blue-700'>
+              It reminds me to stay curious, think independently, and keep
+              moving from ideas to things that work.
+            </p>
+          </div>
         </section>
 
         <section aria-labelledby='discover-more'>
-          <h2
-            id='discover-more'
-            className='mb-4 text-lg font-semibold tracking-tight'
-          >
+          <h2 id='discover-more' className={HEADING_CLASS}>
             Explore further
           </h2>
-          <ul className='divide-y divide-deep-blue-200 border-y border-deep-blue-200'>
-            {DISCOVER.map(({ to, title, description, icon: Icon }) => (
-              <li key={to}>
-                <Link
-                  to={to}
-                  className={`group flex min-h-16 items-center gap-3 py-4 ${FOCUS_RING}`}
-                >
-                  <Icon
-                    size={20}
-                    strokeWidth={1.6}
-                    className='shrink-0 text-azure-radiance-700'
-                    aria-hidden='true'
-                  />
-                  <div className='min-w-0 flex-1'>
-                    <p className='font-semibold tracking-tight group-hover:text-azure-radiance-700'>
-                      {title}
-                    </p>
-                    <p className='mt-1 text-sm leading-6 text-deep-blue-600'>
+          <RowList
+            rows={DISCOVER.map(({ to, title, description, icon: Icon }) => ({
+              key: to,
+              content: (
+                <Link to={to} className={`${ROW_CLASS} ${FOCUS_RING}`}>
+                  <span className={TILE_CLASS}>
+                    <Icon size={20} strokeWidth={1.7} aria-hidden='true' />
+                  </span>
+                  <div className='min-w-0'>
+                    <p className='font-medium tracking-tight'>{title}</p>
+                    <p className='text-[15px] leading-normal text-deep-blue-600'>
                       {description}
                     </p>
                   </div>
                   <ArrowUpRight
                     size={16}
-                    className='arrow-nudge shrink-0 text-deep-blue-500 group-hover:text-azure-radiance-700'
+                    className='arrow-nudge shrink-0 text-deep-blue-400 group-hover:text-azure-radiance-700'
                     aria-hidden='true'
                   />
                 </Link>
-              </li>
-            ))}
-          </ul>
+              ),
+            }))}
+          />
           <p className='mt-6 text-base leading-[1.8] text-deep-blue-700'>
             If you share these interests or have an ambitious idea to discuss,{' '}
             <a

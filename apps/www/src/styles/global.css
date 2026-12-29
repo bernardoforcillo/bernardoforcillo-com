@@ -658,6 +658,43 @@
   }
 }
 
+/* The motto lights up one sentence at a time as it scrolls into view. Without
+   scroll-driven animations, or without motion, it is simply lit. */
+.motto {
+  color: var(--color-deep-blue-900);
+  font-size: clamp(2.25rem, 9.5vw, 4rem);
+  font-stretch: 108%;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+.motto strong {
+  display: block;
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .motto {
+      view-timeline: --motto block;
+    }
+    .motto strong {
+      animation: motto-light linear both;
+      animation-timeline: --motto;
+      animation-range: cover 18% cover 30%;
+    }
+    .motto strong:nth-child(2) {
+      animation-range: cover 28% cover 40%;
+    }
+    .motto strong:nth-child(3) {
+      animation-range: cover 38% cover 50%;
+    }
+  }
+}
+@keyframes motto-light {
+  from {
+    color: var(--color-deep-blue-300);
+  }
+}
+
 /* Page changes: a short cross-fade with the nav held in place, while the title
    that was clicked travels to the top of its own page. */
 .site-nav {
