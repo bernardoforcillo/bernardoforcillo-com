@@ -61,8 +61,8 @@ export const linkRules: Rule[] = [
       perTarget(
         site,
         ignore,
-        // A page answers before a redirect that differs by the slash.
-        (path) => !site.byPath.has(path) && redirectSource(site, path),
+        // What the build holds answers before a redirect.
+        (path) => !isSitePath(site, path) && redirectSource(site, path),
         (path) => `link to ${path}, which redirects`,
       ),
   },

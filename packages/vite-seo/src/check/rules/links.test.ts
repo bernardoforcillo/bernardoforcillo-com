@@ -137,4 +137,12 @@ describe('link rules', () => {
       'broken link to /apix',
     ]);
   });
+
+  it('takes a file for what it is under a catch-all redirect', () => {
+    const site = posting(['/feed.xml'], {
+      files: new Set(['feed.xml']),
+      redirects: [{ from: '/*rest', to: 'https://new.example/:rest' }],
+    });
+    expect(run(site)).toEqual([]);
+  });
 });
