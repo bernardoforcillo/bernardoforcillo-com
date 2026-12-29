@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { enumerateRoutes } from '../plugin/routes';
 import type { EnumeratedRoute } from '../plugin/routes';
 import type { MetadataRoute } from '../types';
+import { decode, hostKey } from './hosts';
 import { normalizePath, normalizePattern } from './path';
 import type { TrailingSlash } from './path';
 import type { SiteRedirect } from './types';
@@ -116,8 +117,6 @@ function lastmodOf(value: string | Date, url: string): string {
   return text;
 }
 
-const hostKey = (host: string) => host.toLowerCase().replace(/\.$/, '');
-
 function readSitemap(
   sitemap: MetadataRoute.Sitemap,
   origin: string,
@@ -140,13 +139,7 @@ function readSitemap(
       entries.set(rest.url, entry);
       continue;
     }
-    let path = url.pathname;
-    try {
-      path = decodeURIComponent(path);
-    } catch {
-      // A stray "%": keep the path as written.
-    }
-    path = normalizePath(path, policy);
+    const path = normalizePath(decode(url.pathname), policy);
     entries.set(path + url.search, entry);
     if (!url.search && entry.lastModified !== undefined)
       lastmod.set(path, entry.lastModified);

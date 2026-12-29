@@ -1,5 +1,12 @@
 # @bernardoforcillo/vite-seo
 
+## Unreleased
+
+### Minor Changes
+
+- Add the `vite-seo check <dist>` command: it reports SEO and AI-search problems of the built site, as text, JSON or SARIF, and exits 1 on errors. Errors are kept for broken output: unparseable JSON-LD, broken internal links, wrong canonicals, hreflang errors and a noindexed home page or site. Severities can be changed per rule with `--rule`.
+- Export `loadSite`, `checkSite`, `ALL_RULES`, `formatText`, `formatJson` and `formatSarif`, with the `CheckConfig`, `Report` and `Finding` types, from `@bernardoforcillo/vite-seo/vite`.
+
 ## 0.2.1
 
 ### Patch Changes

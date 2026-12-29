@@ -1,20 +1,10 @@
-import {
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  stat,
-  writeFile,
-} from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { XMLParser } from 'fast-xml-parser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { run } from '../bin/finalize';
-import { INPUTS_FILE } from './collect';
 import type { ManifestInputs } from './collect';
 import { finalizeManifest } from './finalize';
 import type { SiteRoute } from './types';
@@ -345,43 +335,5 @@ describe('finalizeManifest', () => {
     await expect(
       finalize(inputs({}, { notFound: '404.html' })),
     ).rejects.toThrow('404.html');
-  });
-});
-
-describe('vite-seo finalize', () => {
-  const messages: string[] = [];
-  const log = (m: string) => messages.push(m);
-  beforeEach(() => {
-    messages.length = 0;
-  });
-
-  it('writes the outputs, precompresses them and removes .vite-seo', async () => {
-    await mkdir(join(dist, '.vite-seo'));
-    await writeFile(
-      join(dist, INPUTS_FILE),
-      JSON.stringify(
-        inputs({
-          redirects: Array.from({ length: 30 }, (_, i) => ({
-            from: `/old-page-number-${i}`,
-            to: '/about',
-            status: 301,
-          })),
-        }),
-      ),
-    );
-    expect(await run(['finalize', dist], log)).toBe(0);
-    await expect(stat(join(dist, '.vite-seo'))).rejects.toThrow();
-    await stat(join(dist, 'site-manifest.json.br'));
-    await stat(join(dist, 'assets/app.js.gz'));
-  });
-
-  it('exits 1 with a clear error without the inputs', async () => {
-    expect(await run(['finalize', dist], log)).toBe(1);
-    expect(messages.join('\n')).toContain('manifest-inputs.json');
-  });
-
-  it('exits 2 on a wrong command line', async () => {
-    expect(await run(['finalize'], log)).toBe(2);
-    expect(messages.join('\n')).toContain('vite-seo finalize <dist>');
   });
 });

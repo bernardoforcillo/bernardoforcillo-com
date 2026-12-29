@@ -517,6 +517,96 @@ go run github.com/bernardoforcillo/amaro/addons/site/cmd/site@v0.6.0 \
 
 Leave `--previous` out on the first release.
 
+## Check
+
+`vite-seo check` reads a built site and reports what is wrong with its SEO and
+its readiness for AI search. Run it after `finalize`:
+
+```sh
+vite-seo finalize dist/client && vite-seo check dist/client
+```
+
+```text
+usage: vite-seo check <dist> [--origin <url>] [--format text|json|sarif] [--output <file>] [--rule <id>=error|warning|off]... [--ignore <path-prefix>]...
+```
+
+- `--origin` is the site URL. It is required without a `site-manifest.json`. A
+  path in it, such as `https://example.github.io/repo`, is the base the site is
+  served under, also when there is a manifest.
+- `--format` is `text` (the default), `json` or `sarif`, for GitHub code
+  scanning.
+- `--output` writes the report to a file and prints only the summary line, as
+  `vite-seo check: 0 error(s), 12 warning(s)`, to stderr. Without it, the report
+  goes to stdout. A file that cannot be written exits 2.
+- `--rule` sets the severity of a rule, or turns it off. Repeat it for each rule.
+- `--ignore` is a path prefix, matched by whole segments, that the server
+  answers and the build does not hold, such as `/api`. Links and canonicals
+  under it are not reported. Repeat it for each prefix.
+
+The exit status is 0 when there is no error, 1 when there are errors, and 2 on a
+wrong command line or a site that cannot be read. Warnings never fail the build,
+and neither does the score: each page gets one from 0 to 100, and the text
+report lists the worst pages.
+
+Errors are kept for output that is broken. Everything else is a warning.
+Pages that are noindex, and the 404 page, are not judged. When no page has text,
+the site is a client-only SPA: page rules are skipped and one
+`no-prerendered-pages` warning is reported.
+
+| Rule | Severity | Fires when |
+| --- | --- | --- |
+| `title-missing` | warning | the page has no `<title>`, or an empty one |
+| `title-duplicate` | warning | the title is also on another indexable page |
+| `title-too-long` | warning | the title is longer than 70 characters |
+| `description-missing` | warning | the page has no meta description |
+| `description-duplicate` | warning | the description is also on another indexable page |
+| `h1-missing` | warning | the page has no `<h1>` |
+| `h1-multiple` | warning | the page has more than one `<h1>` |
+| `canonical-missing` | warning | an indexable page has no canonical |
+| `canonical-foreign-host` | warning | the canonical's host is neither the origin nor an alias host |
+| `canonical-not-found` | error | the canonical is not a page of the build, or is a redirect source |
+| `canonical-noindex` | error | the canonical is a noindex page |
+| `noindex-in-sitemap` | warning | a noindex page is in the sitemap |
+| `home-noindex` | error | the home page is noindex |
+| `all-noindex` | error | every page but the 404 is noindex |
+| `link-broken` | error | an internal link is not a page, a file or a redirect source of the build |
+| `link-redirect` | warning | an internal link points to a redirect source, not to its target |
+| `page-orphan` | warning | no page links to an indexable page, and the sitemap does not list it |
+| `jsonld-invalid` | error | a JSON-LD block does not parse |
+| `jsonld-unknown-type` | warning | a `@type` is not a schema.org type |
+| `jsonld-required` | warning | a node lacks a property Google requires for its type |
+| `jsonld-recommended` | warning | an article lacks a property Google recommends |
+| `jsonld-dangling-id` | warning | an `@id` reference matches no node of the site |
+| `hreflang-invalid` | error | an hreflang code is neither a language tag nor `x-default` |
+| `hreflang-no-return` | error | an alternate page of the build does not link back |
+| `hreflang-no-x-default` | warning | a page has two or more languages and no `x-default` |
+| `markdown-missing` | warning | an indexable page has no markdown alternate, or its file is not in the build |
+| `thin-content` | warning | an indexable page has fewer than 200 words |
+| `article-no-date` | warning | an article has no publication or modification date |
+| `article-no-author` | warning | an article has no author |
+| `robots-blocks-ai-search` | warning | `robots.txt` disallows every AI search crawler |
+
+Each finding links to the source of its rule. The same check runs from code:
+
+```ts
+import {
+  ALL_RULES,
+  checkSite,
+  formatText,
+  loadSite,
+} from '@bernardoforcillo/vite-seo/vite';
+
+const site = await loadSite('dist/client', { origin: 'https://example.com' });
+const report = checkSite(site, ALL_RULES, {
+  rules: { 'thin-content': 'off' },
+  ignore: ['/api'],
+});
+console.log(formatText(report));
+```
+
+`checkSite` also takes `titleMaxLength` (70) and `thinWords` (200).
+`formatJson(report)` and `formatSarif(report, site)` give the other formats.
+
 ## Route tree
 
 The `routeTree` option names the module exporting `routeTree`, relative to the
