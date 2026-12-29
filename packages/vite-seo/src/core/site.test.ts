@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { normalizePath } from '../manifest/path';
-import { type Site, isSitePath, loadSite, ownPath } from './site';
+import {
+  type Site,
+  isSitePath,
+  loadSite,
+  ownPath,
+  redirectSource,
+} from './site';
 
 const ORIGIN = 'https://example.com';
 const dirs: string[] = [];
@@ -143,6 +149,41 @@ describe('loadSite', () => {
     );
   });
 
+  it.each(['/a', '/a/'])(
+    'answers both slash forms under "ignore" for the route %s',
+    async (path) => {
+      const dist = await fixture({
+        'site-manifest.json': manifest({
+          trailingSlash: 'ignore',
+          notFound: '404/index.html',
+          routes: [{ path, file: 'a/index.html', kind: 'static', index: true }],
+        }),
+        'a/index.html': html('A'),
+        '404/index.html': html('Missing'),
+        'sitemap.xml': sitemap(`${ORIGIN}/a/`),
+      });
+      const site = await loadSite(dist);
+      expect(site.trailingSlash).toBe('ignore');
+      expect(paths(site)).toEqual(['/404', '/a']);
+      for (const href of ['/a', '/a/']) {
+        const page = site.byPath.get(ownPath(site, href, '/') as string);
+        expect(page).toMatchObject({ title: 'A', inSitemap: true });
+      }
+    },
+  );
+
+  it.each(['{"origin":"https://example.com"}', '{"routes":{}}', 'null'])(
+    'rejects %s, which is not a manifest',
+    async (body) => {
+      const dist = await fixture({ 'site-manifest.json': body });
+      await expect(loadSite(dist)).rejects.toThrow(
+        new Error(
+          `vite-seo: ${dist}/site-manifest.json is not a site manifest (no routes)`,
+        ),
+      );
+    },
+  );
+
   it('loadSite requires --origin without a manifest', async () => {
     const dist = await fixture({ 'index.html': html('Home') });
     await expect(loadSite(dist)).rejects.toThrow(
@@ -218,6 +259,52 @@ describe('loadSite', () => {
       ['/c', false],
       ['/d', false],
     ]);
+  });
+});
+
+describe('ownPath under "always"', () => {
+  const site = {
+    origin: ORIGIN,
+    aliasHosts: [] as string[],
+    trailingSlash: 'always',
+  } as Site;
+
+  it.each([
+    ['/a', '/a/'],
+    ['/a/', '/a/'],
+    ['/', '/'],
+    ['/feed.xml', '/feed.xml'],
+    ['b', '/a/b/'],
+  ])('%s from /a/ is %s', (href, expected) => {
+    expect(ownPath(site, href, '/a/')).toBe(expected);
+  });
+});
+
+describe('redirectSource', () => {
+  const site = (trailingSlash: Site['trailingSlash']) =>
+    ({
+      trailingSlash,
+      redirects: ['/old', '/slash/', '/blog/:slug', '/docs/*rest'].map(
+        (from) => ({ from, to: '/' }),
+      ),
+    }) as Site;
+
+  it.each([
+    ['/old', true],
+    ['/old/', true],
+    ['/slash', true],
+    ['/blog/x', true],
+    ['/docs/a/b', true],
+    ['/blog', false],
+    ['/blog/x/y', false],
+    ['/docs', false],
+    ['/new', false],
+  ])('%s is %s under every policy', (path, expected) => {
+    for (const policy of ['never', 'always', 'ignore'] as const)
+      expect([policy, redirectSource(site(policy), path)]).toEqual([
+        policy,
+        expected,
+      ]);
   });
 });
 

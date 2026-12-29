@@ -1,10 +1,12 @@
 /** A built site as the checks see it: its pages, files and routing. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { NOT_FOUND, decode, hostKey } from '../manifest/hosts';
 import {
   type TrailingSlash,
   matchPattern,
   normalizePath,
+  normalizePattern,
 } from '../manifest/path';
 import { listFiles } from '../manifest/precompress';
 import type { SiteManifest } from '../manifest/types';
@@ -40,7 +42,13 @@ export type Site = {
 type Entry = { path: string; file: string; notFound: boolean };
 
 const MANIFEST_FILE = 'site-manifest.json';
-const NOT_FOUND = ['404.html', '404/index.html'];
+
+/**
+ * The policy of page keys. Under "ignore" the server answers with and without
+ * the slash, so both are the one key without it.
+ */
+const keyPolicy = (policy: TrailingSlash): TrailingSlash =>
+  policy === 'ignore' ? 'never' : policy;
 
 function originOf(value: string): string {
   try {
@@ -52,16 +60,6 @@ function originOf(value: string): string {
   }
   throw new Error(`vite-seo: invalid origin "${value}"`);
 }
-
-function decode(path: string): string {
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-}
-
-const hostKey = (host: string) => host.toLowerCase().replace(/\.$/, '');
 
 /**
  * The normalized path `href` leads to from the page at `base`, or undefined if
@@ -90,7 +88,7 @@ export function ownPath(
     !site.aliasHosts.map(hostKey).includes(hostKey(url.hostname))
   )
     return undefined;
-  return normalizePath(decode(url.pathname), site.trailingSlash);
+  return normalizePath(decode(url.pathname), keyPolicy(site.trailingSlash));
 }
 
 /**
@@ -109,6 +107,16 @@ export function isSitePath(site: Site, path: string): boolean {
     site.byPath.has(target) ||
     forms.some((form) => site.files.has(form)) ||
     site.dynamic.some((p) => matchPattern(trim(p), target) !== undefined)
+  );
+}
+
+/** Whether a redirect of the manifest answers `path`. */
+export function redirectSource(site: Site, path: string): boolean {
+  const policy = keyPolicy(site.trailingSlash);
+  const target = normalizePath(path, policy);
+  return site.redirects.some(
+    ({ from }) =>
+      matchPattern(normalizePattern(from, policy), target) !== undefined,
   );
 }
 
@@ -163,13 +171,19 @@ function manifestEntries(
 
 async function readManifest(dist: string): Promise<SiteManifest> {
   const text = await readFile(join(dist, MANIFEST_FILE), 'utf8');
+  let manifest: SiteManifest | null;
   try {
-    return JSON.parse(text) as SiteManifest;
+    manifest = JSON.parse(text) as SiteManifest | null;
   } catch (err) {
     throw new Error(`vite-seo: ${MANIFEST_FILE} is not valid JSON`, {
       cause: err,
     });
   }
+  if (!Array.isArray(manifest?.routes))
+    throw new Error(
+      `vite-seo: ${dist}/${MANIFEST_FILE} is not a site manifest (no routes)`,
+    );
+  return manifest;
 }
 
 const ENTITIES: Record<string, string> = {
@@ -266,7 +280,7 @@ export async function loadSite(
 
   const listed = await listedUrls(site, read);
   const entries = manifest
-    ? manifestEntries(manifest, files, site.trailingSlash)
+    ? manifestEntries(manifest, files, keyPolicy(site.trailingSlash))
     : htmlEntries(files);
   for (const entry of entries) {
     if (site.byPath.has(entry.path)) continue;

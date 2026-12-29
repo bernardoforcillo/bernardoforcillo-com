@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { sitemapToXml } from '../plugin/serialize';
 import type { MetadataRoute } from '../types';
 import type { ManifestInputs } from './collect';
+import { NOT_FOUND, decode, hostKey } from './hosts';
 import { matchPattern, normalizePath } from './path';
 import { listFiles } from './precompress';
 import { scanHtml } from './scan-html';
@@ -14,7 +15,6 @@ import type { SiteManifest, SiteRedirect, SiteRoute } from './types';
 
 const MANIFEST_FILE = 'site-manifest.json';
 const SITEMAP_FILE = 'sitemap.xml';
-const NOT_FOUND = ['404.html', '404/index.html'];
 
 type Warn = (message: string) => void;
 
@@ -28,16 +28,6 @@ function forms(path: string, ignore: boolean): string[] {
   if (!ignore || path === '/') return [path];
   return [path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`];
 }
-
-function decode(path: string): string {
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-}
-
-const hostKey = (host: string) => host.toLowerCase().replace(/\.$/, '');
 
 /** The path of `url` if it is on this site, or undefined. */
 function ownPath(url: URL, inputs: ManifestInputs): string | undefined {

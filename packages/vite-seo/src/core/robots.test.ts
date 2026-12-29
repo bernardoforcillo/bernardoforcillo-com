@@ -82,6 +82,9 @@ describe('isAllowed', () => {
   });
 
   it('compares encoded and unencoded paths alike', () => {
+    const spaced = 'User-agent: *\nDisallow: /my%20page';
+    expect(allowed(spaced, 'x', '/my page')).toBe(false);
+    expect(allowed(spaced, 'x', '/my%20page')).toBe(false);
     for (const rule of ['/café', '/caf%c3%a9']) {
       const text = `User-agent: *\nDisallow: ${rule}`;
       expect(allowed(text, 'x', '/café')).toBe(false);

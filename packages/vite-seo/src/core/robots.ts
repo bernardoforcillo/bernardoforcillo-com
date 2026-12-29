@@ -45,7 +45,7 @@ const token = (agent: string) =>
 /** The same form for a path and for a rule, encoded or not. */
 const encode = (path: string) =>
   path
-    .replace(/\P{ASCII}+/gu, (chars) => encodeURIComponent(chars))
+    .replace(/[^!-~]+/gu, (chars) => encodeURIComponent(chars))
     .replace(/%[0-9a-f]{2}/gi, (octet) => octet.toUpperCase());
 
 /** A rule matches a prefix of the path; `*` is any run, a final `$` the end. */
