@@ -21,7 +21,7 @@ export type Page = {
   links: PageLink[];
   /** `<script type=application/ld+json>`. */
   jsonLd: JsonLdBlock[];
-  /** Text of main, else article, else body, without page chrome. */
+  /** Text of main, else the top-level articles, else body; no page chrome. */
   mainText: string;
   /** Words of `mainText`; two CJK characters make a word. */
   wordCount: number;
@@ -29,7 +29,7 @@ export type Page = {
 
 /** What never counts as the text of a page. */
 const SKIPPED = new Set(
-  'head title script style nav header footer template svg'.split(' '),
+  'head title script style noscript nav header footer template svg'.split(' '),
 );
 
 /** Elements whose edges separate words, even without whitespace between tags. */
@@ -144,8 +144,16 @@ export function scanPage(html: string): Page {
       page.jsonLd.push(jsonLdBlock(script.textContent ?? ''));
   }
 
-  const main = all('main')[0] ?? all('article')[0] ?? all('body')[0];
-  page.mainText = collapse(textOf(main ?? document));
+  let content = all('main').slice(0, 1);
+  // A listing is its cards; a nested article is already in its parent's text.
+  if (!content.length)
+    content = all('article').filter(
+      (el) => !el.parentElement?.closest('article'),
+    );
+  if (!content.length) content = all('body').slice(0, 1);
+  page.mainText = collapse(
+    (content.length ? content : [document]).map(textOf).join(' '),
+  );
   page.wordCount = countWords(page.mainText);
   return page;
 }

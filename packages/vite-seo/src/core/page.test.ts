@@ -82,6 +82,23 @@ describe('scanPage', () => {
     ).toBe('a b');
   });
 
+  it('counts no words in a client-only shell', () => {
+    const page = scanPage(
+      doc('', '<div id=root></div><noscript>You need JavaScript</noscript>'),
+    );
+    expect(page.wordCount).toBe(0);
+  });
+
+  it('without main, reads every top-level article once', () => {
+    const page = scanPage(
+      doc(
+        '',
+        '<article>one<article>two</article></article><p>no</p><article>three</article>',
+      ),
+    );
+    expect(page.mainText).toBe('one two three');
+  });
+
   it('counts CJK characters as half a word each', () => {
     // 5 CJK characters (round(2.5) = 3) and one Latin word.
     expect(scanPage(doc('', '<main>日本語です。 Vite</main>')).wordCount).toBe(
