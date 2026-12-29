@@ -261,4 +261,22 @@ describe('structured data rules', () => {
       ['jsonld-recommended', 'Article is missing datePublished'],
     ]);
   });
+
+  it('passes a correct Product and a complete FAQPage', () => {
+    const offer = { '@type': 'Offer', price: '1', priceCurrency: 'EUR' };
+    expect(messages({ '@type': 'Product', name: 'P', offers: offer })).toEqual(
+      [],
+    );
+    const question = (name: string) => ({
+      '@type': 'Question',
+      name,
+      acceptedAnswer: { '@type': 'Answer', text: 'A' },
+    });
+    expect(
+      messages({
+        '@type': 'FAQPage',
+        mainEntity: [question('One?'), question('Two?')],
+      }),
+    ).toEqual([]);
+  });
 });
