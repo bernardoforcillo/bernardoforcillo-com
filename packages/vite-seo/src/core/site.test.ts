@@ -1,0 +1,220 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { normalizePath } from '../manifest/path';
+import { type Site, loadSite, ownPath } from './site';
+
+const ORIGIN = 'https://example.com';
+const dirs: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })),
+  );
+});
+
+async function fixture(files: Record<string, string>): Promise<string> {
+  const dist = await mkdtemp(join(tmpdir(), 'vite-seo-site-'));
+  dirs.push(dist);
+  for (const [name, body] of Object.entries(files)) {
+    await mkdir(dirname(join(dist, name)), { recursive: true });
+    await writeFile(join(dist, name), body);
+  }
+  return dist;
+}
+
+const html = (title: string) =>
+  `<!doctype html><html><head><title>${title}</title></head><body><main>${title}</main></body></html>`;
+
+const sitemap = (...locs: string[]) =>
+  `<?xml version="1.0"?><urlset>${locs.map((l) => `<url><loc>${l}</loc></url>`).join('')}</urlset>`;
+
+const manifest = (extra: object) =>
+  JSON.stringify({
+    version: 2,
+    origin: ORIGIN,
+    generatedAt: '2026-01-01T00:00:00Z',
+    routes: [],
+    ...extra,
+  });
+
+const paths = (site: Site) => site.pages.map((p) => p.path);
+
+describe('loadSite', () => {
+  it('loadSite maps html files to paths without a manifest', async () => {
+    const dist = await fixture({
+      'index.html': html('Home'),
+      'a/index.html': html('A'),
+      'b.html': html('B'),
+      '404.html': html('Missing'),
+      'assets/x.js': '',
+      '.vite-seo/y.html': html('Hidden'),
+      'robots.txt': 'User-agent: *\nDisallow: /b\n',
+    });
+    const site = await loadSite(dist, { origin: `${ORIGIN}/` });
+
+    expect(paths(site)).toEqual(['/', '/404', '/a', '/b']);
+    expect(site.origin).toBe(ORIGIN);
+    expect(site.dist).toBe(dist);
+    expect(site.aliasHosts).toEqual([]);
+    expect(site.trailingSlash).toBe('never');
+    expect(site.redirects).toEqual([]);
+    expect(site.fromManifest).toBe(false);
+    expect(site.byPath.get('/a')).toMatchObject({
+      file: 'a/index.html',
+      title: 'A',
+      notFound: false,
+      inSitemap: false,
+    });
+    expect(site.byPath.get('/404')?.notFound).toBe(true);
+    expect([...site.files]).toEqual([
+      '404.html',
+      'a/index.html',
+      'assets/x.js',
+      'b.html',
+      'index.html',
+      'robots.txt',
+    ]);
+    expect(site.robots?.groups).toEqual([
+      { agents: ['*'], allow: [], disallow: ['/b'] },
+    ]);
+  });
+
+  it('takes 404/index.html as the not-found page', async () => {
+    const dist = await fixture({ '404/index.html': html('Missing') });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(site.pages).toMatchObject([{ path: '/404', notFound: true }]);
+    expect(site.robots).toBeUndefined();
+  });
+
+  it('keeps one page per path, preferring a/index.html to a.html', async () => {
+    const dist = await fixture({
+      'a.html': html('Flat'),
+      'a/index.html': html('Dir'),
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(site.pages).toMatchObject([{ path: '/a', file: 'a/index.html' }]);
+  });
+
+  it('loadSite uses site-manifest.json routes, redirects and notFound', async () => {
+    const dist = await fixture({
+      'site-manifest.json': manifest({
+        trailingSlash: 'always',
+        aliasHosts: ['www.example.com'],
+        notFound: '404.html',
+        redirects: [{ from: '/old', to: '/a/', status: 308 }],
+        routes: [
+          { path: '/', file: 'index.html', kind: 'static', index: true },
+          { path: '/a/', file: 'a/index.html', kind: 'static', index: false },
+          { path: '/p/:id', file: 'shell.html', kind: 'dynamic', index: true },
+        ],
+      }),
+      'index.html': html('Home'),
+      'a/index.html': html('A'),
+      'shell.html': html('Shell'),
+      '404.html': html('Missing'),
+      'other.html': html('Other'),
+    });
+    const site = await loadSite(dist, { origin: 'https://ignored.test' });
+
+    expect(site.fromManifest).toBe(true);
+    expect(site.origin).toBe(ORIGIN);
+    expect(site.aliasHosts).toEqual(['www.example.com']);
+    expect(site.trailingSlash).toBe('always');
+    expect(site.redirects).toEqual([{ from: '/old', to: '/a/' }]);
+    expect(paths(site)).toEqual(['/', '/404/', '/a/']);
+    expect(site.pages.map((p) => p.notFound)).toEqual([false, true, false]);
+    expect(site.byPath.get('/a/')?.title).toBe('A');
+  });
+
+  it('names a manifest file that is not in the build', async () => {
+    const dist = await fixture({
+      'site-manifest.json': manifest({
+        routes: [
+          { path: '/', file: '../index.html', kind: 'static', index: true },
+        ],
+      }),
+    });
+    await expect(loadSite(dist)).rejects.toThrow(
+      'vite-seo: site-manifest.json names "../index.html", which is not in the build',
+    );
+  });
+
+  it('loadSite requires --origin without a manifest', async () => {
+    const dist = await fixture({ 'index.html': html('Home') });
+    await expect(loadSite(dist)).rejects.toThrow(
+      new Error(`vite-seo: no site-manifest.json in ${dist}; pass --origin`),
+    );
+  });
+
+  it('rejects an origin that is not an http URL', async () => {
+    const dist = await fixture({ 'index.html': html('Home') });
+    await expect(loadSite(dist, { origin: 'example.com' })).rejects.toThrow(
+      'vite-seo: invalid origin "example.com"',
+    );
+  });
+
+  it('loadSite decodes percent-encoded paths', async () => {
+    const dist = await fixture({
+      'blog/café/index.html': html('Café'),
+      'sitemap.xml': sitemap(`${ORIGIN}/blog/caf%C3%A9`),
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    const page = site.byPath.get(
+      normalizePath(decodeURIComponent('/blog/caf%C3%A9')),
+    );
+    expect(page).toMatchObject({ title: 'Café', inSitemap: true });
+    expect(ownPath(site, '/blog/caf%C3%A9', '/')).toBe('/blog/café');
+  });
+
+  it('sets inSitemap from the absolute URLs in sitemap.xml', async () => {
+    const dist = await fixture({
+      'index.html': html('Home'),
+      'a&b/index.html': html('Amp'),
+      'c/index.html': html('C'),
+      'd/index.html': html('D'),
+      'sitemap.xml': sitemap(
+        ` ${ORIGIN} `,
+        `${ORIGIN}/a&amp;b/`,
+        'https://other.com/c',
+        '/d',
+      ),
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(site.pages.map((p) => [p.path, p.inSitemap])).toEqual([
+      ['/', true],
+      ['/a&b', true],
+      ['/c', false],
+      ['/d', false],
+    ]);
+  });
+});
+
+describe('ownPath', () => {
+  const site = {
+    origin: ORIGIN,
+    aliasHosts: ['www.example.com'],
+    trailingSlash: 'never',
+  } as Site;
+
+  it.each([
+    ['https://www.example.com/x', '/', '/x'],
+    ['https://example.com/x/?q=1#h', '/', '/x'],
+    ['https://other.com/x', '/', undefined],
+    ['mailto:a@b', '/', undefined],
+    ['tel:+39000', '/', undefined],
+    ['javascript:void(0)', '/', undefined],
+    ['//example.com/x', '/', '/x'],
+    ['//other.com/x', '/', undefined],
+    ['../y', '/a/b', '/y'],
+    ['c', '/a/b', '/a/c'],
+    ['?q=1', '/a/b', '/a/b'],
+    ['#top', '/a', undefined],
+    ['', '/a', undefined],
+    ['http://[', '/', undefined],
+    ['%E0%A4%A', '/', '/%E0%A4%A'],
+  ])('%s against %s', (href, base, expected) => {
+    expect(ownPath(site, href, base)).toBe(expected);
+  });
+});
