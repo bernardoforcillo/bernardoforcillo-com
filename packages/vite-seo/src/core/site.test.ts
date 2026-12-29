@@ -265,6 +265,7 @@ describe('loadSite', () => {
 describe('ownPath under "always"', () => {
   const site = {
     origin: ORIGIN,
+    base: '',
     aliasHosts: [] as string[],
     trailingSlash: 'always',
   } as Site;
@@ -345,6 +346,7 @@ describe('isSitePath', () => {
 describe('ownPath', () => {
   const site = {
     origin: ORIGIN,
+    base: '',
     aliasHosts: ['www.example.com'],
     trailingSlash: 'never',
   } as Site;

@@ -29,6 +29,7 @@ export function siteFixture(
   return {
     dist: 'dist',
     origin: 'https://example.com',
+    base: '',
     aliasHosts: [],
     trailingSlash: 'never',
     redirects: [],

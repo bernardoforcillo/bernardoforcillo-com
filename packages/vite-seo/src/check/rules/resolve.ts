@@ -18,7 +18,8 @@ export function ownPaths(site: Site, page: SitePage, href: string): string[] {
   const paths = bases.flatMap((base) => {
     if (!page.base || !target) return ownPath(site, target, base) ?? [];
     try {
-      const root = new URL(base.replace(/%/g, '%25'), site.origin);
+      const at = (site.base + base).replace(/%/g, '%25');
+      const root = new URL(at, site.origin);
       const url = new URL(target, new URL(page.base, root));
       return ownPath(site, url.href, base) ?? [];
     } catch {

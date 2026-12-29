@@ -123,7 +123,7 @@ function recommendedIssues(graph: Graph): Issue[] {
 }
 
 function danglingIssues(graph: Graph, page: SitePage, site: Site): Issue[] {
-  const base = new URL(site.origin + encodeURI(page.path));
+  const base = new URL(site.origin + encodeURI(site.base + page.path));
   const own = [base.host, ...site.aliasHosts];
   const absolute = (id: string) => {
     try {
@@ -137,7 +137,11 @@ function danglingIssues(graph: Graph, page: SitePage, site: Site): Issue[] {
     .filter(({ id, key }) => {
       if (LINKS.has(key) || defined.has(absolute(id))) return false;
       // An identifier of another site is not this page's to define.
-      return !URL.canParse(id) || own.includes(new URL(id).host);
+      if (!URL.canParse(id)) return true;
+      const url = new URL(id);
+      return (
+        own.includes(url.host) && `${url.pathname}/`.startsWith(`${site.base}/`)
+      );
     })
     .map(({ id }) => ({ message: `no node on the page has the @id "${id}"` }));
 }

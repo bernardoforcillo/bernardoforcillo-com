@@ -23,6 +23,11 @@ export type SitePage = Page & {
 export type Site = {
   dist: string;
   origin: string;
+  /**
+   * The path the site is deployed under, as "/repo"; "" at the root. Every
+   * other path here is relative to it.
+   */
+  base: string;
   aliasHosts: string[];
   trailingSlash: TrailingSlash;
   /** Sorted by path. */
@@ -61,6 +66,19 @@ function originOf(value: string): string {
   throw new Error(`vite-seo: invalid origin "${value}"`);
 }
 
+/** The path part of the site URL, without a final slash. */
+const basePath = (value: string) =>
+  decode(new URL(value).pathname).replace(/\/+$/, '');
+
+/** `pathname`, decoded, as a path under the base; undefined if outside it. */
+function underBase(site: Site, pathname: string): string | undefined {
+  const path = decode(pathname);
+  if (path === site.base) return '/';
+  return path.startsWith(`${site.base}/`)
+    ? path.slice(site.base.length)
+    : undefined;
+}
+
 /**
  * The normalized path `href` leads to from the page at `base`, or undefined if
  * it is not an http(s) URL of this site. A bare fragment is no link to a page.
@@ -75,7 +93,7 @@ export function ownPath(
   const own = new URL(site.origin);
   const from = new URL(own);
   // `base` is decoded: a "%" in it is a character, not an escape.
-  from.pathname = base.replace(/%/g, '%25');
+  from.pathname = (site.base + base).replace(/%/g, '%25');
   let url: URL;
   try {
     url = new URL(target, from);
@@ -88,7 +106,10 @@ export function ownPath(
     !site.aliasHosts.map(hostKey).includes(hostKey(url.hostname))
   )
     return undefined;
-  return normalizePath(decode(url.pathname), keyPolicy(site.trailingSlash));
+  const path = underBase(site, url.pathname);
+  return path === undefined
+    ? undefined
+    : normalizePath(path, keyPolicy(site.trailingSlash));
 }
 
 /**
@@ -241,7 +262,10 @@ async function listedUrls(
     locs = sitemaps.filter((child) => !isIndex(child)).flatMap(sitemapLocs);
   }
   return new Set(
-    locs.map((url) => url.origin + normalizePath(decode(url.pathname))),
+    locs.flatMap((url) => {
+      const path = underBase(site, url.pathname);
+      return path === undefined ? [] : [url.origin + normalizePath(path)];
+    }),
   );
 }
 
@@ -261,6 +285,8 @@ export async function loadSite(
   const site: Site = {
     dist,
     origin: originOf(origin),
+    // A manifest's origin has no path: then that of the given URL counts.
+    base: basePath(origin) || (opts.origin ? basePath(opts.origin) : ''),
     aliasHosts: manifest?.aliasHosts ?? [],
     trailingSlash: manifest?.trailingSlash ?? 'never',
     pages: [],
