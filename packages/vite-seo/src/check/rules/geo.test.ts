@@ -72,6 +72,12 @@ describe('geo rules', () => {
     expect(post({ jsonLd: undated, head })).toEqual([]);
   });
 
+  it('article-no-date accepts a visible <time datetime>', () => {
+    const { datePublished: _, ...undated } = article;
+    const body = '<p>Posted <time datetime="2026-01-01">1 Jan</time></p>';
+    expect(post({ jsonLd: undated, body })).toEqual([]);
+  });
+
   it('article-no-author fires without an author', () => {
     const { author: _, ...anonymous } = article;
     expect(post({ jsonLd: anonymous })).toEqual([

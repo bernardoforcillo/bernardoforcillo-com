@@ -68,7 +68,7 @@ export const geoRules: Rule[] = [
         : undefined,
   ),
   perPage('article-no-date', DATES, (page) => {
-    if (page.og['article:published_time']) return undefined;
+    if (page.og['article:published_time'] || page.datetime) return undefined;
     const undated = articles(page).some(
       ({ props }) =>
         !present(props.datePublished) && !present(props.dateModified),

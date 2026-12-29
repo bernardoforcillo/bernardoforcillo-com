@@ -27,6 +27,8 @@ export type Page = {
   jsonLd: JsonLdBlock[];
   /** Text of main, else the top-level articles, else body; no page chrome. */
   mainText: string;
+  /** The first `<time datetime>` of the main text: a visible date. */
+  datetime?: string;
   /** Words of `mainText`; two CJK characters make a word. */
   wordCount: number;
 };
@@ -185,5 +187,10 @@ export function scanPage(html: string): Page {
     (content.length ? content : [document]).map(textOf).join(' '),
   );
   page.wordCount = countWords(page.mainText);
+  const time = content
+    .flatMap((el) => [...el.querySelectorAll('time[datetime]')])
+    .find((el) => !el.closest('template, svg'));
+  const datetime = time && attr(time, 'datetime');
+  if (datetime) page.datetime = datetime;
   return page;
 }
