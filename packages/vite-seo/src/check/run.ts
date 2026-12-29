@@ -58,7 +58,8 @@ export function checkSite(
     (a, b) => compare(a.page ?? '', b.page ?? '') || compare(a.rule, b.rule),
   );
 
-  const scores = site.pages
+  // A shell's pages were not judged, so none has a score.
+  const scores = (shell ? [] : site.pages)
     .map(({ path }) => {
       const lost = findings
         .filter((finding) => finding.page === path)

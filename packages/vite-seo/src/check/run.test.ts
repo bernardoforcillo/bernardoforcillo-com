@@ -115,6 +115,12 @@ describe('checkSite', () => {
     });
   });
 
+  it('gives an SPA shell no scores', () => {
+    const shell = '<html><body><div id="root"></div></body></html>';
+    const spa = siteFixture({ '/': shell, '/a': shell });
+    expect(checkSite(spa, []).scores).toEqual([]);
+  });
+
   it('runs page rules when one page has text', () => {
     const mixed = siteFixture({ '/': html(''), '/a': html() });
     const report = checkSite(mixed, [rule('r', 'warning', ['/a'])]);
