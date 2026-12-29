@@ -36,3 +36,20 @@ export const PRACTICE: {
     text: 'Independent thinking and deep engineering for ambitious technical challenges.',
   },
 ];
+
+/** Newest first. A row needs a logo in `experience-section`. */
+export const EXPERIENCE: {
+  logo: 'ganiga';
+  role: string;
+  company: string;
+  href: string;
+  period: string;
+}[] = [
+  {
+    logo: 'ganiga',
+    role: 'Software Engineer',
+    company: 'Ganiga Innovation',
+    href: 'https://ganiga.ai',
+    period: 'Jun 2025 – Now',
+  },
+];

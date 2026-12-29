@@ -1,6 +1,7 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
+import GanigaMark from '~/assets/icons/ganiga-mark';
 import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
 import { CONTACT_EMAIL } from '~/lib/seo';
@@ -47,9 +48,12 @@ export const HeroSection = () => (
             href='https://ganiga.ai'
             target='_blank'
             rel='noopener noreferrer'
-            className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
+            className={`whitespace-nowrap rounded-sm font-medium hover:text-azure-radiance-700 ${FOCUS_RING}`}
           >
-            Ganiga Innovation
+            <GanigaMark className='inline-social-icon' />{' '}
+            <span className='underline decoration-deep-blue-300 underline-offset-4'>
+              Ganiga Innovation
+            </span>
           </a>
           .
         </p>

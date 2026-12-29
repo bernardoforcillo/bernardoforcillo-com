@@ -10,6 +10,7 @@ import {
   Network,
   Rocket,
 } from 'lucide-react';
+import GanigaMark from '~/assets/icons/ganiga-mark';
 import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
 import XMark from '~/assets/icons/x-mark';
@@ -188,9 +189,12 @@ function AboutPage() {
               href='https://ganiga.ai/'
               target='_blank'
               rel='noopener noreferrer'
-              className={`inline-accent-blue font-medium underline decoration-azure-radiance-400/50 underline-offset-4 hover:decoration-current ${FOCUS_RING}`}
+              className={`inline-accent-blue group whitespace-nowrap font-medium ${FOCUS_RING}`}
             >
-              Ganiga Innovation <ArrowUpRight size={14} aria-hidden='true' />
+              <GanigaMark className='inline-social-icon' />{' '}
+              <span className='underline decoration-azure-radiance-400/50 underline-offset-4 group-hover:decoration-current'>
+                Ganiga Innovation
+              </span>
             </a>
             , where I have the opportunity to bring those interests together.
             I’m especially drawn to ambitious technical problems, the decisions
