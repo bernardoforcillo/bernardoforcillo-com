@@ -36,7 +36,20 @@ export const list = (value: unknown): unknown[] =>
 export const present = (value: unknown): boolean =>
   list(value).some((item) => item !== '' && item !== null);
 
+/** The graphs read so far, by the JSON-LD blocks they were read from. */
+const graphs = new WeakMap<SitePage['jsonLd'], Graph>();
+
+/** The JSON-LD graph of the page, read once per page. */
 export function readGraph(page: SitePage): Graph {
+  let graph = graphs.get(page.jsonLd);
+  if (!graph) {
+    graph = buildGraph(page);
+    graphs.set(page.jsonLd, graph);
+  }
+  return graph;
+}
+
+function buildGraph(page: SitePage): Graph {
   const graph: Graph = { nodes: [], byId: new Map(), references: [] };
 
   const walk = (value: unknown, key: string, primary: boolean) => {
