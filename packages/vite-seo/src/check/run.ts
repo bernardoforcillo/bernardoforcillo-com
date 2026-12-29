@@ -22,9 +22,9 @@ export const SPA: Rule = {
 /** The ids `config.rules` may set: every rule's and the SPA rule's. */
 export const RULE_IDS: string[] = [SPA.id, ...ALL_RULES.map((rule) => rule.id)];
 
+/** Whether no page has text: a client-only SPA, or a build with no page. */
 function isShell(site: Site): boolean {
-  const pages = site.pages.filter((page) => !page.notFound);
-  return pages.length > 0 && pages.every((page) => page.wordCount === 0);
+  return site.pages.every((page) => page.notFound || page.wordCount === 0);
 }
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -63,14 +63,19 @@ export function checkSite(
     (a, b) => compare(a.page ?? '', b.page ?? '') || compare(a.rule, b.rule),
   );
 
+  const lost = new Map<string, number>();
+  for (const f of findings)
+    if (f.page !== undefined)
+      lost.set(
+        f.page,
+        (lost.get(f.page) ?? 0) + (f.severity === 'error' ? 25 : 5),
+      );
   // A shell's pages were not judged, so none has a score.
   const scores = (shell ? [] : site.pages)
-    .map(({ path }) => {
-      const lost = findings
-        .filter((finding) => finding.page === path)
-        .reduce((sum, f) => sum + (f.severity === 'error' ? 25 : 5), 0);
-      return { page: path, score: Math.max(0, 100 - lost) };
-    })
+    .map(({ path }) => ({
+      page: path,
+      score: Math.max(0, 100 - (lost.get(path) ?? 0)),
+    }))
     .sort((a, b) => a.score - b.score || compare(a.page, b.page));
 
   const errors = findings.filter((f) => f.severity === 'error').length;

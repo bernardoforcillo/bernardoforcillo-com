@@ -115,6 +115,13 @@ describe('checkSite', () => {
     });
   });
 
+  it('warns on a build with no page at all', () => {
+    const report = checkSite(siteFixture({}), []);
+    expect(report.findings.map((f) => f.rule)).toEqual([
+      'no-prerendered-pages',
+    ]);
+  });
+
   it('gives an SPA shell no scores', () => {
     const shell = '<html><body><div id="root"></div></body></html>';
     const spa = siteFixture({ '/': shell, '/a': shell });
