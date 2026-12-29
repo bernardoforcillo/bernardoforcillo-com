@@ -101,18 +101,21 @@
     rgb(0 0 0 / 24%);
 }
 body {
+  /* Sized explicitly: the default is the root box, one viewport tall, which cut
+     the glow with a hard edge on tall, narrow screens. */
   background-image: radial-gradient(
-    ellipse at 50% 0%,
-    #eff6ff 0%,
-    transparent 34rem
+    max(60vw, 36rem) 34rem at 50% 0%,
+    #eff6ff,
+    transparent
   );
+  background-size: 100% 34rem;
   background-repeat: no-repeat;
 }
 .dark body {
   background-image: radial-gradient(
-    ellipse at 50% 0%,
-    #192b47 0%,
-    transparent 36rem
+    max(60vw, 36rem) 34rem at 50% 0%,
+    #192b47,
+    transparent
   );
 }
 .glass-surface,
@@ -161,6 +164,8 @@ body {
 .inline-accent-violet,
 .inline-accent-teal {
   font-weight: 500;
+  /* Keeps the icon with its words. */
+  white-space: nowrap;
 }
 .inline-accent-blue {
   color: #155eb7;

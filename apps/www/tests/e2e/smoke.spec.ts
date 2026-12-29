@@ -106,7 +106,10 @@ test('article search filters by full text and category', async ({ page }) => {
   await page.goto('/blog');
   await page.getByLabel('Search articles').fill('zzzz-no-match');
   await expect(page.getByRole('status')).toHaveText('0 articles');
-  await page.getByLabel('Search articles').fill('');
+  await expect(page.getByText('No articles match.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByLabel('Search articles')).toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'Guides' })).toBeVisible();
   await page
     .getByLabel('Category', { exact: true })
     .selectOption('engineering');

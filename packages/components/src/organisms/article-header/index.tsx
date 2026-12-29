@@ -50,17 +50,21 @@ export const ArticleHeader: FC<Props> = ({
             <span>{minutes} min read</span>
           </>
         ) : null}
-        {tags && tags.length > 0 ? (
-          <ul aria-label='Topics' className='flex flex-wrap gap-x-3 gap-y-1'>
-            {tags.map((tag) => (
-              <li key={tag} className='lowercase text-azure-radiance-700'>
-                <span aria-hidden='true'>#</span>
-                {tag}
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </div>
+      {/* Not links, so not in the link colour. */}
+      {tags && tags.length > 0 ? (
+        <ul
+          aria-label='Topics'
+          className='mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[13px] text-deep-blue-600'
+        >
+          {tags.map((tag) => (
+            <li key={tag} className='lowercase'>
+              <span aria-hidden='true'>#</span>
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {actions ? (
         <div className='mt-6 flex flex-wrap gap-2.5'>{actions}</div>
       ) : null}

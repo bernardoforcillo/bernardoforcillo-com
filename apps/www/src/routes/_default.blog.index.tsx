@@ -1,15 +1,32 @@
-import { PageHeader } from '@monorepo/components';
-import { ContentRow } from '@monorepo/components';
-import { ROW_CLASS } from '@monorepo/components';
+import {
+  FOCUS_RING,
+  type LinkComponent,
+  PageHeader,
+  ReadingList,
+} from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { BookOpen } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronDown, Search } from 'lucide-react';
 import { useState } from 'react';
 import { blogPosts } from '~/content';
+import { CATEGORY_HUBS, findCategoryHub } from '~/content/hubs';
 import { formatDate } from '~/lib/format-date';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
 
 const DESCRIPTION =
   'Thoughts, ideas, and insights about technology and development.';
+
+const RouterLink = Link as unknown as LinkComponent;
+
+const FIELD_CLASS = `h-12 w-full rounded-2xl border border-deep-blue-400 bg-white text-base text-deep-blue-900 sm:text-sm ${FOCUS_RING}`;
+
+const GUIDES = Object.entries(CATEGORY_HUBS)
+  .map(([slug, { heading, lede }]) => ({
+    slug,
+    heading,
+    lede,
+    count: blogPosts.filter((post) => post.categorySlug === slug).length,
+  }))
+  .filter((guide) => guide.count > 0);
 
 export const Route = createFileRoute('/_default/blog/')({
   head: () =>
@@ -46,6 +63,8 @@ function BlogIndexPage() {
       terms.every((term) => searchable.includes(term))
     );
   });
+  const filtering = Boolean(query.trim() || category);
+
   return (
     <div className='relative'>
       <PageHeader
@@ -54,146 +73,115 @@ function BlogIndexPage() {
         description='Ideas and practical explorations in software engineering, infrastructure, and building products.'
       />
 
-      <section
-        className='mx-6 mb-8 mt-8 space-y-5 sm:mx-10'
-        aria-label='Explore articles'
-      >
-        <div className='grid gap-4 glass-surface rounded-[26px] p-4 sm:grid-cols-[1.65fr_1fr] sm:p-5'>
-          <label className='grid gap-2 text-sm font-medium'>
-            Search articles
+      <section className='mx-6 mt-8 md:mx-10' aria-label='Explore articles'>
+        <div className='grid gap-3 sm:grid-cols-[1.65fr_1fr]'>
+          <div className='relative'>
+            <Search
+              size={17}
+              aria-hidden='true'
+              className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-deep-blue-600'
+            />
             <input
               type='search'
+              aria-label='Search articles'
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder='Search titles, topics, or text'
-              className='rounded-xl border border-deep-blue-300 bg-white p-3 text-deep-blue-900'
+              className={`${FIELD_CLASS} pl-11 pr-4 placeholder:text-deep-blue-600`}
             />
-          </label>
-          <label className='grid gap-2 text-sm font-medium'>
-            Category
+          </div>
+          <div className='relative'>
             <select
               aria-label='Category'
               value={category}
               onChange={(event) => setCategory(event.target.value)}
-              className='rounded-xl border border-deep-blue-300 bg-white p-3 text-deep-blue-900'
+              className={`${FIELD_CLASS} appearance-none pl-4 pr-11`}
             >
               <option value=''>All categories</option>
-              {categories.map((name) => (
-                <option key={name}>{name}</option>
+              {categories.map((slug) => (
+                <option key={slug} value={slug}>
+                  {findCategoryHub(slug)?.heading ?? slug}
+                </option>
               ))}
             </select>
-          </label>
+            <ChevronDown
+              size={17}
+              aria-hidden='true'
+              className='pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-deep-blue-600'
+            />
+          </div>
         </div>
-        <output className='text-sm text-deep-blue-700'>
-          {results.length} articles
-        </output>
-        {!query && !category && (
-          <section
-            aria-label='Reading paths'
-            className='grid gap-4 sm:grid-cols-2'
-          >
-            <div className='glass-surface rounded-[26px] p-6'>
-              <h2 className='text-xl font-semibold tracking-tight'>
-                From blocks to platforms
-              </h2>
-              <ol className='mt-5 list-decimal space-y-3 pl-5 text-sm text-azure-radiance-700'>
-                <li>
-                  <Link
-                    to='/blog/$categorySlug/$postSlug'
-                    params={{
-                      categorySlug: 'engineering',
-                      postSlug: 'finding-the-blocks',
-                    }}
-                  >
-                    Finding the blocks
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to='/blog/$categorySlug/$postSlug'
-                    params={{
-                      categorySlug: 'engineering',
-                      postSlug: 'compounding-value-of-contracts',
-                    }}
-                  >
-                    The value of contracts
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to='/blog/$categorySlug/$postSlug'
-                    params={{
-                      categorySlug: 'engineering',
-                      postSlug: 'from-blocks-to-platform',
-                    }}
-                  >
-                    From blocks to platform
-                  </Link>
-                </li>
-              </ol>
-            </div>
-            <div className='glass-surface rounded-[26px] p-6'>
-              <h2 className='text-xl font-semibold tracking-tight'>
-                Cyber Resilience Act
-              </h2>
-              <ol className='mt-5 list-decimal space-y-3 pl-5 text-sm text-azure-radiance-700'>
-                <li>
-                  <Link
-                    to='/blog/$categorySlug/$postSlug'
-                    params={{
-                      categorySlug: 'compliance',
-                      postSlug: 'does-the-cra-apply',
-                    }}
-                  >
-                    Does the CRA apply?
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to='/blog/$categorySlug/$postSlug'
-                    params={{
-                      categorySlug: 'security',
-                      postSlug: 'cra-field-guide',
-                    }}
-                  >
-                    CRA field guide
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to='/blog/$categorySlug/$postSlug'
-                    params={{
-                      categorySlug: 'security',
-                      postSlug: 'generate-cra-sbom',
-                    }}
-                  >
-                    Generate an SBOM
-                  </Link>
-                </li>
-              </ol>
-            </div>
-          </section>
-        )}
+        <div className='mt-3 flex min-h-6 items-center gap-3 px-1 text-sm text-deep-blue-600'>
+          <output>
+            {results.length} {results.length === 1 ? 'article' : 'articles'}
+          </output>
+          {filtering ? (
+            <button
+              type='button'
+              onClick={() => {
+                setQuery('');
+                setCategory('');
+              }}
+              className={`min-h-6 rounded-sm font-medium text-azure-radiance-700 underline underline-offset-4 ${FOCUS_RING}`}
+            >
+              Clear filters
+            </button>
+          ) : null}
+        </div>
       </section>
-      <section aria-label='Articles' className='mx-4 sm:mx-6'>
-        {results.map((post) => (
-          <Link
-            key={`${post.categorySlug}-${post.postSlug}`}
-            to='/blog/$categorySlug/$postSlug'
-            params={{
+
+      {filtering ? null : (
+        <section aria-labelledby='guides' className='mx-6 mt-10 md:mx-10'>
+          <h2 id='guides' className='text-lg font-semibold tracking-tight'>
+            Guides
+          </h2>
+          <ul className='mt-4 grid gap-3 sm:grid-cols-3'>
+            {GUIDES.map(({ slug, heading, lede, count }) => (
+              <li key={slug}>
+                <Link
+                  to='/blog/$categorySlug'
+                  params={{ categorySlug: slug }}
+                  className={`project-card group flex h-full flex-col rounded-2xl p-5 ${FOCUS_RING}`}
+                >
+                  <h3 className='font-semibold leading-snug tracking-tight transition-colors group-hover:text-azure-radiance-700'>
+                    {heading}
+                  </h3>
+                  <p className='mb-5 mt-2 text-sm leading-6 text-deep-blue-600'>
+                    {lede}
+                  </p>
+                  <p className='mt-auto flex items-center justify-between font-mono text-xs text-deep-blue-600'>
+                    {count} articles
+                    <ArrowUpRight size={15} aria-hidden='true' />
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {results.length > 0 ? (
+        <ReadingList
+          Link={RouterLink}
+          label={filtering ? 'Results' : 'All articles'}
+          items={results.map((post) => ({
+            to: '/blog/$categorySlug/$postSlug',
+            params: {
               categorySlug: post.categorySlug,
               postSlug: post.postSlug,
-            }}
-            className={ROW_CLASS}
-          >
-            <ContentRow
-              title={post.title}
-              description={post.description}
-              meta={`${post.categorySlug} · ${formatDate(post.date)}`}
-            />
-          </Link>
-        ))}
-      </section>
+            },
+            title: post.title,
+            description: post.description,
+            date: post.date,
+            dateLabel: formatDate(post.date),
+            kind: post.categorySlug,
+          }))}
+        />
+      ) : (
+        <p className='mx-6 my-12 text-deep-blue-600 md:mx-10'>
+          No articles match. Try fewer words or another category.
+        </p>
+      )}
     </div>
   );
 }

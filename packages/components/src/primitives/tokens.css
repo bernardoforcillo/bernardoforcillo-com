@@ -128,7 +128,8 @@
   &::before {
     content: "";
     position: absolute;
-    inset: 6px;
+    /* Bleeds into the gutter: the row's text stays on the column's edge. */
+    inset: 6px -12px;
     z-index: -1;
     border-radius: 14px;
     background-color: transparent;
@@ -136,7 +137,7 @@
       0.35s cubic-bezier(0.16, 1, 0.3, 1);
   }
   &:hover::before {
-    inset: 4px;
+    inset: 4px -16px;
     background-color: var(--color-deep-blue-50);
   }
 }

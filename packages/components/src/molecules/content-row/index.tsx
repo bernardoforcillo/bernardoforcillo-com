@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { Tag } from '../../atoms/tag';
 import { FOCUS_RING } from '../../primitives/focus';
 
-export const ROW_CLASS = `content-row group px-6 md:px-10 ${FOCUS_RING}`;
+export const ROW_CLASS = `content-row group mx-6 md:mx-10 ${FOCUS_RING}`;
 
 type Props = {
   title: string;

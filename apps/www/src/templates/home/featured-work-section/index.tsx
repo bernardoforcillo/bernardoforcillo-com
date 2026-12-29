@@ -136,7 +136,7 @@ export const FeaturedWorkSection = ({
           All projects <ArrowUpRight size={14} aria-hidden='true' />
         </Link>
       </div>
-      <ul className='grid gap-1'>
+      <ul className='-mx-2 grid gap-1'>
         {featuredProjects(projects).map((project) => {
           const Icon =
             project.projectSlug === 'ward'

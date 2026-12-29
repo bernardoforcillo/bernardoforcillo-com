@@ -122,7 +122,7 @@ function AboutPage() {
         </figure>
       </header>
 
-      <div className='about-story mx-auto mt-14 max-w-[640px] space-y-12 sm:mt-16'>
+      <div className='about-story mt-14 max-w-[640px] space-y-12 sm:mt-16'>
         <section aria-labelledby='my-story'>
           <h2
             id='my-story'

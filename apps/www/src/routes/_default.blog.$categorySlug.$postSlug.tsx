@@ -1,5 +1,5 @@
 import { Prose } from '@monorepo/components';
-import { Article } from '@monorepo/components';
+import { Article, FOCUS_RING } from '@monorepo/components';
 import { Link, createFileRoute, notFound } from '@tanstack/react-router';
 import { blogPosts, findPost } from '~/content';
 import { findCategoryHub, findGuideOf } from '~/content/hubs';
@@ -139,14 +139,14 @@ function BlogPostPage() {
       {headings.length > 2 && (
         <nav
           aria-label='On this page'
-          className='mx-auto mb-8 max-w-[760px] px-6 sm:px-10'
+          className='mx-auto mt-10 max-w-[68ch] px-6 md:px-0'
         >
-          <h2 className='mb-3 text-sm font-semibold'>On this page</h2>
-          <ul className='space-y-2 text-sm text-azure-radiance-700'>
+          <h2 className='text-sm font-semibold'>On this page</h2>
+          <ul className='mt-3 grid gap-x-8 border-b border-deep-blue-200 pb-6 text-sm text-deep-blue-600 sm:grid-cols-2'>
             {headings.map((heading) => (
               <li key={heading[1]}>
                 <a
-                  className='underline underline-offset-4'
+                  className={`block rounded-sm py-1.5 transition-colors hover:text-azure-radiance-700 ${FOCUS_RING}`}
                   href={`#${heading[1]}`}
                 >
                   {heading[2].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')}
@@ -160,13 +160,15 @@ function BlogPostPage() {
         <Prose html={post.html} />
       </Article>
       {related.length > 0 && (
-        <section className='mx-auto my-12 max-w-[760px] px-6 sm:px-10'>
-          <h2 className='mb-4 text-xl font-semibold'>Related writing</h2>
-          <ul className='space-y-4'>
+        <section className='mx-auto mb-12 max-w-[68ch] px-6 md:px-0'>
+          <h2 className='text-lg font-semibold tracking-tight'>
+            Related writing
+          </h2>
+          <ul className='mt-4 divide-y divide-deep-blue-200 border-y border-deep-blue-200'>
             {related.map((item) => (
               <li key={item.postSlug}>
                 <Link
-                  className='text-azure-radiance-700 underline underline-offset-4'
+                  className={`block rounded-sm py-3.5 font-medium tracking-tight transition-colors hover:text-azure-radiance-700 ${FOCUS_RING}`}
                   to='/blog/$categorySlug/$postSlug'
                   params={{
                     categorySlug: item.categorySlug,

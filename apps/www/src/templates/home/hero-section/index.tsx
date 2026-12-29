@@ -65,20 +65,24 @@ export const HeroSection = () => (
             href='https://github.com/bernardoforcillo'
             target='_blank'
             rel='noopener noreferrer'
-            className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
+            className={`whitespace-nowrap rounded-sm font-medium hover:text-azure-radiance-700 ${FOCUS_RING}`}
           >
             <GithubIcon className='inline-social-icon' aria-hidden='true' />{' '}
-            GitHub
+            <span className='underline decoration-deep-blue-300 underline-offset-4'>
+              GitHub
+            </span>
           </a>{' '}
           or{' '}
           <a
             href='https://linkedin.com/in/bernardoforcillo'
             target='_blank'
             rel='noopener noreferrer'
-            className={`rounded-sm font-medium underline decoration-deep-blue-300 underline-offset-4 hover:text-azure-radiance-700 ${FOCUS_RING}`}
+            className={`whitespace-nowrap rounded-sm font-medium hover:text-azure-radiance-700 ${FOCUS_RING}`}
           >
             <LinkedinMark className='inline-social-icon' aria-hidden='true' />{' '}
-            LinkedIn
+            <span className='underline decoration-deep-blue-300 underline-offset-4'>
+              LinkedIn
+            </span>
           </a>
           .{' '}
           <a

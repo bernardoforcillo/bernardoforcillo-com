@@ -10,7 +10,7 @@ type FooterAction = { label: string; onClick: () => void };
 type Props = {
   Link: LinkComponent;
   tagline: string;
-  /** Left side of the bottom bar, e.g. the site's domain. */
+  /** Opens the footer and links home, e.g. the site's domain. */
   site: string;
   /** Pre-formatted rights line, so the app keeps ownership of i18n. */
   rights: string;
@@ -80,7 +80,7 @@ export const Footer: FC<Props> = ({
   return (
     <footer>
       {/* Opens on a hairline that fades into the rail, like the section breaks. */}
-      <div className='mx-5 flex flex-wrap items-end justify-between gap-2 border-b border-deep-blue-200 pb-5 sm:mx-10'>
+      <div className='mx-6 flex flex-wrap items-end justify-between gap-2 border-b border-deep-blue-200 pb-5 sm:mx-10'>
         <Link
           to='/'
           className={`${FOCUS_RING} text-[clamp(1rem,3vw,1.4rem)] font-semibold tracking-tight`}
@@ -88,7 +88,7 @@ export const Footer: FC<Props> = ({
           {site}
         </Link>
       </div>
-      <div className='grid grid-cols-2 gap-x-5 gap-y-10 px-5 pb-10 pt-11 sm:grid-cols-3 sm:px-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]'>
+      <div className='grid grid-cols-2 gap-x-5 gap-y-10 px-6 pb-10 pt-11 sm:grid-cols-3 sm:px-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]'>
         <div className='col-span-2 sm:col-span-3 md:col-span-1'>
           <p className='max-w-[300px] text-sm leading-relaxed text-deep-blue-600'>
             {tagline}
@@ -137,10 +137,9 @@ export const Footer: FC<Props> = ({
         </div>
       </div>
 
-      <div className='flex flex-col gap-1 border-t border-deep-blue-200 px-5 py-4.5 text-[13px] text-deep-blue-600 sm:flex-row sm:justify-between sm:px-10'>
-        <span>{site}</span>
-        <span>{rights}</span>
-      </div>
+      <p className='mx-6 border-t border-deep-blue-200 py-4.5 text-[13px] text-deep-blue-600 sm:mx-10'>
+        {rights}
+      </p>
     </footer>
   );
 };

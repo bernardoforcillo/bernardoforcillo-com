@@ -30,9 +30,22 @@ export const ReadingList = ({ Link, label, items, allHref }: Props) => {
         {allHref && (
           <Link
             to={allHref}
-            className={`${FOCUS_RING} inline-flex items-center rounded-full text-sm font-medium hover:bg-deep-blue-50`}
+            className={`${FOCUS_RING} inline-flex items-center gap-1 rounded-full text-sm text-deep-blue-600 transition-colors hover:text-azure-radiance-700`}
           >
-            Read the blog ↗
+            Read the blog{' '}
+            <svg
+              aria-hidden='true'
+              width={14}
+              height={14}
+              viewBox='0 0 24 24'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth={2}
+              strokeLinecap='round'
+              strokeLinejoin='round'
+            >
+              <path d='M7 7h10v10M7 17 17 7' />
+            </svg>
           </Link>
         )}
       </div>
@@ -42,7 +55,7 @@ export const ReadingList = ({ Link, label, items, allHref }: Props) => {
             <Link
               to={item.to}
               params={item.params}
-              className={`group surface-hover grid gap-x-8 gap-y-2 py-5 sm:grid-cols-[6.5rem_1fr_auto] sm:items-baseline sm:px-2 ${FOCUS_RING}`}
+              className={`group surface-hover grid gap-x-8 gap-y-2 py-5 sm:grid-cols-[6.5rem_1fr_auto] sm:items-baseline ${FOCUS_RING}`}
             >
               <time
                 dateTime={item.date}
@@ -50,14 +63,14 @@ export const ReadingList = ({ Link, label, items, allHref }: Props) => {
               >
                 {item.dateLabel}
               </time>
-              <span>
-                <span className='block text-base font-semibold tracking-tight text-deep-blue-900 transition-colors group-hover:text-azure-radiance-700'>
+              <div>
+                <h3 className='text-base font-semibold tracking-tight text-deep-blue-900 transition-colors group-hover:text-azure-radiance-700'>
                   {item.title}
-                </span>
-                <span className='mt-1 block text-sm leading-[1.55] text-deep-blue-600'>
+                </h3>
+                <p className='mt-1 text-sm leading-[1.55] text-deep-blue-600'>
                   {item.description}
-                </span>
-              </span>
+                </p>
+              </div>
               <span className='font-mono text-[13px] lowercase text-deep-blue-600'>
                 {item.kind}
               </span>
