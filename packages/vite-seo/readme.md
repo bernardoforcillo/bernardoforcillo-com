@@ -536,7 +536,8 @@ usage: vite-seo check <dist> [--origin <url>] [--format text|json|sarif] [--outp
 - `--format` is `text` (the default), `json` or `sarif`, for GitHub code
   scanning.
 - `--output` writes the report to a file and prints only the summary line, as
-  `0 error(s), 12 warning(s)`, to stderr. Without it, the report goes to stdout.
+  `vite-seo check: 0 error(s), 12 warning(s)`, to stderr. Without it, the report
+  goes to stdout. A file that cannot be written exits 2.
 - `--rule` sets the severity of a rule, or turns it off. Repeat it for each rule.
 - `--ignore` is a path prefix, matched by whole segments, that the server
   answers and the build does not hold, such as `/api`. Links and canonicals

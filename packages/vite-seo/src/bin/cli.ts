@@ -4,9 +4,9 @@
  */
 import { rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { formatJson, formatSarif, formatText } from '../check/format';
-import { ALL_RULES, checkSite } from '../check/run';
-import type { CheckConfig, Report, Severity } from '../check/types';
+import { formatJson, formatSarif, formatText, summary } from '../check/format';
+import { ALL_RULES, RULE_IDS, checkSite } from '../check/run';
+import type { CheckConfig, Severity } from '../check/types';
 import { loadSite } from '../core/site';
 import { INPUTS_FILE, readManifestInputs } from '../manifest/collect';
 import { finalizeManifest } from '../manifest/finalize';
@@ -64,7 +64,7 @@ function parseCheck(args: string[]): CheckArgs | undefined {
         const level = value.slice(at + 1);
         if (at <= 0 || !(LEVELS as readonly string[]).includes(level))
           return undefined;
-        if (!ALL_RULES.some((rule) => rule.id === id)) return undefined;
+        if (!RULE_IDS.includes(id)) return undefined;
         parsed.config.rules[id] = level as Severity | 'off';
         break;
       }
@@ -77,9 +77,6 @@ function parseCheck(args: string[]): CheckArgs | undefined {
   }
   return dist === undefined ? undefined : { dist, ...parsed };
 }
-
-const summary = (report: Report) =>
-  `${report.errors} error(s), ${report.warnings} warning(s)`;
 
 async function check(
   args: string[],
@@ -110,7 +107,13 @@ async function check(
         ? formatSarif(report, site)
         : formatText(report);
   if (parsed.output !== undefined) {
-    await writeFile(parsed.output, body);
+    try {
+      await writeFile(parsed.output, body);
+    } catch (err) {
+      // Exit 1 means SEO errors: a file that cannot be written is a usage error.
+      log(`vite-seo: cannot write ${parsed.output}: ${(err as Error).message}`);
+      return 2;
+    }
     log(`vite-seo check: ${summary(report)}`);
   } else {
     print(body);

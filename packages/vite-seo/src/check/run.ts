@@ -12,12 +12,15 @@ import type {
 export const ALL_RULES: Rule[] = RULES;
 
 /** What is reported, alone among page findings, for a client-only SPA. */
-const SPA: Rule = {
+export const SPA: Rule = {
   id: 'no-prerendered-pages',
   severity: 'warning',
   docs: 'https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics',
   check: () => [{ message: 'no prerendered pages; page rules skipped' }],
 };
+
+/** The ids `config.rules` may set: every rule's and the SPA rule's. */
+export const RULE_IDS: string[] = [SPA.id, ...ALL_RULES.map((rule) => rule.id)];
 
 function isShell(site: Site): boolean {
   const pages = site.pages.filter((page) => !page.notFound);

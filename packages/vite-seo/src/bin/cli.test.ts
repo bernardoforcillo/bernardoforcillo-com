@@ -144,6 +144,33 @@ describe('vite-seo check', () => {
     }
   });
 
+  it('check --rule takes the SPA rule', async () => {
+    await write({
+      'index.html': '<html><body><div id="app"></div></body></html>',
+    });
+    expect(await run(['check', dist, ...ORIGIN], log, print)).toBe(0);
+    expect(printed.join('')).toContain('no-prerendered-pages');
+    printed.length = 0;
+    const args = [
+      'check',
+      dist,
+      ...ORIGIN,
+      '--rule',
+      'no-prerendered-pages=off',
+    ];
+    expect(await run(args, log, print)).toBe(0);
+    expect(printed.join('')).not.toContain('no-prerendered-pages');
+  });
+
+  it('check exits 2 when the output cannot be written', async () => {
+    await clean();
+    const out = join(dist, 'missing', 'dir', 'report.sarif');
+    expect(
+      await run(['check', dist, ...ORIGIN, '--output', out], log, print),
+    ).toBe(2);
+    expect(messages.join('\n')).toContain('report.sarif');
+  });
+
   it('check exits 2 when the site cannot be loaded', async () => {
     await clean();
     expect(await run(['check', dist], log, print)).toBe(2);

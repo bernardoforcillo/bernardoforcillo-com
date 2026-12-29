@@ -7,7 +7,7 @@ import type { Finding, Report } from './types';
 
 const NAME = '@bernardoforcillo/vite-seo';
 
-const summary = (report: Report) =>
+export const summary = (report: Report) =>
   `${report.errors} error(s), ${report.warnings} warning(s)`;
 
 /**
