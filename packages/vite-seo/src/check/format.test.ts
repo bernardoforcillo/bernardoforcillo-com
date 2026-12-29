@@ -128,6 +128,7 @@ describe('formatSarif', () => {
           finding('title-missing', 'warning', '/'),
         ]),
         site(),
+        [],
       ),
     );
     const { rules } = sarif.runs[0].tool.driver;
@@ -148,9 +149,36 @@ describe('formatSarif', () => {
     ).toEqual([0, 0, 1]);
   });
 
+  it('describes a rule by its definition, not its first finding', () => {
+    const sarif = JSON.parse(
+      formatSarif(
+        report([finding('title-missing', 'error', '/', 'https::/x.test')]),
+        site(),
+        [
+          {
+            id: 'title-missing',
+            severity: 'warning',
+            docs: 'https://d.test',
+            check: () => [],
+          },
+        ],
+      ),
+    );
+    expect(sarif.runs[0].tool.driver.rules).toEqual([
+      {
+        id: 'title-missing',
+        helpUri: 'https://d.test',
+        defaultConfiguration: { level: 'warning' },
+      },
+    ]);
+    expect(sarif.runs[0].results[0].level).toBe('error');
+  });
+
   it('points site findings at robots.txt, sitemap.xml or the manifest', () => {
-    const uris = (findings: Finding[]) =>
-      JSON.parse(formatSarif(report(findings), site())).runs[0].results.map(
+    const uris = (findings: Finding[], fromManifest = true) =>
+      JSON.parse(
+        formatSarif(report(findings), { ...site(), fromManifest }),
+      ).runs[0].results.map(
         (r: {
           locations: {
             physicalLocation: { artifactLocation: { uri: string } };
@@ -167,6 +195,10 @@ describe('formatSarif', () => {
       'dist/robots.txt',
       'dist/sitemap.xml',
       'dist/site-manifest.json',
+    ]);
+    // Without a manifest, a site finding is about the home page.
+    expect(uris([finding('no-prerendered-pages', 'warning')], false)).toEqual([
+      'dist/index.html',
     ]);
   });
 
@@ -197,6 +229,7 @@ describe('formatSarif', () => {
           ),
         ]),
         site(),
+        [],
       ),
     );
     const [first, second] = sarif.runs[0].results;

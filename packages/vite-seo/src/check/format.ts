@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Site } from '../core/site';
-import type { Finding, Report } from './types';
+import { ALL_RULES, SPA } from './run';
+import type { Finding, Report, Rule } from './types';
 
 const NAME = '@bernardoforcillo/vite-seo';
 
@@ -62,10 +63,12 @@ const packageVersion = () => {
 };
 
 /** The dist file a site finding is about. */
-function siteFile(finding: Finding): string {
+function siteFile(finding: Finding, site: Site): string {
   if (finding.rule.includes('robots')) return 'robots.txt';
   if (finding.rule.includes('sitemap')) return 'sitemap.xml';
-  return 'site-manifest.json';
+  if (site.fromManifest) return 'site-manifest.json';
+  // Without a manifest the home page stands for the site, else the dist.
+  return site.files.has('index.html') ? 'index.html' : '';
 }
 
 const posix = (path: string) => path.split(sep).join('/');
@@ -81,8 +84,16 @@ function uriOf(site: Site, file: string): string {
   return posix(inside ? join(fromCwd, file) : file);
 }
 
-/** The report as a SARIF 2.1.0 log of one run. */
-export function formatSarif(report: Report, site: Site): string {
+/**
+ * The report as a SARIF 2.1.0 log of one run. Each rule is described by its
+ * definition in `defined`, or else by its first finding.
+ */
+export function formatSarif(
+  report: Report,
+  site: Site,
+  defined: Rule[] = [SPA, ...ALL_RULES],
+): string {
+  const byId = new Map(defined.map((rule) => [rule.id, rule]));
   const rules: {
     id: string;
     helpUri: string;
@@ -94,14 +105,15 @@ export function formatSarif(report: Report, site: Site): string {
     if (ruleIndex === undefined) {
       ruleIndex = rules.length;
       index.set(f.rule, ruleIndex);
+      const rule = byId.get(f.rule);
       rules.push({
         id: f.rule,
-        helpUri: f.docs,
-        defaultConfiguration: { level: f.severity },
+        helpUri: rule?.docs ?? f.docs,
+        defaultConfiguration: { level: rule?.severity ?? f.severity },
       });
     }
     const page = f.page === undefined ? undefined : site.byPath.get(f.page);
-    const file = page ? page.file : siteFile(f);
+    const file = page ? page.file : siteFile(f, site);
     return {
       ruleId: f.rule,
       ruleIndex,
