@@ -137,6 +137,9 @@ resource "google_cloud_run_v2_service" "website" {
       template[0].containers[0].env,
       template[0].labels,
       template[0].revision,
+      # Service-level scaling (not template.scaling above) is unused; the API
+      # echoes it back as zeros, so leaving it undeclared is a permanent diff.
+      scaling,
       client,
       client_version,
     ]
