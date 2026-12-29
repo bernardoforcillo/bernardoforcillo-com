@@ -36,7 +36,7 @@ function AttributionsPage() {
           Design inspiration
         </h2>
         <ul className='space-y-4'>
-          <li className='glass-surface rounded-2xl p-5'>
+          <li className='surface-card rounded-2xl p-5'>
             <a
               href='https://www.mirayavandiepen.com/'
               target='_blank'
@@ -46,11 +46,11 @@ function AttributionsPage() {
               Miraya van Diepen <ArrowUpRight size={14} aria-hidden='true' />
             </a>
             <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
-              Personal portfolio, compact editorial layout, inline icon
-              interactions and the animated location story.
+              Personal portfolio: the single narrow column, the quiet rows and
+              the small animated icons inside the introduction.
             </p>
           </li>
-          <li className='glass-surface rounded-2xl p-5'>
+          <li className='surface-card rounded-2xl p-5'>
             <a
               href='https://diepen.ai/en'
               target='_blank'
@@ -66,7 +66,8 @@ function AttributionsPage() {
         </ul>
         <h2 className='text-lg font-semibold tracking-tight'>Icons</h2>
         <p className='text-sm leading-6 text-deep-blue-600'>
-          Interface and inline illustrations use{' '}
+          The animated illustrations on the home page are drawn for this site.
+          The interface icons are from{' '}
           <a
             className={`${FOCUS_RING} rounded-sm text-azure-radiance-700 underline underline-offset-4`}
             href='https://lucide.dev/'

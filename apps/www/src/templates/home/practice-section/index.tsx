@@ -17,7 +17,7 @@ export const PracticeSection = () => (
       <div>
         <h2
           id='practice-title'
-          className='text-lg font-semibold tracking-tight'
+          className='text-base font-semibold tracking-tight'
         >
           How I work
         </h2>
@@ -27,23 +27,21 @@ export const PracticeSection = () => (
           touch.
         </p>
       </div>
-      <ul className='grid gap-2 sm:grid-cols-2'>
+      <ul className='grid gap-x-10 gap-y-7 sm:grid-cols-2'>
         {PRACTICE.map((item) => {
           const Icon = icons[item.key];
           return (
-            <li key={item.key} className='practice-item rounded-2xl p-4'>
-              <div className='mb-3 flex items-center justify-between'>
-                <Icon
-                  size={22}
-                  strokeWidth={1.5}
-                  className='text-azure-radiance-700'
-                  aria-hidden='true'
-                />
-              </div>
-              <h3 className='text-sm font-semibold leading-tight tracking-tight'>
+            <li key={item.key}>
+              <Icon
+                size={20}
+                strokeWidth={1.6}
+                className='mb-2.5 text-azure-radiance-700'
+                aria-hidden='true'
+              />
+              <h3 className='text-[15px] font-medium leading-tight tracking-tight'>
                 {item.title}
               </h3>
-              <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
+              <p className='mt-1.5 text-sm leading-6 text-deep-blue-600'>
                 {item.text}
               </p>
             </li>

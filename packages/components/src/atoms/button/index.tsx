@@ -7,14 +7,13 @@ import { cn } from '../../primitives/cn';
 import { FOCUS_RING } from '../../primitives/focus';
 
 export const buttonVariants = cva(
-  `inline-flex items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`,
+  `inline-flex items-center justify-center gap-2 rounded-full text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`,
   {
     variants: {
       variant: {
-        primary:
-          'glass-primary bg-deep-blue-500 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)] hover:bg-deep-blue-600',
+        primary: 'pressable bg-deep-blue-500 text-white hover:bg-deep-blue-600',
         secondary:
-          'glass-secondary border border-deep-blue-200 bg-white text-deep-blue-900 hover:bg-deep-blue-50',
+          'surface-control pressable text-deep-blue-900 hover:bg-deep-blue-50',
         ghost:
           'text-deep-blue-600 hover:bg-deep-blue-100/70 hover:text-deep-blue-900',
       },

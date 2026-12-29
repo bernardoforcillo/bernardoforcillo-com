@@ -35,8 +35,8 @@ export const ArticleFooter: FC<Props> = ({ title, back, guide }) => {
   return (
     <>
       {guide ? (
-        <nav aria-label='Guide' className='px-6 pb-8 md:px-0'>
-          <p className='mx-auto max-w-[68ch] text-[15px] leading-7 text-deep-blue-600'>
+        <nav aria-label='Guide' className='px-6 pb-8 md:px-10'>
+          <p className='text-[15px] leading-7 text-deep-blue-600'>
             Part of the{' '}
             <BackLink
               to={guide.path}

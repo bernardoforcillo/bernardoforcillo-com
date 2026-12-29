@@ -81,87 +81,58 @@
   padding-block: 0.25rem;
 }
 
-/* The personal portfolio is deliberately quiet; glass is used for controls and framed content. */
+/* The site is flat: white, hairlines and one soft grey. Depth is kept for what
+   floats over the page (the nav, the cookie banner) or reacts to the pointer. */
 :root {
-  --glass-fill: rgb(255 255 255 / 68%);
-  --glass-strong: rgb(255 255 255 / 84%);
-  --glass-edge: rgb(255 255 255 / 94%);
-  --glass-line: rgb(95 117 154 / 15%);
-  --glass-shadow: 0 8px 26px rgb(52 83 133 / 9%), 0 1px 5px rgb(52 83 133 / 5%);
-  --glass-inset: inset 0 1px 2px rgb(255 255 255 / 95%), inset 0 -1px 1px
-    rgb(100 134 184 / 10%);
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --float-shadow: 0 1px 2px rgb(20 35 65 / 6%), 0 6px 20px rgb(20 35 65 / 7%);
 }
 .dark {
-  --glass-fill: rgb(23 35 54 / 73%);
-  --glass-strong: rgb(30 45 68 / 84%);
-  --glass-edge: rgb(169 205 255 / 17%);
-  --glass-line: rgb(144 182 238 / 18%);
-  --glass-shadow: 0 12px 30px rgb(0 0 0 / 22%), 0 2px 6px rgb(0 0 0 / 13%);
-  --glass-inset: inset 0 1px 2px rgb(216 234 255 / 12%), inset 0 -1px 1px
-    rgb(0 0 0 / 24%);
+  --float-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 28%);
 }
-body {
-  /* Sized explicitly: the default is the root box, one viewport tall, which cut
-     the glow with a hard edge on tall, narrow screens. */
-  background-image: radial-gradient(
-    max(60vw, 36rem) 34rem at 50% 0%,
-    #eff6ff,
-    transparent
-  );
-  background-size: 100% 34rem;
-  background-repeat: no-repeat;
+.surface-card,
+.surface-control,
+.project-card {
+  border: 1px solid var(--color-deep-blue-200);
+  background-color: var(--color-white);
 }
-.dark body {
-  background-image: radial-gradient(
-    max(60vw, 36rem) 34rem at 50% 0%,
-    #192b47,
-    transparent
-  );
-}
-.glass-surface,
-.glass-nav,
-.glass-secondary,
-.project-card,
-.contact-section {
-  background-color: var(--glass-fill);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line),
-    var(--glass-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
-  backdrop-filter: blur(22px) saturate(155%);
-}
-.glass-nav {
+.nav-pill {
   border-radius: 999px;
-  background-color: var(--glass-strong);
-  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 8px 24px
-    rgb(30 67 120 / 12%);
-}
-.glass-nav-active {
-  background-color: var(--glass-strong);
-  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 3px 8px
-    rgb(43 75 119 / 9%);
-}
-.glass-nav-hover {
-  background-color: var(--glass-fill);
-}
-.glass-primary {
-  background-image: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 16%),
-    transparent 55%,
-    rgb(0 0 0 / 8%)
+  background-color: color-mix(
+    in oklab,
+    var(--color-deep-blue-100) 88%,
+    transparent
   );
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 44%), 0 3px 10px
-    rgb(21 66 137 / 16%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
-.glass-secondary {
-  background-color: var(--glass-strong);
+.nav-pill-active {
+  background-color: var(--color-white);
+  box-shadow: var(--float-shadow);
 }
-.glass-secondary:hover {
-  background-color: var(--glass-fill);
+.dark .nav-pill-active {
+  background-color: var(--color-deep-blue-300);
+}
+/* Controls give a little under the finger. */
+.pressable {
+  transition: color 150ms, background-color 150ms, border-color 150ms, scale
+    150ms var(--ease-out-quart);
+}
+.pressable:active {
+  scale: 0.96;
+}
+/* The arrow at the end of a row or card leaves in the direction it points. */
+.arrow-nudge {
+  transition: translate 200ms var(--ease-out-quart), color 200ms;
+}
+:is(a, button):is(:hover, :focus-visible) .arrow-nudge {
+  translate: 2px -2px;
 }
 .inline-accent-blue,
 .inline-accent-violet,
+.inline-accent-amber,
 .inline-accent-teal {
   font-weight: 500;
   /* Keeps the icon with its words. */
@@ -173,6 +144,9 @@ body {
 .inline-accent-violet {
   color: #7354b2;
 }
+.inline-accent-amber {
+  color: #955300;
+}
 .inline-accent-teal {
   color: #167968;
 }
@@ -181,6 +155,9 @@ body {
 }
 .dark .inline-accent-violet {
   color: #c1a8fb;
+}
+.dark .inline-accent-amber {
+  color: #f3c26b;
 }
 .dark .inline-accent-teal {
   color: #82dcc7;
@@ -191,17 +168,13 @@ body {
   display: inline-block;
   vertical-align: -0.15em;
 }
-.project-row {
-  transition: background-color 180ms ease, box-shadow 180ms ease;
-}
-.project-row:hover {
-  background-color: var(--glass-fill);
-  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line);
-}
 .project-icon {
-  border: 1px solid rgb(255 255 255 / 30%);
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 44%), 0 3px 9px
-    rgb(16 47 94 / 16%);
+  transition: scale 260ms var(--ease-overshoot), rotate 260ms
+    var(--ease-overshoot);
+}
+.group:is(:hover, :focus-visible) .project-icon {
+  scale: 1.07;
+  rotate: -4deg;
 }
 .project-icon-ward {
   background: linear-gradient(145deg, #324f7b, #131e31);
@@ -211,17 +184,12 @@ body {
   background: linear-gradient(145deg, #a4d5fb, #366dcb);
   color: #fff;
 }
-.practice-item {
-  border: 1px solid var(--color-deep-blue-200);
-  background-color: var(--glass-fill);
-}
 .project-card {
   transition: box-shadow 180ms ease, border-color 180ms ease;
 }
 .project-card:hover {
-  border-color: var(--color-azure-radiance-400);
-  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 12px 35px
-    rgb(30 60 100 / 13%);
+  border-color: var(--color-deep-blue-300);
+  box-shadow: var(--float-shadow);
 }
 .project-card-arrow {
   border: 1px solid var(--color-deep-blue-200);
@@ -312,13 +280,6 @@ body {
   width: 1px;
   border-left: 1px dashed #5e80aa;
 }
-.contact-section {
-  background-image: radial-gradient(
-    ellipse at 50% 100%,
-    rgb(177 212 252 / 24%),
-    transparent 70%
-  );
-}
 @media (max-width: 380px) {
   .project-artwork {
     padding: 10px;
@@ -329,32 +290,26 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .project-card,
-  .project-row {
+  .project-icon,
+  .pressable,
+  .arrow-nudge {
     transition: none;
+  }
+  .group:is(:hover, :focus-visible) .project-icon,
+  .pressable:active {
+    scale: none;
+    rotate: none;
+  }
+  :is(a, button):is(:hover, :focus-visible) .arrow-nudge {
+    translate: none;
   }
 }
 /* biome-ignore lint/correctness/noUnknownMediaFeatureName: modern browsers support this accessibility preference. */
 @media (prefers-reduced-transparency: reduce) {
-  .glass-surface,
-  .glass-secondary,
-  .glass-nav,
-  .project-card,
-  .contact-section {
-    background: var(--color-white);
+  .nav-pill {
+    background-color: var(--color-deep-blue-100);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-}
-@supports not (
-    (backdrop-filter: blur(1px)) or
-    (-webkit-backdrop-filter: blur(1px))
-  ) {
-  .glass-surface,
-  .glass-secondary,
-  .glass-nav,
-  .project-card,
-  .contact-section {
-    background-color: var(--color-white);
   }
 }
 
@@ -377,9 +332,9 @@ body {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .inline-accent-blue:hover svg,
-  .inline-accent-violet:hover svg,
-  .inline-accent-teal:hover svg {
+  .inline-accent-blue:hover svg:not(.accent-icon),
+  .inline-accent-violet:hover svg:not(.accent-icon),
+  .inline-accent-teal:hover svg:not(.accent-icon) {
     animation: accent-icon-bounce 520ms ease-out;
   }
 }
@@ -387,8 +342,7 @@ body {
 .about-portrait {
   position: relative;
   transform: rotate(2deg);
-  box-shadow: var(--glass-inset), 0 0 0 1px var(--glass-line), 0 14px 36px
-    rgb(52 83 133 / 14%);
+  box-shadow: var(--float-shadow);
   transition: transform 250ms ease;
 }
 .about-portrait:hover {
@@ -414,5 +368,242 @@ body {
   .about-portrait:hover,
   .about-social:hover {
     transform: none;
+  }
+}
+
+/* Hero illustrations. At rest each drawing is complete, so nothing is lost
+   without motion; two passes of 2.4s, staggered along the sentence. */
+.inline-accent-amber svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+.accent-icon {
+  width: 1.15em;
+  height: 1.15em;
+  overflow: visible;
+}
+.accent-node-a,
+.accent-node-b {
+  opacity: 0.6;
+}
+.accent-packet-a,
+.accent-packet-b {
+  opacity: 0;
+}
+.accent-rack {
+  opacity: 0.4;
+}
+.accent-rack:first-child {
+  opacity: 1;
+}
+.accent-rack:nth-child(2) {
+  opacity: 0.65;
+}
+.accent-wave-far {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .accent-icon * {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-duration: 2.4s;
+    animation-iteration-count: 2;
+  }
+  .accent-packet-a {
+    animation-name: accent-packet-a;
+  }
+  .accent-packet-b {
+    animation-name: accent-packet-b;
+  }
+  .accent-node-a {
+    animation-name: accent-receive;
+  }
+  .accent-node-b {
+    animation-name: accent-receive;
+    animation-delay: 0.35s;
+  }
+  .accent-rack {
+    animation-name: accent-load;
+  }
+  .accent-rack:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .accent-rack:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  .accent-prompt {
+    animation-name: accent-prompt;
+  }
+  .accent-icon .accent-caret {
+    animation-name: accent-caret;
+    transform-origin: left center;
+  }
+  .accent-device {
+    animation-name: accent-buzz;
+  }
+  .accent-wave {
+    stroke-dasharray: 1;
+    animation-name: accent-wave;
+  }
+  .accent-wave-far {
+    animation-name: accent-wave-far;
+  }
+}
+@keyframes accent-packet-a {
+  0%,
+  8% {
+    opacity: 0;
+    transform: none;
+    animation-timing-function: var(--ease-in-out-cubic);
+  }
+  12% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 1;
+    transform: translate(-6.5px, 10.5px);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translate(-6.5px, 10.5px);
+  }
+}
+@keyframes accent-packet-b {
+  0%,
+  22% {
+    opacity: 0;
+    transform: none;
+    animation-timing-function: var(--ease-in-out-cubic);
+  }
+  26% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 1;
+    transform: translate(6.5px, 10.5px);
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: translate(6.5px, 10.5px);
+  }
+}
+@keyframes accent-receive {
+  0%,
+  31% {
+    opacity: 0.6;
+    transform: none;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.28);
+    animation-timing-function: var(--ease-in-out-cubic);
+  }
+  62%,
+  100% {
+    opacity: 0.6;
+    transform: none;
+  }
+}
+@keyframes accent-load {
+  0%,
+  8% {
+    transform: none;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  18% {
+    opacity: 1;
+    transform: translateX(3px);
+    animation-timing-function: var(--ease-overshoot);
+  }
+  36%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes accent-prompt {
+  0%,
+  10%,
+  34%,
+  100% {
+    transform: none;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  18% {
+    transform: translateX(1.8px);
+  }
+}
+@keyframes accent-caret {
+  0%,
+  14% {
+    transform: scaleX(0);
+    animation-timing-function: var(--ease-out-quart);
+  }
+  36%,
+  54% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: step-end;
+  }
+  60%,
+  74% {
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  68%,
+  82%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes accent-buzz {
+  0%,
+  6%,
+  22%,
+  100% {
+    transform: none;
+  }
+  9%,
+  15% {
+    transform: rotate(-5deg);
+  }
+  12%,
+  18% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes accent-wave {
+  0%,
+  16% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  17% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes accent-wave-far {
+  0%,
+  28% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  29% {
+    opacity: 0.5;
+  }
+  48%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.5;
   }
 }

@@ -30,14 +30,14 @@ export const PageHeader: FC<Props> = ({
     {/* `animate-rise` is a CSS utility the app defines; without it the header
         simply renders in place. */}
     <div className='animate-rise flex w-full flex-col items-start gap-5'>
-      <div className='space-y-4'>
+      <div className='space-y-3'>
         {title && (
-          <h1 className='text-[clamp(2rem,6vw,3.15rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-deep-blue-900'>
+          <h1 className='text-[clamp(1.75rem,5vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-deep-blue-900'>
             {withStop(title)}
           </h1>
         )}
         {description && (
-          <p className='max-w-xl text-base leading-relaxed text-deep-blue-600 md:text-lg'>
+          <p className='max-w-xl text-base leading-relaxed text-deep-blue-600'>
             {description}
           </p>
         )}

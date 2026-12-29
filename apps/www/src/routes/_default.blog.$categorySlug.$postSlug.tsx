@@ -137,10 +137,7 @@ function BlogPostPage() {
         tags={post.tags}
       />
       {headings.length > 2 && (
-        <nav
-          aria-label='On this page'
-          className='mx-auto mt-10 max-w-[68ch] px-6 md:px-0'
-        >
+        <nav aria-label='On this page' className='mt-10 px-6 md:px-10'>
           <h2 className='text-sm font-semibold'>On this page</h2>
           <ul className='mt-3 grid gap-x-8 border-b border-deep-blue-200 pb-6 text-sm text-deep-blue-600 sm:grid-cols-2'>
             {headings.map((heading) => (
@@ -160,7 +157,7 @@ function BlogPostPage() {
         <Prose html={post.html} />
       </Article>
       {related.length > 0 && (
-        <section className='mx-auto mb-12 max-w-[68ch] px-6 md:px-0'>
+        <section className='mb-12 px-6 md:px-10'>
           <h2 className='text-lg font-semibold tracking-tight'>
             Related writing
           </h2>

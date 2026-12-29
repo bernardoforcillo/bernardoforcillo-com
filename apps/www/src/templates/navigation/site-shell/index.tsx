@@ -5,17 +5,15 @@ import {
   Navbar,
   Rail,
 } from '@monorepo/components';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { BookOpen, Folder, Home, Mail, StickyNote, User } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import GithubIcon from '~/assets/icons/github-mark';
-import LinkedinMark from '~/assets/icons/linkedin-mark';
-import XMark from '~/assets/icons/x-mark';
 import { CookieBanner } from '~/features/consent/cookie-banner';
 import { m } from '~/i18n';
 import { BUILD_YEAR } from '~/lib/build-info';
 import { openConsentPreferences } from '~/lib/consent';
 import { CONTACT_EMAIL } from '~/lib/seo';
+import { LocalTime } from '~/templates/navigation/local-time';
 
 type Props = {
   children: ReactNode;
@@ -45,60 +43,46 @@ const legalActions = [
 ];
 
 const elsewhereLinks = [
-  {
-    label: 'GitHub',
-    href: 'https://github.com/bernardoforcillo',
-    icon: <GithubIcon aria-hidden='true' className='h-4 w-4' />,
-  },
-  {
-    label: 'LinkedIn',
-    href: 'https://linkedin.com/in/bernardoforcillo',
-    icon: <LinkedinMark aria-hidden='true' className='h-4 w-4' />,
-  },
-  {
-    label: 'X',
-    href: 'https://x.com/bernforcillo',
-    icon: <XMark aria-hidden='true' className='h-3.5 w-3.5' />,
-  },
-  {
-    label: 'Email',
-    href: CONTACT_HREF,
-    icon: <Mail aria-hidden='true' size={16} />,
-  },
+  { label: 'GitHub', href: 'https://github.com/bernardoforcillo' },
+  { label: 'LinkedIn', href: 'https://linkedin.com/in/bernardoforcillo' },
+  { label: 'X', href: 'https://x.com/bernforcillo' },
+  { label: 'Email', href: CONTACT_HREF },
 ];
 
-export const SiteShell: FC<Props> = ({ children }) => (
-  <>
-    <Rail className='flex max-w-[850px] flex-col'>
-      <a
-        href='#main'
-        className='sr-only rounded-full bg-deep-blue-500 px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azure-radiance-700'
-      >
-        Skip to content
-      </a>
-      <Navbar
-        Link={RouterLink}
-        items={mainNavLinks}
-        cta={{
-          label: 'Get in touch',
-          href: CONTACT_HREF,
-          icon: <Mail size={17} />,
-        }}
-      />
-      <main id='main' tabIndex={-1} className='flex-1 outline-none'>
-        {children}
-      </main>
-      <Footer
-        Link={RouterLink}
-        tagline='Independent thinking and deep engineering for systems that move from research to reality.'
-        site='bernardoforcillo.com'
-        rights={m.footer_rights({ year: BUILD_YEAR })}
-        index={mainNavLinks}
-        legal={legalLinks}
-        legalActions={legalActions}
-        elsewhere={elsewhereLinks}
-      />
-    </Rail>
-    <CookieBanner />
-  </>
-);
+export const SiteShell: FC<Props> = ({ children }) => {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <>
+      <Rail className='flex max-w-[720px] flex-col'>
+        <a
+          href='#main'
+          className='sr-only rounded-full bg-deep-blue-500 px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-azure-radiance-700'
+        >
+          Skip to content
+        </a>
+        <Navbar
+          Link={RouterLink}
+          items={mainNavLinks}
+          pathname={pathname}
+          cta={{
+            label: 'Get in touch',
+            href: CONTACT_HREF,
+            icon: <Mail size={17} />,
+          }}
+        />
+        <main id='main' tabIndex={-1} className='flex-1 outline-none'>
+          {children}
+        </main>
+        <Footer
+          Link={RouterLink}
+          rights={m.footer_rights({ year: BUILD_YEAR })}
+          legal={legalLinks}
+          legalActions={legalActions}
+          elsewhere={elsewhereLinks}
+          aside={<LocalTime />}
+        />
+      </Rail>
+      <CookieBanner />
+    </>
+  );
+};

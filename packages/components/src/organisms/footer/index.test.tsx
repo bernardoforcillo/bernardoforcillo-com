@@ -22,25 +22,20 @@ describe('Footer', () => {
     const html = renderToStaticMarkup(
       <Footer
         Link={Link}
-        tagline='Tag'
-        site='bernardoforcillo.com'
         rights='Rights 2026'
-        index={[{ label: 'Home', to: '/' }]}
         legal={[{ label: 'Privacy', to: '/p' }]}
         elsewhere={[
           { label: 'GitHub', href: 'https://github.com/x' },
           { label: 'Email', href: 'mailto:a@b.c' },
         ]}
+        aside={<p>Somewhere</p>}
       />,
     );
     expect(html).toContain('href="/p"');
     expect(html).toContain('Rights 2026');
-    // No `icon` is passed, so only the GitHub column link is external.
     expect(html.match(/noopener noreferrer/g)).toHaveLength(1);
     expect(html).not.toMatch(/<a[^>]*href="mailto:[^"]*"[^>]*target=/);
     expect(html).not.toMatch(/<a[^>]*target=[^>]*href="mailto:/);
-    expect(html).not.toContain('Bernardo Forcillo');
-    expect(html).toContain('bernardoforcillo.com');
-    expect(html).not.toContain('Pisa');
+    expect(html).toContain('<p>Somewhere</p>');
   });
 });

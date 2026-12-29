@@ -29,7 +29,7 @@ function NotesIndexPage() {
         description='Short observations, snippets, and ideas from my work and learning.'
       />
 
-      <section>
+      <section className='pt-5'>
         {notes.map((note) => (
           <Link
             key={note.noteSlug}

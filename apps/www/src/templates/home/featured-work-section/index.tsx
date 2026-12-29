@@ -86,16 +86,20 @@ export const ProjectCards = ({
         <Link
           to='/projects/$projectSlug'
           params={{ projectSlug: project.projectSlug }}
-          className={`project-card group grid h-full items-center gap-3 rounded-[26px] p-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] ${FOCUS_RING}`}
+          className={`project-card group grid h-full items-center gap-3 rounded-3xl p-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] ${FOCUS_RING}`}
         >
           <ProjectArtwork slug={project.projectSlug} />
           <div className='p-3 sm:p-4'>
             <div className='flex items-start justify-between gap-4'>
-              <h3 className='text-2xl font-semibold leading-tight tracking-[-0.035em]'>
+              <h3 className='text-lg font-semibold leading-tight tracking-tight'>
                 {project.projectSlug === 'ward' ? 'Ward' : project.title}
               </h3>
               <span className='project-card-arrow flex size-9 shrink-0 items-center justify-center rounded-full'>
-                <ArrowUpRight size={18} aria-hidden='true' />
+                <ArrowUpRight
+                  size={18}
+                  className='arrow-nudge'
+                  aria-hidden='true'
+                />
               </span>
             </div>
             <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
@@ -128,12 +132,15 @@ export const FeaturedWorkSection = ({
       className='px-6 py-10 sm:px-10 sm:py-12'
     >
       <div className='mb-5 flex items-center justify-between gap-4'>
-        <h2 className='text-lg font-semibold tracking-tight'>Selected work</h2>
+        <h2 className='text-base font-semibold tracking-tight'>
+          Selected work
+        </h2>
         <Link
           to='/projects'
           className={`${FOCUS_RING} inline-flex items-center gap-1 rounded-full text-sm text-deep-blue-600 hover:text-azure-radiance-700`}
         >
-          All projects <ArrowUpRight size={14} aria-hidden='true' />
+          All projects{' '}
+          <ArrowUpRight size={14} className='arrow-nudge' aria-hidden='true' />
         </Link>
       </div>
       <ul className='-mx-2 grid gap-1'>
@@ -149,18 +156,18 @@ export const FeaturedWorkSection = ({
               <Link
                 to='/projects/$projectSlug'
                 params={{ projectSlug: project.projectSlug }}
-                className={`${FOCUS_RING} group project-row grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-3.5`}
+                className={`${FOCUS_RING} group grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl px-2 py-3 transition-colors hover:bg-deep-blue-50`}
               >
                 <span
-                  className={`project-icon flex size-12 items-center justify-center rounded-[15px] ${project.projectSlug === 'ward' ? 'project-icon-ward' : 'project-icon-amaro'}`}
+                  className={`project-icon flex size-10 items-center justify-center rounded-xl ${project.projectSlug === 'ward' ? 'project-icon-ward' : 'project-icon-amaro'}`}
                 >
-                  <Icon size={24} strokeWidth={1.6} aria-hidden='true' />
+                  <Icon size={20} strokeWidth={1.7} aria-hidden='true' />
                 </span>
                 <div className='min-w-0'>
-                  <h3 className='font-semibold tracking-tight'>
+                  <h3 className='text-[15px] font-medium tracking-tight'>
                     {project.projectSlug === 'ward' ? 'Ward' : project.title}
                   </h3>
-                  <p className='mt-1 text-sm leading-6 text-deep-blue-600'>
+                  <p className='text-sm leading-normal text-deep-blue-600'>
                     {project.projectSlug === 'ward'
                       ? 'Open-source SBOM and vulnerability analysis.'
                       : project.projectSlug === 'amaro'
@@ -171,7 +178,7 @@ export const FeaturedWorkSection = ({
                 <ArrowUpRight
                   size={16}
                   aria-hidden='true'
-                  className='shrink-0 text-deep-blue-400 transition-colors group-hover:text-azure-radiance-700'
+                  className='arrow-nudge shrink-0 text-deep-blue-400 group-hover:text-azure-radiance-700'
                 />
               </Link>
             </li>

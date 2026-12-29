@@ -132,27 +132,36 @@ function BlogIndexPage() {
 
       {filtering ? null : (
         <section aria-labelledby='guides' className='mx-6 mt-10 md:mx-10'>
-          <h2 id='guides' className='text-lg font-semibold tracking-tight'>
+          <h2 id='guides' className='text-base font-semibold tracking-tight'>
             Guides
           </h2>
-          <ul className='mt-4 grid gap-3 sm:grid-cols-3'>
+          <ul className='mt-2'>
             {GUIDES.map(({ slug, heading, lede, count }) => (
               <li key={slug}>
                 <Link
                   to='/blog/$categorySlug'
                   params={{ categorySlug: slug }}
-                  className={`project-card group flex h-full flex-col rounded-2xl p-5 ${FOCUS_RING}`}
+                  className={`group surface-hover flex items-center justify-between gap-6 py-3.5 ${FOCUS_RING}`}
                 >
-                  <h3 className='font-semibold leading-snug tracking-tight transition-colors group-hover:text-azure-radiance-700'>
-                    {heading}
-                  </h3>
-                  <p className='mb-5 mt-2 text-sm leading-6 text-deep-blue-600'>
-                    {lede}
-                  </p>
-                  <p className='mt-auto flex items-center justify-between font-mono text-xs text-deep-blue-600'>
-                    {count} articles
-                    <ArrowUpRight size={15} aria-hidden='true' />
-                  </p>
+                  <div className='min-w-0'>
+                    <h3 className='text-[15px] font-medium tracking-tight'>
+                      {heading}
+                    </h3>
+                    <p className='mt-0.5 text-sm leading-normal text-deep-blue-600'>
+                      {lede}
+                    </p>
+                  </div>
+                  <span className='flex shrink-0 items-center gap-2 text-[13px] text-deep-blue-600'>
+                    <span>
+                      {count}
+                      <span className='sr-only sm:not-sr-only'> articles</span>
+                    </span>
+                    <ArrowUpRight
+                      size={15}
+                      className='arrow-nudge'
+                      aria-hidden='true'
+                    />
+                  </span>
                 </Link>
               </li>
             ))}

@@ -33,10 +33,10 @@ export const ArticleHeader: FC<Props> = ({
   <header className='relative px-6 pt-16 pb-10 md:px-10 md:pt-20'>
     <div className='animate-rise mx-auto max-w-[68ch]'>
       <Breadcrumbs Link={Link} trail={trail} />
-      <h1 className='mt-8 text-[clamp(2rem,5.5vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-balance text-deep-blue-900'>
+      <h1 className='mt-8 text-[clamp(1.75rem,5vw,2.5rem)] font-semibold leading-[1.08] tracking-[-0.045em] text-balance text-deep-blue-900'>
         {title}
       </h1>
-      <p className='mt-4 text-lg leading-relaxed text-pretty text-deep-blue-600'>
+      <p className='mt-4 text-[17px] leading-relaxed text-pretty text-deep-blue-600'>
         {description}
       </p>
       <div className='mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[13px] text-deep-blue-600'>

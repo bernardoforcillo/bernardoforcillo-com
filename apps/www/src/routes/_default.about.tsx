@@ -65,12 +65,12 @@ export const Route = createFileRoute('/_default/about')({
 function AboutPage() {
   return (
     <article className='animate-rise px-6 pb-14 pt-14 sm:px-10 sm:pt-20'>
-      <header className='about-intro grid items-center gap-8 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)] sm:gap-10'>
+      <header className='about-intro grid items-center gap-8 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:gap-10'>
         <div>
-          <h1 className='text-[clamp(2.15rem,6vw,3.35rem)] font-semibold leading-tight tracking-[-0.05em]'>
+          <h1 className='text-[clamp(1.75rem,5vw,2.25rem)] font-semibold leading-tight tracking-[-0.05em]'>
             Hi, I’m Bernardo.
           </h1>
-          <p className='mt-5 max-w-[42ch] text-[clamp(1.05rem,2.4vw,1.2rem)] leading-[1.7] text-deep-blue-600'>
+          <p className='mt-5 max-w-[42ch] text-[17px] leading-[1.7] text-deep-blue-600'>
             I’m a software engineer from Bernalda, now based in Pisa. I’m driven
             by curiosity, competition, and the challenge of turning ambitious
             ideas into real products.
@@ -85,14 +85,14 @@ function AboutPage() {
                   href={profile.href}
                   target='_blank'
                   rel='noopener noreferrer'
-                  className={`about-social glass-secondary group inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium ${FOCUS_RING}`}
+                  className={`about-social surface-control pressable group inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium ${FOCUS_RING}`}
                   aria-label={profile.label}
                 >
                   {profile.icon}
                   <span>{profile.label}</span>
                   <ArrowUpRight
                     size={12}
-                    className='text-deep-blue-500'
+                    className='arrow-nudge text-deep-blue-500'
                     aria-hidden='true'
                   />
                 </a>
@@ -100,7 +100,7 @@ function AboutPage() {
             ))}
           </ul>
         </div>
-        <figure className='about-portrait glass-surface mx-auto w-full max-w-[290px] rounded-[30px] p-2.5 sm:mx-0'>
+        <figure className='about-portrait surface-card mx-auto w-full max-w-[290px] rounded-[30px] p-2.5 sm:mx-0'>
           <img
             src='/bernardo-forcillo.jpg'
             alt='Bernardo Forcillo outdoors'
@@ -285,7 +285,7 @@ function AboutPage() {
                   </div>
                   <ArrowUpRight
                     size={16}
-                    className='shrink-0 text-deep-blue-500 transition-colors group-hover:text-azure-radiance-700'
+                    className='arrow-nudge shrink-0 text-deep-blue-500 group-hover:text-azure-radiance-700'
                     aria-hidden='true'
                   />
                 </Link>

@@ -324,3 +324,41 @@ test('the 404 title and robots survive hydration', async ({ page }) => {
     'noindex,nofollow',
   );
 });
+
+test('the introduction plays its icons, rests, and replays on hover', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const playing = () =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation instanceof CSSAnimation &&
+              animation.animationName.startsWith('accent-') &&
+              animation.playState === 'running',
+          ).length,
+    );
+  // WCAG 2.2.2: motion that starts by itself ends within five seconds.
+  await expect.poll(playing, { timeout: 8_000 }).toBe(0);
+  await page.getByText('developer tools').hover();
+  await expect.poll(playing).toBeGreaterThan(0);
+});
+
+test('reduced motion leaves the introduction still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByText('developer tools').hover();
+  expect(
+    await page
+      .locator('.accent-caret')
+      .evaluate((element) => getComputedStyle(element).animationName),
+  ).toBe('none');
+});
+
+test('the footer shows the local time in Pisa', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('footer time')).toHaveText(/^\d{2}:\d{2}$/);
+});

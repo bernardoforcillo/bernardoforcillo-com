@@ -39,7 +39,7 @@ function BlogCategoriesPage() {
         description='Browse posts by topic.'
       />
 
-      <section>
+      <section className='pt-5'>
         {blogCategories.map((category) => (
           <Link
             key={category.categorySlug}
@@ -47,10 +47,10 @@ function BlogCategoriesPage() {
             params={{ categorySlug: category.categorySlug }}
             className={`${ROW_CLASS} flex items-baseline justify-between gap-6`}
           >
-            <span className='text-xl font-medium tracking-tight text-deep-blue-900 md:text-2xl'>
+            <span className='text-[15px] font-medium tracking-tight text-deep-blue-900'>
               {category.categorySlug}
             </span>
-            <span className='shrink-0 text-sm text-deep-blue-600'>
+            <span className='shrink-0 text-[13px] text-deep-blue-600'>
               {category.count} posts
             </span>
           </Link>

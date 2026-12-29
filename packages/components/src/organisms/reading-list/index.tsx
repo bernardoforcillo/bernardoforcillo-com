@@ -23,9 +23,9 @@ export const ReadingList = ({ Link, label, items, allHref }: Props) => {
 
   return (
     <section aria-label={label} className='px-6 py-10 sm:px-10 sm:py-12'>
-      <div className='flex flex-wrap items-center justify-between gap-4 border-b border-deep-blue-200 pb-4'>
+      <div className='flex flex-wrap items-center justify-between gap-4 pb-2'>
         <div>
-          <h2 className='text-lg font-semibold tracking-tight'>{label}</h2>
+          <h2 className='text-base font-semibold tracking-tight'>{label}</h2>
         </div>
         {allHref && (
           <Link
@@ -34,6 +34,7 @@ export const ReadingList = ({ Link, label, items, allHref }: Props) => {
           >
             Read the blog{' '}
             <svg
+              className='arrow-nudge'
               aria-hidden='true'
               width={14}
               height={14}
@@ -49,31 +50,29 @@ export const ReadingList = ({ Link, label, items, allHref }: Props) => {
           </Link>
         )}
       </div>
-      <ul className='divide-y divide-deep-blue-200'>
+      <ul>
         {items.map((item) => (
           <li key={`${item.to}:${Object.values(item.params).join('/')}`}>
             <Link
               to={item.to}
               params={item.params}
-              className={`group surface-hover grid gap-x-8 gap-y-2 py-5 sm:grid-cols-[6.5rem_1fr_auto] sm:items-baseline ${FOCUS_RING}`}
+              className={`group surface-hover flex flex-col-reverse gap-x-6 gap-y-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between ${FOCUS_RING}`}
             >
-              <time
-                dateTime={item.date}
-                className='font-mono text-[13px] tabular-nums text-deep-blue-600'
-              >
-                {item.dateLabel}
-              </time>
-              <div>
-                <h3 className='text-base font-semibold tracking-tight text-deep-blue-900 transition-colors group-hover:text-azure-radiance-700'>
+              <div className='min-w-0'>
+                <h3 className='text-[15px] font-medium tracking-tight text-deep-blue-900'>
                   {item.title}
                 </h3>
-                <p className='mt-1 text-sm leading-[1.55] text-deep-blue-600'>
+                <p className='mt-0.5 line-clamp-2 text-sm leading-normal text-deep-blue-600 sm:line-clamp-1'>
                   {item.description}
                 </p>
               </div>
-              <span className='font-mono text-[13px] lowercase text-deep-blue-600'>
-                {item.kind}
-              </span>
+              <p className='shrink-0 text-[13px] tabular-nums text-deep-blue-600 sm:text-right'>
+                <time dateTime={item.date}>{item.dateLabel}</time>
+                <span className='sm:hidden'> · </span>
+                <span className='lowercase sm:mt-0.5 sm:block'>
+                  {item.kind}
+                </span>
+              </p>
             </Link>
           </li>
         ))}
