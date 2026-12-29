@@ -48,7 +48,7 @@ const manifest = (extra: object) =>
 const paths = (site: Site) => site.pages.map((p) => p.path);
 
 describe('loadSite', () => {
-  it('takes HTML with no html, head or body tag for no page', async () => {
+  it('takes HTML with no document tag for no page', async () => {
     const dist = await fixture({
       'index.html': html('Home'),
       'google123.html': 'google-site-verification: google123.html',
@@ -57,6 +57,17 @@ describe('loadSite', () => {
     const site = await loadSite(dist, { origin: ORIGIN });
     expect(paths(site)).toEqual(['/']);
     expect(isSitePath(site, '/google123.html')).toBe(true);
+  });
+
+  it('takes minified HTML with any document tag for a page', async () => {
+    const dist = await fixture({
+      'index.html': html('Home'),
+      'mini.html': '<title>Mini</title>Some body text',
+      'meta.html': '<META charset="utf-8"><p>Text</p>',
+      'google0123abcd.html': 'google-site-verification: google0123abcd.html',
+    });
+    const site = await loadSite(dist, { origin: ORIGIN });
+    expect(paths(site)).toEqual(['/', '/meta', '/mini']);
   });
 
   it('loadSite maps html files to paths without a manifest', async () => {

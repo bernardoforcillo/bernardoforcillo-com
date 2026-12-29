@@ -44,10 +44,11 @@ export type Site = {
 };
 
 /**
- * Whether an HTML file is a whole document. Verification files and fragments
- * have none of these tags.
+ * Whether an HTML file is a page. Minified pages may drop html, head and body,
+ * so any document tag counts; verification files have none.
  */
-const isDocument = (html: string) => /<(html|head|body)[\s/>]/i.test(html);
+const isDocument = (html: string) =>
+  /<!doctype|<(html|head|body|title|meta)[\s/>]/i.test(html);
 
 /** A page before it is read. */
 type Entry = { path: string; file: string; notFound: boolean };
