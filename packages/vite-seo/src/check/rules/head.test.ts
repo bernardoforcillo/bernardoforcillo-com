@@ -72,4 +72,16 @@ describe('head rules', () => {
       found({ '/': copy(''), '/copy': copy(noindex), '/404': copy('') }),
     ).toEqual([]);
   });
+
+  it('ignores pages canonicalized to another page for duplicates', () => {
+    const copy = (path: string, canonical: string) =>
+      correctPage(path, { title: 'Same', description: 'Same', canonical });
+    expect(
+      found({
+        '/blog/post': copy('/blog/post', 'https://example.com/blog/post'),
+        '/tag/post': copy('/tag/post', 'https://example.com/blog/post'),
+        '/syndicated': copy('/syndicated', 'https://other.example/post'),
+      }),
+    ).toEqual([]);
+  });
 });

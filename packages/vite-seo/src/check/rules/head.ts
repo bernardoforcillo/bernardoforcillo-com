@@ -1,19 +1,23 @@
 /** Titles, descriptions and headings. */
-import type { SitePage } from '../../core/site';
+import type { Site, SitePage } from '../../core/site';
 import type { Rule } from '../types';
-import { indexable } from './subjects';
+import { canonicalized, indexable } from './subjects';
 
 const TITLE = 'https://developers.google.com/search/docs/appearance/title-link';
 const SNIPPET = 'https://developers.google.com/search/docs/appearance/snippet';
 const STARTER =
   'https://developers.google.com/search/docs/fundamentals/seo-starter-guide';
 
-/** One finding for every page whose `value` another page has too. */
+/**
+ * One finding for every page whose `value` another page has too. A declared
+ * copy of another page is no duplicate.
+ */
 function duplicates(
-  pages: SitePage[],
+  site: Site,
   value: (page: SitePage) => string | undefined,
   what: string,
 ) {
+  const pages = indexable(site).filter((page) => !canonicalized(site, page));
   const count = new Map<string, number>();
   for (const page of pages) {
     const text = value(page);
@@ -54,7 +58,7 @@ export const headRules: Rule[] = [
     id: 'title-duplicate',
     severity: 'warning',
     docs: TITLE,
-    check: (site) => duplicates(indexable(site), (p) => p.title, 'the title'),
+    check: (site) => duplicates(site, (p) => p.title, 'the title'),
   },
   perPage('title-too-long', TITLE, ({ title }, max) =>
     title && title.length > max
@@ -68,8 +72,7 @@ export const headRules: Rule[] = [
     id: 'description-duplicate',
     severity: 'warning',
     docs: SNIPPET,
-    check: (site) =>
-      duplicates(indexable(site), (p) => p.description, 'the description'),
+    check: (site) => duplicates(site, (p) => p.description, 'the description'),
   },
   perPage('h1-missing', STARTER, (page) =>
     page.h1Count === 0 ? 'the page has no h1' : undefined,
