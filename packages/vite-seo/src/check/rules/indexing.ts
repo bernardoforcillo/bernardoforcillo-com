@@ -1,9 +1,9 @@
 /** Canonicals and noindex. */
 import { type Site, type SitePage, redirectSource } from '../../core/site';
 import { hostKey } from '../../manifest/hosts';
-import type { Rule, Severity } from '../types';
+import type { ResolvedConfig, Rule, Severity } from '../types';
 import { ownPaths } from './resolve';
-import { indexable } from './subjects';
+import { ignored, indexable } from './subjects';
 
 const CANONICAL =
   'https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls';
@@ -40,14 +40,18 @@ function canonicalTarget(site: Site, page: SitePage) {
 const perPage = (
   id: string,
   severity: Severity,
-  message: (site: Site, page: SitePage) => string | undefined,
+  message: (
+    site: Site,
+    page: SitePage,
+    config: ResolvedConfig,
+  ) => string | undefined,
 ): Rule => ({
   id,
   severity,
   docs: CANONICAL,
-  check: (site) =>
+  check: (site, config) =>
     indexable(site).flatMap((page) => {
-      const text = message(site, page);
+      const text = message(site, page, config);
       return text ? [{ page: page.path, message: text }] : [];
     }),
 });
@@ -60,9 +64,10 @@ export const indexingRules: Rule[] = [
     const host = foreignHost(site, page);
     return host && `the canonical is on another host: ${host}`;
   }),
-  perPage('canonical-not-found', 'error', (site, page) => {
+  perPage('canonical-not-found', 'error', (site, page, { ignore }) => {
     const found = canonicalTarget(site, page);
     if (!found || (found.target && !found.target.notFound)) return undefined;
+    if (ignored(found.path, ignore)) return undefined;
     const why =
       !found.target && redirectSource(site, found.path)
         ? 'redirects'

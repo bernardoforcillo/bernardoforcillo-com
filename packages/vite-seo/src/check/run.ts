@@ -35,6 +35,7 @@ export function checkSite(
     rules: config.rules ?? {},
     titleMaxLength: config.titleMaxLength ?? 70,
     thinWords: config.thinWords ?? 200,
+    ignore: config.ignore ?? [],
   };
   const shell = isShell(site);
 

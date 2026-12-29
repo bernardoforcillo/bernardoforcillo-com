@@ -7,7 +7,7 @@ import {
 } from '../../core/site';
 import type { Rule } from '../types';
 import { ownPaths } from './resolve';
-import { indexable } from './subjects';
+import { ignored, indexable } from './subjects';
 
 const DOCS =
   'https://developers.google.com/search/docs/crawling-indexing/links-crawlable';
@@ -30,12 +30,13 @@ function targets(site: Site, page: SitePage): string[] {
 /** One finding for each target of an indexable page that `fails`. */
 const perTarget = (
   site: Site,
+  ignore: string[],
   fails: (path: string) => boolean,
   message: (path: string) => string,
 ) =>
   indexable(site).flatMap((page) =>
     targets(site, page)
-      .filter(fails)
+      .filter((path) => !ignored(path, ignore) && fails(path))
       .map((path) => ({ page: page.path, message: message(path) })),
   );
 
@@ -44,9 +45,10 @@ export const linkRules: Rule[] = [
     id: 'link-broken',
     severity: 'error',
     docs: DOCS,
-    check: (site) =>
+    check: (site, { ignore }) =>
       perTarget(
         site,
+        ignore,
         (path) => !isSitePath(site, path) && !redirectSource(site, path),
         (path) => `broken link to ${path}`,
       ),
@@ -55,9 +57,10 @@ export const linkRules: Rule[] = [
     id: 'link-redirect',
     severity: 'warning',
     docs: DOCS,
-    check: (site) =>
+    check: (site, { ignore }) =>
       perTarget(
         site,
+        ignore,
         // A page answers before a redirect that differs by the slash.
         (path) => !site.byPath.has(path) && redirectSource(site, path),
         (path) => `link to ${path}, which redirects`,

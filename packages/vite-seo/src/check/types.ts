@@ -29,6 +29,11 @@ export type CheckConfig = {
   rules?: Record<string, Severity | 'off'>;
   titleMaxLength?: number;
   thinWords?: number;
+  /**
+   * Path prefixes, matched by whole segments, that are not reported as broken
+   * or redirected targets: what the server answers and the build does not hold.
+   */
+  ignore?: string[];
 };
 
 export type ResolvedConfig = Required<Omit<CheckConfig, 'rules'>> & {

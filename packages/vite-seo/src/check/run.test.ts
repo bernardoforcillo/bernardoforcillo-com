@@ -56,8 +56,8 @@ describe('checkSite', () => {
     checkSite(site(), [spy]);
     checkSite(site(), [spy], { titleMaxLength: 60, thinWords: 10 });
     expect(seen).toEqual([
-      { rules: {}, titleMaxLength: 70, thinWords: 200 },
-      { rules: {}, titleMaxLength: 60, thinWords: 10 },
+      { rules: {}, titleMaxLength: 70, thinWords: 200, ignore: [] },
+      { rules: {}, titleMaxLength: 60, thinWords: 10, ignore: [] },
     ]);
   });
 

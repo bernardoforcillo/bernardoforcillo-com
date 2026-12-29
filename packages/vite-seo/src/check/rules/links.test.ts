@@ -124,4 +124,17 @@ describe('link rules', () => {
       ['link-broken', '/blog/post'],
     ]);
   });
+
+  it('config ignore skips paths under a prefix, by whole segments', () => {
+    const site = posting(['/api', '/api/x', '/old/a', '/apix'], {
+      redirects: [{ from: '/old/*rest', to: '/blog/post' }],
+    });
+    site.byPath.get('/')?.links.push({ href: '/api/y', text: 'y' });
+    const post = site.byPath.get('/blog/post');
+    if (post) post.canonical = '/api/post';
+    const report = checkSite(site, ALL_RULES, { ignore: ['/api/', '/old'] });
+    expect(report.findings.map((f) => f.message)).toEqual([
+      'broken link to /apix',
+    ]);
+  });
 });
