@@ -117,8 +117,12 @@ function recommendedIssues(graph: Graph): Issue[] {
       // One finding per property, however many Article types the node has.
       const type = node.types.find((t) => ARTICLE_TYPES.includes(t));
       if (!type) return [];
+      // article-no-author and article-no-date own these two facts.
+      const undated = !has(node.props, 'datePublished|dateModified');
       return (RICH_RESULTS[type]?.recommended ?? [])
         .filter((property) => !has(node.props, property))
+        .filter((property) => property !== 'author')
+        .filter((property) => !(undated && property.startsWith('date')))
         .map((property) => missing(type, property, type));
     });
 }

@@ -239,4 +239,26 @@ describe('structured data rules', () => {
       checkSite(site, structuredRules).findings.map((f) => f.rule),
     ).toEqual(['jsonld-dangling-id']);
   });
+
+  it('leaves a missing author and missing dates to their own rules', () => {
+    const rules = (jsonLd: object) =>
+      checkSite(
+        correctSite({
+          '/blog/post': correctPage('/blog/post', { jsonLd }),
+        }),
+        ALL_RULES,
+      ).findings.map((f) => [f.rule, f.message]);
+    const { author, datePublished, dateModified, ...bare } = article;
+    expect(rules(bare)).toEqual([
+      ['article-no-author', 'the article has no author'],
+      ['article-no-date', 'the article has no publication date'],
+    ]);
+    // With one of the dates, the other is the one missing fact.
+    expect(rules({ ...bare, author, datePublished })).toEqual([
+      ['jsonld-recommended', 'Article is missing dateModified'],
+    ]);
+    expect(rules({ ...bare, author, dateModified })).toEqual([
+      ['jsonld-recommended', 'Article is missing datePublished'],
+    ]);
+  });
 });
