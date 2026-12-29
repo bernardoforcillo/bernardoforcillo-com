@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { ALL_RULES, checkSite } from '../run';
+import { correctPage, correctSite } from '../test-helpers';
+import { structuredRules } from './structured';
+
+const DOCS =
+  'https://developers.google.com/search/docs/appearance/structured-data';
+
+/** The findings for a post whose JSON-LD is in `blocks`. */
+const post = (...blocks: unknown[]) => {
+  const head = blocks
+    .map(
+      (b) =>
+        `<script type="application/ld+json">${
+          typeof b === 'string' ? b : JSON.stringify(b)
+        }</script>`,
+    )
+    .join('');
+  const site = correctSite({
+    '/blog/post': correctPage('/blog/post', { jsonLd: '', head }),
+  });
+  return checkSite(site, structuredRules).findings;
+};
+const messages = (...blocks: unknown[]) =>
+  post(...blocks).map((f) => [f.rule, f.message]);
+
+const article = {
+  '@type': 'Article',
+  headline: 'H',
+  image: '/cover.png',
+  datePublished: '2026-01-02',
+  dateModified: '2026-01-03',
+  author: { '@type': 'Person', name: 'Ada' },
+};
+
+describe('structured data rules', () => {
+  it('passes on a correct page', () => {
+    expect(checkSite(correctSite(), structuredRules).findings).toEqual([]);
+    expect(checkSite(correctSite(), ALL_RULES).findings).toEqual([]);
+  });
+
+  it('jsonld-invalid reports the parse error', () => {
+    const [finding, ...rest] = post('{"@type":');
+    expect(rest).toEqual([]);
+    expect(finding).toMatchObject({
+      rule: 'jsonld-invalid',
+      severity: 'error',
+      page: '/blog/post',
+      docs: `${DOCS}/intro-structured-data`,
+    });
+    expect(finding?.message).toMatch(/^invalid JSON-LD: .+/);
+  });
+
+  it('jsonld-unknown-type fires once for a type schema.org lacks', () => {
+    expect(messages([{ '@type': 'Artical' }, { '@type': 'Artical' }])).toEqual([
+      ['jsonld-unknown-type', 'unknown schema.org type "Artical"'],
+    ]);
+  });
+
+  it('skips prefixed types, IRIs, data types and typed values', () => {
+    expect(
+      messages({
+        '@context': { '@vocab': 'https://schema.org/', ex: 'urn:x:' },
+        '@type': ['ex:Thing', 'https://schema.org/Thing'],
+        birth: { '@value': '2026', '@type': 'xsd:gYear' },
+        name: { '@type': 'Text' },
+      }),
+    ).toEqual([]);
+  });
+
+  it('jsonld-required fires for a Product with no name and no offer', () => {
+    const findings = post({ '@type': 'Product' });
+    expect(findings.map((f) => [f.message, f.docs])).toEqual([
+      ['Product is missing name', `${DOCS}/product`],
+      [
+        'Product is missing one of offers, review, aggregateRating',
+        `${DOCS}/product`,
+      ],
+    ]);
+  });
+
+  it('does not ask an offer of a reviewed or offered product', () => {
+    const product = { '@type': 'Product', name: 'P' };
+    expect(messages({ '@type': 'Review', itemReviewed: product })).toEqual([]);
+  });
+
+  it('checks the questions of a FAQPage, and no others', () => {
+    expect(
+      messages(
+        {
+          '@type': 'FAQPage',
+          mainEntity: [
+            { '@type': 'Question', name: 'Q', acceptedAnswer: { '@id': '#a' } },
+            { '@type': 'Question' },
+          ],
+        },
+        { '@type': 'Answer', '@id': '#a', text: 'A' },
+      ),
+    ).toEqual([
+      ['jsonld-required', 'Question is missing name'],
+      ['jsonld-required', 'Question is missing acceptedAnswer.text'],
+    ]);
+    expect(messages({ '@type': 'FAQPage' })).toEqual([
+      ['jsonld-required', 'FAQPage is missing mainEntity'],
+    ]);
+    expect(
+      messages({ '@type': 'QAPage', mainEntity: { '@type': 'Question' } }),
+    ).toEqual([]);
+  });
+
+  it('checks the items of a BreadcrumbList', () => {
+    expect(
+      messages({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home' },
+          { '@type': 'ListItem' },
+        ],
+      }),
+    ).toEqual([
+      ['jsonld-required', 'ListItem is missing item'],
+      ['jsonld-required', 'ListItem is missing position'],
+      ['jsonld-required', 'ListItem is missing name'],
+    ]);
+  });
+
+  it('accepts a breadcrumb named by its item', () => {
+    expect(
+      messages({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            item: { '@id': 'https://example.com/', name: 'Home' },
+          },
+          { '@type': 'ListItem', position: 2, name: 'Here' },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it('jsonld-recommended fires for every Article type', () => {
+    const { image: _, ...rest } = article;
+    for (const type of ['Article', 'NewsArticle', 'Report']) {
+      expect(messages({ ...rest, '@type': type })).toEqual([
+        ['jsonld-recommended', `${type} is missing image`],
+      ]);
+    }
+  });
+
+  it('does not judge an article that is only mentioned', () => {
+    expect(
+      messages({
+        ...article,
+        citation: { '@type': 'ScholarlyArticle', name: 'Paper' },
+      }),
+    ).toEqual([]);
+  });
+
+  it('jsonld-dangling-id fires on a reference to no node', () => {
+    expect(messages({ ...article, author: { '@id': '#nobody' } })).toEqual([
+      ['jsonld-dangling-id', 'no node on the page has the @id "#nobody"'],
+    ]);
+  });
+
+  it('takes links and foreign identifiers for no dangling reference', () => {
+    expect(
+      messages({
+        ...article,
+        mainEntityOfPage: { '@id': 'https://example.com/blog/post' },
+        about: { '@id': 'https://www.wikidata.org/entity/Q42' },
+      }),
+    ).toEqual([]);
+  });
+
+  it('graph and multi-block @id resolve', () => {
+    const person = {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      '@id': 'https://example.com/#me',
+      name: 'Ada',
+    };
+    const graph = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          ...article,
+          '@type': ['Article', 'BlogPosting'],
+          author: { '@id': 'https://example.com/#me' },
+        },
+      ],
+    };
+    expect(messages(person, graph)).toEqual([]);
+  });
+});

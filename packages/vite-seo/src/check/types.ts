@@ -19,7 +19,10 @@ export type Rule = {
   check(
     site: Site,
     config: ResolvedConfig,
-  ): Omit<Finding, 'severity' | 'rule' | 'docs'>[];
+  ): (Omit<Finding, 'severity' | 'rule' | 'docs'> & {
+    /** A source closer to this finding than the rule's. */
+    docs?: string;
+  })[];
 };
 
 export type CheckConfig = {

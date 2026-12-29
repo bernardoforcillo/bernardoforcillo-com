@@ -42,7 +42,7 @@ export function checkSite(
   for (const rule of shell ? [SPA, ...rules] : rules) {
     const severity = resolved.rules[rule.id] ?? rule.severity;
     if (severity === 'off') continue;
-    for (const { page, message } of rule.check(site, resolved)) {
+    for (const { page, message, docs } of rule.check(site, resolved)) {
       // A shell's pages have nothing to judge: only site findings count.
       if (shell && page !== undefined) continue;
       findings.push({
@@ -50,7 +50,7 @@ export function checkSite(
         severity,
         ...(page !== undefined && { page }),
         message,
-        docs: rule.docs,
+        docs: docs ?? rule.docs,
       });
     }
   }
