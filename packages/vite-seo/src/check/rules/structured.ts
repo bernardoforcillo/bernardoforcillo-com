@@ -33,7 +33,7 @@ type Issue = { message: string; docs?: string };
 const rule = (
   id: string,
   severity: Severity,
-  issues: (graph: Graph, page: SitePage, site: Site) => Issue[],
+  issues: (graph: Graph, page: SitePage) => Issue[],
 ): Rule => ({
   id,
   severity,
@@ -41,7 +41,7 @@ const rule = (
   check: (site) =>
     indexable(site).flatMap((page) => {
       const found = new Map(
-        issues(readGraph(page), page, site).map((i) => [i.message, i]),
+        issues(readGraph(page), page).map((i) => [i.message, i]),
       );
       return [...found.values()].map((i) => ({ page: page.path, ...i }));
     }),
@@ -122,29 +122,59 @@ function recommendedIssues(graph: Graph): Issue[] {
     });
 }
 
-function danglingIssues(graph: Graph, page: SitePage, site: Site): Issue[] {
-  const base = new URL(site.origin + encodeURI(site.base + page.path));
-  const own = [base.host, ...site.aliasHosts];
-  const absolute = (id: string) => {
-    try {
-      return new URL(id, base).href;
-    } catch {
-      return id;
-    }
-  };
-  const defined = new Set([...graph.byId.keys()].map(absolute));
-  return graph.references
-    .filter(({ id, key }) => {
-      if (LINKS.has(key) || defined.has(absolute(id))) return false;
-      // An identifier of another site is not this page's to define.
-      if (!URL.canParse(id)) return true;
-      const url = new URL(id);
-      return (
-        own.includes(url.host) && `${url.pathname}/`.startsWith(`${site.base}/`)
-      );
-    })
-    .map(({ id }) => ({ message: `no node on the page has the @id "${id}"` }));
+/** The URL that relative `@id`s of `page` are resolved against. */
+function documentUrl(site: Site, page: SitePage): URL {
+  const url = new URL(site.origin + encodeURI(site.base + page.path));
+  return page.base ? new URL(page.base, url) : url;
 }
+
+function absolute(id: string, base: URL): string {
+  try {
+    return new URL(id, base).href;
+  } catch {
+    return id;
+  }
+}
+
+/** Every `@id` a node of the site has, on whichever page. */
+const definedIds = (site: Site): Set<string> =>
+  new Set(
+    site.pages.flatMap((page) => {
+      const base = documentUrl(site, page);
+      return [...readGraph(page).byId.keys()].map((id) => absolute(id, base));
+    }),
+  );
+
+/** References of an indexable page to a node no page of the site has. */
+const danglingId: Rule = {
+  id: 'jsonld-dangling-id',
+  severity: 'warning',
+  docs: INTRO,
+  check: (site) => {
+    // Once for the site, not once for every page.
+    const defined = definedIds(site);
+    const own = [new URL(site.origin).host, ...site.aliasHosts];
+    return indexable(site).flatMap((page) => {
+      const base = documentUrl(site, page);
+      const ids = readGraph(page)
+        .references.filter(({ id, key }) => {
+          if (LINKS.has(key) || defined.has(absolute(id, base))) return false;
+          // An identifier of another site is not this one's to define.
+          if (!URL.canParse(id)) return true;
+          const url = new URL(id);
+          return (
+            own.includes(url.host) &&
+            `${url.pathname}/`.startsWith(`${site.base}/`)
+          );
+        })
+        .map(({ id }) => id);
+      return [...new Set(ids)].map((id) => ({
+        page: page.path,
+        message: `no node on the site has the @id "${id}"`,
+      }));
+    });
+  },
+};
 
 export const structuredRules: Rule[] = [
   rule('jsonld-invalid', 'error', (_, page) =>
@@ -163,5 +193,5 @@ export const structuredRules: Rule[] = [
   ),
   rule('jsonld-required', 'warning', requiredIssues),
   rule('jsonld-recommended', 'warning', recommendedIssues),
-  rule('jsonld-dangling-id', 'warning', danglingIssues),
+  danglingId,
 ];

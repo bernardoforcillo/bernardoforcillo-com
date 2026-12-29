@@ -160,7 +160,7 @@ describe('structured data rules', () => {
 
   it('jsonld-dangling-id fires on a reference to no node', () => {
     expect(messages({ ...article, author: { '@id': '#nobody' } })).toEqual([
-      ['jsonld-dangling-id', 'no node on the page has the @id "#nobody"'],
+      ['jsonld-dangling-id', 'no node on the site has the @id "#nobody"'],
     ]);
   });
 
@@ -192,5 +192,34 @@ describe('structured data rules', () => {
       ],
     };
     expect(messages(person, graph)).toEqual([]);
+  });
+
+  it('jsonld-dangling-id resolves an @id defined on another page', () => {
+    const jsonLd = (value: unknown) =>
+      `<script type="application/ld+json">${JSON.stringify(value)}</script>`;
+    const org = { '@type': 'Organization', name: 'O' };
+    const noindex = '<meta name="robots" content="noindex">';
+    const site = correctSite({
+      '/org': correctPage('/org', {
+        head:
+          noindex +
+          jsonLd([
+            { ...org, '@id': 'https://example.com/#org' },
+            { ...org, '@id': '#here' },
+          ]),
+      }),
+      '/blog/post': correctPage('/blog/post', {
+        head: jsonLd({
+          ...article,
+          publisher: { '@id': 'https://example.com/#org' },
+          sponsor: { '@id': 'https://example.com/org#here' },
+          // Relative to this page, where no node has it.
+          editor: { '@id': '#here' },
+        }),
+      }),
+    });
+    expect(
+      checkSite(site, structuredRules).findings.map((f) => f.message),
+    ).toEqual(['no node on the site has the @id "#here"']);
   });
 });
