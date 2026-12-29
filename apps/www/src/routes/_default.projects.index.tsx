@@ -4,7 +4,7 @@ import { FolderCode } from 'lucide-react';
 import { projects } from '~/content';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
 import { ClosingCtaSection } from '~/templates/home/closing-cta-section';
-import { ProjectCards } from '~/templates/home/featured-work-section';
+import { ProjectEntry } from '~/templates/projects/project-entry';
 
 const DESCRIPTION = 'A showcase of my work, experiments, and contributions.';
 
@@ -30,13 +30,11 @@ function ProjectsIndexPage() {
         description='Explore the tools, experiments, and products I’ve built, from infrastructure to the interface.'
       />
 
-      <section
-        className='px-6 py-10 sm:px-10'
-        aria-label='Open-source projects'
-      >
-        <h2 className='sr-only'>Open-source projects</h2>
-        <ProjectCards projects={projects} />
-      </section>
+      <div className='grid gap-20 px-6 py-12 sm:px-10 sm:py-14'>
+        {projects.map((project) => (
+          <ProjectEntry key={project.projectSlug} project={project} />
+        ))}
+      </div>
       <ClosingCtaSection />
     </div>
   );

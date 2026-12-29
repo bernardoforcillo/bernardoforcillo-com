@@ -18,127 +18,19 @@ type FeaturedProject = {
   date?: string;
 };
 
-function ProjectArtwork({ slug }: { slug: string }) {
-  if (slug === 'ward') {
-    return (
-      <div className='project-artwork project-artwork-ward' aria-hidden='true'>
-        <div className='project-terminal'>
-          <div className='project-terminal-bar'>
-            <span className='flex gap-1.5'>
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>ward · terminal</span>
-          </div>
-          <div className='space-y-3 p-5 font-mono text-xs leading-relaxed sm:text-sm'>
-            <p>
-              <span className='text-[#9cbaf8]'>$</span> ward scan .
-            </p>
-            <p className='text-[#a5aebc]'>Software supply chain</p>
-            <div className='grid gap-2 border-t border-white/10 pt-3'>
-              <div className='flex items-center justify-between'>
-                <span>Components</span>
-                <Box size={15} />
-              </div>
-              <div className='flex items-center justify-between'>
-                <span>Vulnerability findings</span>
-                <ShieldCheck size={15} />
-              </div>
-              <div className='flex items-center justify-between text-[#9cbaf8]'>
-                <span>SBOM + VEX</span>
-                <ArrowUpRight size={15} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (slug === 'amaro') {
-    return (
-      <div className='project-artwork project-artwork-amaro' aria-hidden='true'>
-        <div className='project-stack'>
-          <div className='project-stack-node'>
-            <Network size={20} />
-            <span>net/http</span>
-          </div>
-          <span className='project-stack-connector' />
-          <div className='project-stack-node project-stack-primary'>
-            <span className='font-semibold tracking-tight'>amaro</span>
-            <span className='font-mono text-[10px]'>routing · middleware</span>
-          </div>
-          <span className='project-stack-connector' />
-          <div className='grid w-full grid-cols-2 gap-3'>
-            <div className='project-stack-node'>ConnectRPC</div>
-            <div className='project-stack-node'>React / Vite</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className='project-artwork project-artwork-amaro' aria-hidden='true'>
-      <Box size={72} strokeWidth={1} />
-    </div>
-  );
-}
-
-export const ProjectCards = ({
-  projects,
-}: { projects: readonly FeaturedProject[] }) => (
-  <ul className='grid gap-4'>
-    {projects.map((project) => (
-      <li key={project.projectSlug} className='min-w-0'>
-        <Link
-          to='/projects/$projectSlug'
-          params={{ projectSlug: project.projectSlug }}
-          className={`project-card group grid h-full items-center gap-3 rounded-3xl p-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] ${FOCUS_RING}`}
-        >
-          <ProjectArtwork slug={project.projectSlug} />
-          <div className='p-3 sm:p-4'>
-            <div className='flex items-start justify-between gap-4'>
-              <h3 className='text-lg font-semibold leading-tight tracking-tight'>
-                {project.projectSlug === 'ward' ? 'Ward' : project.title}
-              </h3>
-              <span className='project-card-arrow flex size-9 shrink-0 items-center justify-center rounded-full'>
-                <ArrowUpRight
-                  size={18}
-                  className='arrow-nudge'
-                  aria-hidden='true'
-                />
-              </span>
-            </div>
-            <p className='mt-2 text-sm leading-6 text-deep-blue-600'>
-              {project.description}
-            </p>
-            <ul className='mt-5 flex flex-wrap gap-2' aria-label='Technologies'>
-              {project.stack.slice(0, 4).map((tag) => (
-                <li
-                  key={tag}
-                  className='project-chip rounded-full px-2.5 py-1 text-[11px] font-medium'
-                >
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Link>
-      </li>
-    ))}
-  </ul>
-);
-
-const ROWS: Record<
+/** How each project looks in a list; also on the Projects page. */
+export const PROJECT_ROWS: Record<
   string,
-  { icon: LucideIcon; tile: string; summary: string } | undefined
+  { name: string; icon: LucideIcon; tile: string; summary: string } | undefined
 > = {
   ward: {
+    name: 'Ward',
     icon: ShieldCheck,
     tile: 'project-icon-ward',
     summary: 'Open-source SBOM and vulnerability analysis.',
   },
   amaro: {
+    name: 'Amaro',
     icon: Network,
     tile: 'project-icon-amaro',
     summary: 'High-performance Go web framework.',
@@ -168,7 +60,7 @@ export const FeaturedWorkSection = ({
       </div>
       <RowList
         rows={featuredProjects(projects).map((project) => {
-          const row = ROWS[project.projectSlug];
+          const row = PROJECT_ROWS[project.projectSlug];
           const Icon = row?.icon ?? Box;
           return {
             key: project.projectSlug,
@@ -185,7 +77,7 @@ export const FeaturedWorkSection = ({
                 </span>
                 <div className='min-w-0'>
                   <h3 className='w-fit text-base font-medium tracking-tight'>
-                    {project.projectSlug === 'ward' ? 'Ward' : project.title}
+                    {row?.name ?? project.title}
                   </h3>
                   <p className='text-[15px] leading-normal text-deep-blue-600'>
                     {row?.summary ?? project.description}

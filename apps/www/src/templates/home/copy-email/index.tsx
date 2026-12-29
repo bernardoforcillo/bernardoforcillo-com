@@ -1,28 +1,10 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Check, Copy } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { CONTACT_EMAIL } from '~/lib/seo';
-
-const CONFIRM_MS = 2000;
+import { useCopy } from '~/lib/use-copy';
 
 export const CopyEmail = () => {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), CONFIRM_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT_EMAIL);
-      setCopied(true);
-    } catch {
-      // No clipboard access: the address stays on the page to select by hand.
-    }
-  };
-
+  const { copied, copy } = useCopy(CONTACT_EMAIL);
   const Icon = copied ? Check : Copy;
   return (
     <span className='inline-flex items-center'>

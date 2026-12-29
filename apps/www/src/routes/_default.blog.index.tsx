@@ -1,13 +1,13 @@
 import { FOCUS_RING, PageHeader } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { ArrowUpRight, BookOpen, Search } from 'lucide-react';
-import { MotionConfig, motion } from 'motion/react';
 import { useState } from 'react';
 import { blogPosts } from '~/content';
 import { CATEGORY_HUBS } from '~/content/hubs';
 import { formatDay, groupByMonth } from '~/lib/group-by-month';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
 import { titleTransition } from '~/lib/title-transition';
+import { PillRadios } from '~/templates/ui/pill-radios';
 
 const DESCRIPTION =
   'Thoughts, ideas, and insights about technology and development.';
@@ -84,42 +84,19 @@ function BlogIndexPage() {
             className={`${FIELD_CLASS} pl-11 pr-4 placeholder:text-deep-blue-600`}
           />
         </div>
-        <MotionConfig reducedMotion='user'>
-          <fieldset className='mt-3 flex flex-wrap gap-1'>
-            <legend className='sr-only'>Category</legend>
-            {['', ...categories].map((slug) => {
-              const selected = slug === category;
-              return (
-                <label
-                  key={slug}
-                  className={`relative inline-flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-sm font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-azure-radiance-700 ${selected ? 'text-deep-blue-900' : 'text-deep-blue-600 hover:text-deep-blue-900'}`}
-                >
-                  <input
-                    type='radio'
-                    name='category'
-                    value={slug}
-                    checked={selected}
-                    onChange={() => setCategory(slug)}
-                    className='sr-only'
-                  />
-                  {selected ? (
-                    <motion.span
-                      layoutId='blog-category'
-                      aria-hidden='true'
-                      transition={{
-                        type: 'spring',
-                        stiffness: 500,
-                        damping: 40,
-                      }}
-                      className='absolute inset-0 rounded-full bg-deep-blue-100'
-                    />
-                  ) : null}
-                  <span className='relative capitalize'>{slug || 'all'}</span>
-                </label>
-              );
-            })}
-          </fieldset>
-        </MotionConfig>
+        <PillRadios
+          legend='Category'
+          options={[
+            { value: '', label: 'All' },
+            ...categories.map((slug) => ({
+              value: slug,
+              label: slug.charAt(0).toUpperCase() + slug.slice(1),
+            })),
+          ]}
+          value={category}
+          onChange={setCategory}
+          className='mt-3'
+        />
         <div className='mt-3 flex min-h-6 items-center gap-3 text-sm text-deep-blue-600'>
           <output>
             {results.length} {results.length === 1 ? 'article' : 'articles'}

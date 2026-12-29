@@ -112,7 +112,7 @@ test('article search filters by full text and category', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Guides' })).toBeVisible();
   await page
     .getByRole('group', { name: 'Category' })
-    .getByText('engineering', { exact: true })
+    .getByText('Engineering', { exact: true })
     .click();
   const results = page.getByRole('region', { name: 'Results' });
   await expect(
@@ -168,15 +168,23 @@ test('redesigned homepage supports both themes and compact screens', async ({
   await expect(page.getByRole('heading', { name: 'Projects.' })).toBeVisible();
 });
 
-test('the About biography includes the move from Bernalda to Pisa as text', async ({
+test('the About biography opens the move from Bernalda to Pisa on request', async ({
   page,
+  request,
 }) => {
+  // The whole story is in the prerendered page, open or not.
+  expect(await (await request.get('/about')).text()).toContain(
+    'Moving was a natural next step',
+  );
   await page.goto('/about');
-  await expect(
-    page
-      .locator('article p')
-      .filter({ hasText: 'Moving from Bernalda to Pisa' }),
-  ).toBeVisible();
+  const story = page.getByText('Moving was a natural next step');
+  await expect(story).toBeHidden();
+  const pisa = page.getByRole('button', { name: 'Pisa', exact: true });
+  await expect(async () => {
+    if ((await pisa.getAttribute('aria-expanded')) !== 'true')
+      await pisa.click();
+    await expect(story).toBeVisible({ timeout: 500 });
+  }).toPass();
   await expect(
     page.getByRole('button', { name: 'Play journey from Bernalda to Pisa' }),
   ).toHaveCount(0);
@@ -207,17 +215,15 @@ test('the About biography fits narrow touch screens', async ({
     await page
       .getByRole('button', { name: 'Close and continue without accepting' })
       .tap();
+    await page.getByRole('button', { name: 'Tell me everything' }).tap();
     await expect(
-      page
-        .locator('article p')
-        .filter({ hasText: 'Moving from Bernalda to Pisa' }),
+      page.getByText('Moving was a natural next step'),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
-    await expect(
-      page.getByRole('link', { name: /What I build/ }),
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'Keep it short' }).tap();
+    await expect(page.getByText('Moving was a natural next step')).toBeHidden();
   } finally {
     await context.close();
   }
@@ -422,4 +428,21 @@ test('the motto on the About page is fully lit once scrolled into view', async (
       ),
     )
     .toBe(true);
+});
+
+test('the project demos show the right command and route', async ({ page }) => {
+  await page.goto('/projects');
+  await page
+    .getByRole('button', { name: 'Close and continue without accepting' })
+    .click();
+  await page.getByText('Signed SBOM', { exact: true }).click();
+  await expect(
+    page.getByText('ward scan . -o sbom.cdx.json --sign-key key.pem'),
+  ).toBeVisible();
+  const match = page
+    .getByRole('list', { name: 'Routes' })
+    .locator('li[aria-current]');
+  await expect(match).toContainText('/users/:id');
+  await page.getByText('/users/me', { exact: true }).click();
+  await expect(match).toHaveText('app.GET("/users/me", currentUser)');
 });
