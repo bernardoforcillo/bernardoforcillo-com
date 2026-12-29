@@ -222,4 +222,21 @@ describe('structured data rules', () => {
       checkSite(site, structuredRules).findings.map((f) => f.message),
     ).toEqual(['no node on the site has the @id "#here"']);
   });
+
+  it('compares the hosts of an @id as host names', () => {
+    const site = correctSite(
+      {
+        '/blog/post': correctPage('/blog/post', {
+          head: `<script type="application/ld+json">${JSON.stringify({
+            ...article,
+            publisher: { '@id': 'https://www.example.com/#nobody' },
+          })}</script>`,
+        }),
+      },
+      { aliasHosts: ['WWW.Example.com.'] },
+    );
+    expect(
+      checkSite(site, structuredRules).findings.map((f) => f.rule),
+    ).toEqual(['jsonld-dangling-id']);
+  });
 });

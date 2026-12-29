@@ -1,5 +1,6 @@
 /** JSON-LD: that it parses, names real types and is complete. */
 import type { Site, SitePage } from '../../core/site';
+import { hostKey } from '../../manifest/hosts';
 import { TYPE_NAMES } from '../../schema/generated/vocab';
 import { ARTICLE_TYPES, RICH_RESULTS } from '../rich-results';
 import type { Rule, Severity } from '../types';
@@ -153,7 +154,8 @@ const danglingId: Rule = {
   check: (site) => {
     // Once for the site, not once for every page.
     const defined = definedIds(site);
-    const own = [new URL(site.origin).host, ...site.aliasHosts];
+    const { host } = new URL(site.origin);
+    const aliases = site.aliasHosts.map(hostKey);
     return indexable(site).flatMap((page) => {
       const base = documentUrl(site, page);
       const ids = readGraph(page)
@@ -163,7 +165,7 @@ const danglingId: Rule = {
           if (!URL.canParse(id)) return true;
           const url = new URL(id);
           return (
-            own.includes(url.host) &&
+            (url.host === host || aliases.includes(hostKey(url.hostname))) &&
             `${url.pathname}/`.startsWith(`${site.base}/`)
           );
         })
