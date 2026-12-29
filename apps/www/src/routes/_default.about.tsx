@@ -21,6 +21,7 @@ import { ROW_CLASS, RowList } from '~/templates/home/row-list';
 const HEADING_CLASS = 'mb-4 text-base font-semibold tracking-tight';
 const LEAD_CLASS =
   'text-[clamp(1.25rem,3.4vw,1.5rem)] font-medium leading-[1.4] tracking-[-0.015em] text-deep-blue-900 text-pretty';
+const BODY_CLASS = 'mt-4 text-base leading-[1.75] text-deep-blue-700';
 const TILE_CLASS =
   'flex size-11 items-center justify-center rounded-xl border border-deep-blue-200 bg-white text-deep-blue-700';
 
@@ -156,105 +157,41 @@ function AboutPage() {
             My story
           </h2>
           <p className={LEAD_CLASS}>
-            I come from Bernalda, a small town in Basilicata, in southern Italy.
+            I grew up in Bernalda, a small town in southern Italy, fascinated by
+            what was happening in Silicon Valley.
           </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            I studied computer engineering at the University of Basilicata,
-            where I had the opportunity to explore the principles behind
-            computing and develop a more structured way of approaching complex
-            problems. My interests extend across science, technology, and
-            design, particularly where these disciplines meet.
+          <p className={BODY_CLASS}>
+            People there started with an idea, built a company around it, and
+            changed entire industries. That is my ambition too: to build
+            companies that take on problems worth solving.
           </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            Moving from Bernalda to Pisa was a natural next step for me. I enjoy
-            putting myself in unfamiliar environments and taking on new
-            challenges. I’m competitive by nature, and I find a great deal of
-            satisfaction in setting ambitious goals, pushing my own limits, and
-            working alongside people who challenge the way I think. Moving away
-            from home was an opportunity to grow, both personally and as an
-            engineer.
+          <p className={BODY_CLASS}>
+            Moving from Bernalda to Pisa was a natural next step. I’m
+            competitive by nature, and I like working alongside people who
+            challenge the way I think.
           </p>
         </section>
 
-        <section aria-labelledby='startup-mindset'>
-          <h2 id='startup-mindset' className={HEADING_CLASS}>
-            Growing up inspired by San Francisco
+        <section aria-labelledby='my-work'>
+          <h2 id='my-work' className={HEADING_CLASS}>
+            What I do now
           </h2>
           <p className={LEAD_CLASS}>
-            Ever since I was a child growing up in Bernalda, I’ve been
-            fascinated by what was happening in San Francisco and Silicon
-            Valley.
-          </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            I was drawn to the stories of people who started with an idea, built
-            a company around it, and changed the way entire industries worked.
-            That culture of ambition, experimentation, and questioning
-            established conventions has had a lasting influence on what I want
-            to do with my life.
-          </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            The startup ecosystem continues to excite me for the same reasons. I
-            love the combination of technical ingenuity, entrepreneurship, and
-            the determination it takes to bring something entirely new into the
-            world. My ambition is to build companies that challenge the status
-            quo, take on problems worth solving, and create products that make a
-            lasting difference.
-          </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            I’m interested in the whole process, from identifying a problem
-            worth solving and questioning the initial assumptions to designing a
-            solution, building it, and seeing how it performs in practice. The
-            pace of change, the freedom to experiment, and the opportunity to
-            take ownership are all aspects of startup culture that appeal to me.
-            I want to keep learning, trying difficult things, and contributing
-            to products that have a meaningful impact.
-          </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            Today, I’m building infrastructure and products at{' '}
+            I build infrastructure and products at{' '}
             <a
               href='https://ganiga.ai/'
               target='_blank'
               rel='noopener noreferrer'
-              className={`inline-accent-blue group whitespace-nowrap font-medium ${FOCUS_RING}`}
+              className={`group whitespace-nowrap rounded-sm ${FOCUS_RING}`}
             >
               <GanigaMark className='inline-social-icon' />{' '}
-              <span className='underline decoration-azure-radiance-400/50 underline-offset-4 group-hover:decoration-current'>
+              <span className='underline decoration-deep-blue-300 underline-offset-4 group-hover:decoration-current'>
                 Ganiga Innovation
               </span>
             </a>
-            , where I have the opportunity to bring those interests together.
-            I’m especially drawn to ambitious technical problems, the decisions
-            that shape a product as it grows, and the details that make a system
-            useful beyond the prototype. I enjoy having to think about both the
-            engineering behind a solution and the people who will ultimately
-            rely on it.
+            .
           </p>
-        </section>
-
-        <section aria-labelledby='my-approach'>
-          <h2 id='my-approach' className={HEADING_CLASS}>
-            How I think and build
-          </h2>
-          <p className={LEAD_CLASS}>
-            Two of the people who have most influenced the way I think are
-            Charlie Munger and Warren Buffett.
-          </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            I’m particularly interested in their emphasis on mental models,
-            independent judgment, understanding incentives, and thinking in
-            decades. I find the idea of building a broad understanding of the
-            world, drawing connections between different disciplines, and
-            letting knowledge compound over time incredibly powerful.
-          </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
-            I also admire Elon Musk’s relentlessness, his willingness to take on
-            unusually difficult problems, and his insistence on seeing ambitious
-            ideas through to execution. These influences shape my own ambitions.
-            I want to develop the patience to think long term, the independence
-            to question conventional wisdom, and the drive to act decisively
-            when it is time to build.
-          </p>
-          <p className='mt-4 text-base leading-[1.75] text-deep-blue-700'>
+          <p className={BODY_CLASS}>
             My work brings together{' '}
             <span className='inline-accent-violet'>
               research <FlaskConical size={16} aria-hidden='true' />
@@ -269,7 +206,22 @@ function AboutPage() {
             <span className='inline-accent-teal'>
               interface <CircuitBoard size={16} aria-hidden='true' />
             </span>{' '}
-            someone will actually use.
+            someone will actually use. I’m drawn to the details that make a
+            system useful beyond the prototype.
+          </p>
+        </section>
+
+        <section aria-labelledby='my-approach'>
+          <h2 id='my-approach' className={HEADING_CLASS}>
+            How I think
+          </h2>
+          <p className={LEAD_CLASS}>
+            From Charlie Munger and Warren Buffett I take mental models,
+            independent judgment, and thinking in decades.
+          </p>
+          <p className={BODY_CLASS}>
+            From Elon Musk, the relentlessness to take on unusually difficult
+            problems and see them through.
           </p>
           <div className='py-14 sm:py-20'>
             <p className='text-base text-deep-blue-700'>My personal motto is</p>
