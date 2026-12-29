@@ -101,6 +101,17 @@ describe('indexing rules', () => {
     expect(run(site)).toEqual([['home-noindex', '/']]);
   });
 
+  it('home-noindex ignores a home that redirects', () => {
+    const refresh = '<meta http-equiv="refresh" content="0;url=/blog/post">';
+    for (const parts of [
+      { head: NOINDEX + refresh, canonical: '' },
+      { head: NOINDEX, canonical: 'https://example.com/blog/post' },
+    ]) {
+      const site = correctSite({ '/': correctPage('/', parts) });
+      expect(run(site)).toEqual([]);
+    }
+  });
+
   it('all-noindex fires once, on the site', () => {
     const site = correctSite({
       '/': correctPage('/', { head: NOINDEX }),

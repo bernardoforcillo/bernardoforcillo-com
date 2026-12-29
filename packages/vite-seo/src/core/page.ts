@@ -17,6 +17,8 @@ export type Page = {
   /** `og:*` and `article:*` meta, by property. */
   og: Record<string, string>;
   h1Count: number;
+  /** The URL of `<meta http-equiv=refresh>`, as written. */
+  refresh?: string;
   /** `<base href>`, which relative links are resolved against. */
   base?: string;
   /** `<a href>` outside template and svg. */
@@ -45,6 +47,20 @@ const BLOCKS = new Set(
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu;
 
+/** Scripts written without spaces between words. */
+const SPACELESS =
+  /[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+/gu;
+
+let segmenter: Intl.Segmenter | undefined;
+
+/** The words of a run of a script written without spaces. */
+function spacelessWords(run: string): number {
+  segmenter ??= new Intl.Segmenter(undefined, { granularity: 'word' });
+  let words = 0;
+  for (const segment of segmenter.segment(run)) if (segment.isWordLike) words++;
+  return words;
+}
+
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 function textOf(node: Node): string {
@@ -58,11 +74,16 @@ function textOf(node: Node): string {
 }
 
 function countWords(text: string): number {
-  const cjk = text.match(CJK)?.length ?? 0;
-  let words = text.replace(CJK, ' ').split(/\s+/).filter(Boolean);
+  let spaceless = 0;
+  const rest = text.replace(SPACELESS, (run) => {
+    spaceless += spacelessWords(run);
+    return ' ';
+  });
+  const cjk = rest.match(CJK)?.length ?? 0;
+  let words = rest.replace(CJK, ' ').split(/\s+/).filter(Boolean);
   // What is left of CJK text is mostly its punctuation, which is no word.
   if (cjk) words = words.filter((word) => /[\p{L}\p{N}]/u.test(word));
-  return words.length + Math.round(cjk / 2);
+  return words.length + Math.round(cjk / 2) + spaceless;
 }
 
 function jsonLdBlock(raw: string): JsonLdBlock {
@@ -108,11 +129,15 @@ export function scanPage(html: string): Page {
     if (!content) continue;
     const name = attr(meta, 'name')?.toLowerCase();
     if (name === 'description') page.description ??= content;
-    if (name === 'robots') {
+    if (name === 'robots' || name === 'googlebot') {
       const rules = content.toLowerCase().split(/[\s,]+/);
       const none = rules.includes('none');
       if (none || rules.includes('noindex')) page.robots.noindex = true;
       if (none || rules.includes('nofollow')) page.robots.nofollow = true;
+    }
+    if (attr(meta, 'http-equiv')?.toLowerCase() === 'refresh') {
+      const url = /url\s*=\s*['"]?([^'"]*)/i.exec(content)?.[1]?.trim();
+      if (url) page.refresh ??= url;
     }
     const property = attr(meta, 'property')?.toLowerCase();
     if (property && /^(og|article):/.test(property))

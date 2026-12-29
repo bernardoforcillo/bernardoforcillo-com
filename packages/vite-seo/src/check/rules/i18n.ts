@@ -2,7 +2,7 @@
 import { type Site, type SitePage, pageAt } from '../../core/site';
 import type { Rule, Severity } from '../types';
 import { ownPaths } from './resolve';
-import { indexable } from './subjects';
+import { indexable, redirects } from './subjects';
 
 const DOCS =
   'https://developers.google.com/search/docs/specialty/international/localized-versions';
@@ -43,13 +43,37 @@ export const i18nRules: Rule[] = [
       .filter(({ lang }) => !isDefault(lang) && !BCP47.test(lang))
       .map(({ lang }) => `invalid hreflang code "${lang}"`),
   ),
-  rule('hreflang-no-return', 'error', (page, site) =>
-    alternates(site, page)
-      .filter(
-        (other) => other !== page && !alternates(site, other).includes(page),
-      )
-      .map((other) => `the alternate ${other.path} does not link back`),
-  ),
+  {
+    id: 'hreflang-no-return',
+    severity: 'error',
+    docs: DOCS,
+    check: (site) => {
+      const of = new Map<SitePage, SitePage[]>();
+      const cached = (page: SitePage) => {
+        let found = of.get(page);
+        if (!found) {
+          found = alternates(site, page);
+          of.set(page, found);
+        }
+        return found;
+      };
+      return indexable(site).flatMap((page) =>
+        [...new Set(cached(page))]
+          .filter(
+            (other) =>
+              other !== page &&
+              // A noindexed redirect, as an x-default to the locale picker,
+              // has nothing to link back from.
+              !(other.robots.noindex && redirects(site, other)) &&
+              !cached(other).includes(page),
+          )
+          .map((other) => ({
+            page: page.path,
+            message: `the alternate ${other.path} does not link back`,
+          })),
+      );
+    },
+  },
   rule('hreflang-no-x-default', 'warning', (page) => {
     const langs = new Set(page.hreflang.map((h) => h.lang.toLowerCase()));
     return !langs.has('x-default') && langs.size >= 2

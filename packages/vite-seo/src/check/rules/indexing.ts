@@ -9,7 +9,7 @@ import {
 import { hostKey } from '../../manifest/hosts';
 import type { ResolvedConfig, Rule, Severity } from '../types';
 import { ownPaths } from './resolve';
-import { ignored, indexable } from './subjects';
+import { ignored, indexable, redirects } from './subjects';
 
 const CANONICAL =
   'https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls';
@@ -101,10 +101,13 @@ export const indexingRules: Rule[] = [
     id: 'home-noindex',
     severity: 'error',
     docs: NOINDEX,
-    check: (site) =>
-      site.byPath.get('/')?.robots.noindex
+    check: (site) => {
+      const home = site.byPath.get('/');
+      // A home that sends visitors on, as to a default locale, is no page.
+      return home?.robots.noindex && !redirects(site, home)
         ? [{ page: '/', message: 'the home page is noindex' }]
-        : [],
+        : [];
+    },
   },
   {
     id: 'all-noindex',

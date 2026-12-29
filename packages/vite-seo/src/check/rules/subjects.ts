@@ -19,3 +19,7 @@ export const ignored = (path: string, prefixes: string[]): boolean =>
     const prefix = normalizePath(entry);
     return prefix === '/' || path === prefix || path.startsWith(`${prefix}/`);
   });
+
+/** Whether the page only sends its visitors on: a meta refresh or a copy. */
+export const redirects = (site: Site, page: SitePage): boolean =>
+  page.refresh !== undefined || canonicalized(site, page);

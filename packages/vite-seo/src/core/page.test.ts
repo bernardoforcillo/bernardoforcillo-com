@@ -5,6 +5,24 @@ const doc = (head: string, body = '', lang = '') =>
   `<!DOCTYPE html><html${lang ? ` lang="${lang}"` : ''}><head>${head}</head><body>${body}</body></html>`;
 
 describe('scanPage', () => {
+  it('reads noindex from the googlebot meta', () => {
+    const page = scanPage(doc('<meta name="googlebot" content="noindex">'));
+    expect(page.robots.noindex).toBe(true);
+  });
+
+  it('reads the meta refresh target', () => {
+    const page = scanPage(
+      doc('<meta http-equiv="Refresh" content="0; URL=\'/en/\'">'),
+    );
+    expect(page.refresh).toBe('/en/');
+  });
+
+  it('counts words of scripts written without spaces', () => {
+    const thai = 'ภาษาไทยเขียนติดกันโดยไม่เว้นวรรคระหว่างคำ'.repeat(20);
+    const page = scanPage(doc('', `<main>${thai}</main>`));
+    expect(page.wordCount).toBeGreaterThan(200);
+  });
+
   it('reads head facts', () => {
     const page = scanPage(
       doc(

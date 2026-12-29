@@ -55,6 +55,25 @@ describe('i18n rules', () => {
     expect(run(site)).toEqual([]);
   });
 
+  it('hreflang-no-return ignores an x-default that redirects', () => {
+    const codes = { en: '/en', it: '/it', 'x-default': '/' };
+    const site = correctSite(
+      {
+        '/': correctPage('/', {
+          head: '<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/en">',
+          canonical: 'https://example.com/en',
+        }),
+        '/en': correctPage('/en', {
+          head: alternates(codes),
+          body: '<a href="/it">Italiano</a> <a href="/blog/post">Post</a>',
+        }),
+        '/it': correctPage('/it', { head: alternates(codes) }),
+      },
+      { files: new Set(['en.md', 'it.md']) },
+    );
+    expect(run(site)).toEqual([]);
+  });
+
   it('hreflang-no-x-default fires with two languages', () => {
     const codes = { en: '/', it: '/it' };
     expect(run(translated(codes))).toEqual([
