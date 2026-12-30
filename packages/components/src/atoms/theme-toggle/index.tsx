@@ -18,7 +18,7 @@ export const ThemeToggle: FC = () => {
     }
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', next === 'dark' ? '#0b1120' : '#f7f8fc');
+      ?.setAttribute('content', next === 'dark' ? '#0b1120' : '#ffffff');
   };
 
   return (
@@ -64,4 +64,4 @@ export const ThemeToggle: FC = () => {
  * Inline script for <head>: applies the saved choice (or the OS preference)
  * before first paint so the page never flashes the wrong theme.
  */
-export const THEME_BOOTSTRAP = `(function(){try{var s=localStorage.getItem('${THEME_STORAGE_KEY}');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#0b1120':'#f7f8fc')}catch(e){}})();`;
+export const THEME_BOOTSTRAP = `(function(){try{var s=localStorage.getItem('${THEME_STORAGE_KEY}');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',d?'#0b1120':'#ffffff')}catch(e){}})();`;

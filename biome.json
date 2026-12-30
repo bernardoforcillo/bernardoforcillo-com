@@ -15,6 +15,7 @@
       "**/.next/**",
       "**/.content-collections/**",
       "**/src/i18n/paraglide/**",
+      "apps/www/vendor/**",
       "**/pnpm-lock.yaml",
       "**/package-lock.json",
       "**/yarn.lock",

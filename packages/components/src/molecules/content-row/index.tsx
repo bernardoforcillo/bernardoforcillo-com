@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { Tag } from '../../atoms/tag';
 import { FOCUS_RING } from '../../primitives/focus';
 
-export const ROW_CLASS = `content-row px-6 md:px-10 ${FOCUS_RING}`;
+export const ROW_CLASS = `content-row group mx-6 md:mx-10 ${FOCUS_RING}`;
 
 type Props = {
   title: string;
@@ -24,13 +24,15 @@ export const ContentRow: FC<Props> = ({
   return (
     <>
       <div className='flex flex-col-reverse gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8'>
-        <Heading className='text-xl font-medium tracking-tight text-deep-blue-900 md:text-2xl'>
+        <Heading className='text-[15px] font-medium tracking-tight text-deep-blue-900'>
           {title}
         </Heading>
-        <span className='shrink-0 text-sm text-deep-blue-600'>{meta}</span>
+        <span className='shrink-0 text-[13px] tabular-nums text-deep-blue-600'>
+          {meta}
+        </span>
       </div>
       {description ? (
-        <p className='mt-2 max-w-xl text-[15px] leading-7 text-deep-blue-600'>
+        <p className='mt-0.5 max-w-[32rem] text-sm leading-normal text-deep-blue-600'>
           {description}
         </p>
       ) : null}

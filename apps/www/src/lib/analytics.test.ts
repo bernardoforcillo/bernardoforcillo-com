@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentFromPath, toDataLayerEntry } from './analytics';
+import { contentFromPath, toDataLayerEntry, withoutSearch } from './analytics';
 
 describe('contentFromPath', () => {
   it.each([
@@ -46,6 +46,8 @@ describe('toDataLayerEntry', () => {
       content_slug: undefined,
       link_location: undefined,
       engaged_seconds: undefined,
+      search_term: undefined,
+      results_count: undefined,
     });
     expect(Object.keys(entry)).toContain('link_location');
   });
@@ -57,5 +59,21 @@ describe('toDataLayerEntry', () => {
     });
     expect(entry).not.toHaveProperty('unexpected');
     expect(entry.link_location).toBe('home_cta');
+  });
+});
+
+describe('withoutSearch', () => {
+  it.each([
+    ['https://example.test/blog?q=sbom', 'https://example.test/blog'],
+    [
+      'https://example.test/blog?q=a+b&category=security#x',
+      'https://example.test/blog?category=security#x',
+    ],
+    [
+      'https://example.test/?utm_source=a%20b',
+      'https://example.test/?utm_source=a%20b',
+    ],
+  ])('cleans %s', (href, expected) => {
+    expect(withoutSearch(href)).toBe(expected);
   });
 });

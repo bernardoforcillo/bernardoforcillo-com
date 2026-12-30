@@ -1,11 +1,9 @@
 import { PageHeader } from '@monorepo/components';
-import { ContentRow } from '@monorepo/components';
-import { ROW_CLASS } from '@monorepo/components';
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { StickyNote } from 'lucide-react';
 import { notes } from '~/content';
-import { formatDate } from '~/lib/format-date';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
+import { NoteEntry } from '~/templates/notes/note-entry';
 
 const DESCRIPTION = 'Quick thoughts, snippets, and personal observations';
 
@@ -29,22 +27,11 @@ function NotesIndexPage() {
         description='Short observations, snippets, and ideas from my work and learning.'
       />
 
-      <section>
+      <div className='grid gap-20 px-6 pt-12 pb-20 md:px-10'>
         {notes.map((note) => (
-          <Link
-            key={note.noteSlug}
-            to='/notes/$noteSlug'
-            params={{ noteSlug: note.noteSlug }}
-            className={ROW_CLASS}
-          >
-            <ContentRow
-              title={note.title}
-              description={note.description}
-              meta={formatDate(note.date)}
-            />
-          </Link>
+          <NoteEntry key={note.noteSlug} note={note} />
         ))}
-      </section>
+      </div>
     </div>
   );
 }

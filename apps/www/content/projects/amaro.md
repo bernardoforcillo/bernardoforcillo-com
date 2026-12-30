@@ -29,6 +29,27 @@ source:
 | Licence | MIT |
 | Core dependencies | Go standard library only |
 
+## Architecture and trade-offs
+
+Amaro uses the standard Go HTTP abstraction to stay compatible with existing handlers. Its core focuses on routing, middleware and secure defaults while applications retain responsibility for their own service contracts and business logic.
+
+<div class="not-prose grid gap-2 rounded-xl border border-deep-blue-200 p-4 text-sm" role="img" aria-label="Request passes through net/http, Amaro middleware and routing, then an application handler">
+  <div class="rounded-lg bg-deep-blue-100 p-3">net/http request</div>
+  <div aria-hidden="true">↓</div>
+  <div class="rounded-lg bg-deep-blue-100 p-3">Amaro middleware and routing</div>
+  <div aria-hidden="true">↓</div>
+  <div class="rounded-lg bg-deep-blue-100 p-3">Application handler or RPC service</div>
+</div>
+
+The standard-library interface makes it possible to benchmark the framework in isolation. Clone the [source repository](https://github.com/bernardoforcillo/amaro), then run the test suites and benchmarks with:
+
+```sh
+go test ./...
+go test -bench=. -benchmem ./...
+```
+
+Compare allocations per operation and latency on the same machine and Go version. Read the [single-binary Go and React architecture guide](/blog/engineering/go-react-connectrpc-single-binary) for a related deployment pattern. Track releases on [GitHub](https://github.com/bernardoforcillo/amaro/releases).
+
 ## Install
 
 ```sh

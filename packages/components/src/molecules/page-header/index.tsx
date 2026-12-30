@@ -24,20 +24,20 @@ export const PageHeader: FC<Props> = ({
   ...rest
 }) => (
   <section
-    className={`relative w-full px-6 pt-16 pb-12 md:px-10 md:pt-20 ${className}`.trim()}
+    className={`relative w-full px-6 pt-16 pb-8 md:px-10 md:pt-20 ${className}`.trim()}
     {...rest}
   >
     {/* `animate-rise` is a CSS utility the app defines; without it the header
         simply renders in place. */}
     <div className='animate-rise flex w-full flex-col items-start gap-5'>
-      <div className='space-y-4'>
+      <div className='space-y-3'>
         {title && (
-          <h1 className='text-5xl font-semibold leading-[0.92] tracking-[-0.045em] text-deep-blue-900 md:text-7xl'>
+          <h1 className='text-[clamp(1.75rem,5vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-deep-blue-900'>
             {withStop(title)}
           </h1>
         )}
         {description && (
-          <p className='max-w-xl text-[15px] leading-7 text-deep-blue-600 md:text-base'>
+          <p className='max-w-xl text-base leading-relaxed text-deep-blue-600'>
             {description}
           </p>
         )}

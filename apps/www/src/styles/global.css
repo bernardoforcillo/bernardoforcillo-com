@@ -5,19 +5,21 @@
 /* Computer Modern for the text inside TikZ figures; a font loads only when used. */
 @import "node-tikzjax/css/fonts.css";
 @source "../../../../packages/components/src";
+@source not "../../vendor";
 
 @font-face {
-  font-family: "Inter";
-  src: url("../assets/fonts/inter/variable-regular.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Mona Sans";
+  src: url("../assets/fonts/mona-sans/variable-regular.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Inter";
-  src: url("../assets/fonts/inter/variable-italic.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Mona Sans";
+  src: url("../assets/fonts/mona-sans/variable-italic.woff2") format("woff2");
+  font-weight: 200 900;
   font-style: italic;
   font-display: swap;
 }
@@ -29,8 +31,14 @@
     }
   }
 
+  /* Mona Sans has a width axis: headings run slightly wider than the text. */
+  h1,
+  h2 {
+    font-stretch: 106%;
+  }
+
   body {
-    @apply bg-deep-blue-50 text-deep-blue-900 antialiased selection:bg-azure-radiance-200 selection:text-deep-blue-900;
+    @apply bg-white text-deep-blue-900 antialiased selection:bg-azure-radiance-200 selection:text-deep-blue-900;
   }
 
   ::-webkit-scrollbar {
@@ -79,4 +87,713 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding-block: 0.25rem;
+}
+
+/* The site is flat: white, hairlines and one soft grey. Depth is kept for what
+   floats over the page (the nav, the cookie banner) or reacts to the pointer. */
+:root {
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --float-shadow: 0 1px 2px rgb(20 35 65 / 6%), 0 6px 20px rgb(20 35 65 / 7%);
+}
+.dark {
+  --float-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 28%);
+}
+.surface-card,
+.surface-control {
+  border: 1px solid var(--color-deep-blue-200);
+  background-color: var(--color-white);
+}
+.nav-pill {
+  border-radius: 999px;
+  background-color: color-mix(
+    in oklab,
+    var(--color-deep-blue-100) 88%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.nav-pill-active {
+  background-color: var(--color-white);
+  box-shadow: var(--float-shadow);
+}
+.dark .nav-pill-active {
+  background-color: var(--color-deep-blue-300);
+}
+/* Controls give a little under the finger. */
+.pressable {
+  transition: color 150ms, background-color 150ms, border-color 150ms, scale
+    150ms var(--ease-out-quart);
+}
+.pressable:active {
+  scale: 0.96;
+}
+/* The arrow at the end of a row or card leaves in the direction it points. */
+.arrow-nudge {
+  transition: translate 200ms var(--ease-out-quart), color 200ms;
+}
+:is(a, button):is(:hover, :focus-visible) .arrow-nudge {
+  translate: 2px -2px;
+}
+.inline-accent-blue,
+.inline-accent-violet,
+.inline-accent-amber,
+.inline-accent-teal {
+  font-weight: 500;
+  /* Keeps the icon with its words. */
+  white-space: nowrap;
+}
+.inline-accent-blue {
+  color: #155eb7;
+}
+.inline-accent-violet {
+  color: #7354b2;
+}
+.inline-accent-amber {
+  color: #955300;
+}
+.inline-accent-teal {
+  color: #167968;
+}
+.dark .inline-accent-blue {
+  color: #9dc5ff;
+}
+.dark .inline-accent-violet {
+  color: #c1a8fb;
+}
+.dark .inline-accent-amber {
+  color: #f3c26b;
+}
+.dark .inline-accent-teal {
+  color: #82dcc7;
+}
+.inline-accent-blue svg,
+.inline-accent-violet svg,
+.inline-accent-teal svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+.project-icon-ward {
+  background: linear-gradient(145deg, #324f7b, #131e31);
+  color: #f0f6ff;
+}
+.project-icon-amaro {
+  background: linear-gradient(145deg, #a4d5fb, #366dcb);
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pressable,
+  .arrow-nudge {
+    transition: none;
+  }
+  .pressable:active {
+    scale: none;
+    rotate: none;
+  }
+  :is(a, button):is(:hover, :focus-visible) .arrow-nudge {
+    translate: none;
+  }
+}
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: modern browsers support this accessibility preference. */
+@media (prefers-reduced-transparency: reduce) {
+  .nav-pill {
+    background-color: var(--color-deep-blue-100);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.inline-social-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+@keyframes accent-icon-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-4px) scale(1.14) rotate(-8deg);
+  }
+  70% {
+    transform: translateY(1px) scale(0.96) rotate(4deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inline-accent-blue:hover svg:not(.accent-icon),
+  .inline-accent-violet:hover svg:not(.accent-icon),
+  .inline-accent-teal:hover svg:not(.accent-icon) {
+    animation: accent-icon-bounce 520ms ease-out;
+  }
+}
+/* About. The portrait hangs slightly askew until someone straightens it. */
+.about-portrait {
+  rotate: -3deg;
+  transition: rotate 300ms var(--ease-overshoot);
+}
+.about-portrait:hover {
+  rotate: 0deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-portrait {
+    transition: none;
+  }
+}
+.bio,
+.statement {
+  display: grid;
+  gap: 0.9em;
+  font-size: clamp(1.5rem, 6.2vw, 2rem);
+  font-weight: 500;
+  line-height: 1.36;
+  letter-spacing: -0.022em;
+  color: var(--color-deep-blue-900);
+}
+.bio h1 {
+  font-stretch: inherit;
+}
+.bio-more {
+  display: inline;
+  border-radius: 6px;
+  color: var(--color-azure-radiance-700);
+  cursor: pointer;
+  text-align: start;
+}
+.bio-more:hover {
+  background: var(--color-azure-radiance-50);
+}
+.bio-more-mark {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-inline-start: 0.14em;
+  vertical-align: 0.34em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition: rotate 260ms var(--ease-out-quart);
+}
+.bio-more-bar {
+  transform-origin: center;
+  transition: transform 260ms var(--ease-out-quart);
+}
+.bio-more[aria-expanded="true"] .bio-more-mark {
+  rotate: 180deg;
+}
+.bio-more[aria-expanded="true"] .bio-more-bar {
+  transform: scaleY(0);
+}
+.bio-detail {
+  color: var(--color-deep-blue-600);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bio-detail:not([hidden]) {
+    animation: bio-detail 450ms var(--ease-out-quart);
+  }
+}
+@keyframes bio-detail {
+  from {
+    color: transparent;
+  }
+}
+
+/* A row that opens in place, with the same plus as the biography. */
+.disclosure {
+  /* biome-ignore lint/correctness/noUnknownProperty: animates to height auto. */
+  interpolate-size: allow-keywords;
+}
+.disclosure summary {
+  list-style: none;
+}
+.disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure-mark {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.disclosure-bar {
+  transform-origin: center;
+}
+.disclosure[open] .disclosure-mark {
+  rotate: 180deg;
+}
+.disclosure[open] .disclosure-bar {
+  transform: scaleY(0);
+}
+.disclosure summary:hover .disclosure-mark {
+  color: var(--color-deep-blue-900);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure-mark {
+    transition: rotate 260ms var(--ease-out-quart);
+  }
+  .disclosure-bar {
+    transition: transform 260ms var(--ease-out-quart);
+  }
+  .disclosure::details-content {
+    height: 0;
+    overflow: clip;
+    /* The hover of a row reaches into the gutter. */
+    overflow-clip-margin: 16px;
+    opacity: 0;
+    transition: height 320ms var(--ease-out-quart), opacity 200ms,
+      content-visibility 320ms allow-discrete;
+  }
+  .disclosure[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+.search-mark {
+  border-radius: 4px;
+  background-color: var(--color-azure-radiance-100);
+  color: var(--color-deep-blue-900);
+}
+
+/* Articles: what `rehypeArticle` wraps around tables, code and takeaways. */
+.table-scroll {
+  overflow-x: auto;
+  border-radius: 4px;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--color-azure-radiance-700);
+  outline-offset: 4px;
+}
+.takeaways {
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  background-color: var(--color-deep-blue-50);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.takeaways ul {
+  margin-top: 0.75rem;
+}
+.code-block {
+  position: relative;
+}
+/* The theme's own background would be a box in the box. */
+.code-block pre.shiki {
+  background-color: var(--color-deep-blue-50) !important;
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark) !important;
+}
+.code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background-color: var(--color-deep-blue-50);
+  color: var(--color-deep-blue-600);
+  cursor: pointer;
+}
+[data-live] .code-copy {
+  display: grid;
+}
+.code-copy:hover {
+  background-color: var(--color-deep-blue-100);
+  color: var(--color-deep-blue-900);
+}
+.code-copy:focus-visible {
+  outline: 2px solid var(--color-azure-radiance-700);
+  outline-offset: 2px;
+}
+.code-copy svg {
+  grid-area: 1 / 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.code-copy-done,
+.code-copy.copied .code-copy-idle {
+  visibility: hidden;
+}
+.code-copy.copied .code-copy-done {
+  visibility: visible;
+  color: var(--color-azure-radiance-700);
+}
+
+/* Hero illustrations. At rest each drawing is complete, so nothing is lost
+   without motion; two passes of 2.4s, staggered along the sentence. */
+.inline-accent-amber svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+}
+.accent-icon {
+  width: 1.15em;
+  height: 1.15em;
+  overflow: visible;
+}
+.accent-node-a,
+.accent-node-b {
+  opacity: 0.6;
+}
+.accent-packet-a,
+.accent-packet-b {
+  opacity: 0;
+}
+.accent-rack {
+  opacity: 0.4;
+}
+.accent-rack:first-child {
+  opacity: 1;
+}
+.accent-rack:nth-child(2) {
+  opacity: 0.65;
+}
+.accent-wave-far {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .accent-icon * {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation-duration: 2.4s;
+    animation-iteration-count: 2;
+  }
+  .accent-packet-a {
+    animation-name: accent-packet-a;
+  }
+  .accent-packet-b {
+    animation-name: accent-packet-b;
+  }
+  .accent-node-a {
+    animation-name: accent-receive;
+  }
+  .accent-node-b {
+    animation-name: accent-receive;
+    animation-delay: 0.35s;
+  }
+  .accent-rack {
+    animation-name: accent-load;
+  }
+  .accent-rack:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .accent-rack:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  .accent-prompt {
+    animation-name: accent-prompt;
+  }
+  .accent-icon .accent-caret {
+    animation-name: accent-caret;
+    transform-origin: left center;
+  }
+  .accent-device {
+    animation-name: accent-buzz;
+  }
+  .accent-wave {
+    stroke-dasharray: 1;
+    animation-name: accent-wave;
+  }
+  .accent-wave-far {
+    animation-name: accent-wave-far;
+  }
+}
+@keyframes accent-packet-a {
+  0%,
+  8% {
+    opacity: 0;
+    transform: none;
+    animation-timing-function: var(--ease-in-out-cubic);
+  }
+  12% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 1;
+    transform: translate(-6.5px, 10.5px);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translate(-6.5px, 10.5px);
+  }
+}
+@keyframes accent-packet-b {
+  0%,
+  22% {
+    opacity: 0;
+    transform: none;
+    animation-timing-function: var(--ease-in-out-cubic);
+  }
+  26% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 1;
+    transform: translate(6.5px, 10.5px);
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: translate(6.5px, 10.5px);
+  }
+}
+@keyframes accent-receive {
+  0%,
+  31% {
+    opacity: 0.6;
+    transform: none;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.28);
+    animation-timing-function: var(--ease-in-out-cubic);
+  }
+  62%,
+  100% {
+    opacity: 0.6;
+    transform: none;
+  }
+}
+@keyframes accent-load {
+  0%,
+  8% {
+    transform: none;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  18% {
+    opacity: 1;
+    transform: translateX(3px);
+    animation-timing-function: var(--ease-overshoot);
+  }
+  36%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes accent-prompt {
+  0%,
+  10%,
+  34%,
+  100% {
+    transform: none;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  18% {
+    transform: translateX(1.8px);
+  }
+}
+@keyframes accent-caret {
+  0%,
+  14% {
+    transform: scaleX(0);
+    animation-timing-function: var(--ease-out-quart);
+  }
+  36%,
+  54% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: step-end;
+  }
+  60%,
+  74% {
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  68%,
+  82%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes accent-buzz {
+  0%,
+  6%,
+  22%,
+  100% {
+    transform: none;
+  }
+  9%,
+  15% {
+    transform: rotate(-5deg);
+  }
+  12%,
+  18% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes accent-wave {
+  0%,
+  16% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  17% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes accent-wave-far {
+  0%,
+  28% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: var(--ease-out-quart);
+  }
+  29% {
+    opacity: 0.5;
+  }
+  48%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.5;
+  }
+}
+
+/* Row logos answer the pointer once, each in its own way. */
+.ganiga-leaf {
+  transform-box: view-box;
+  transform-origin: 30% 95%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .group:is(:hover, :focus-visible) .ganiga-leaf {
+    animation: ganiga-fan 700ms var(--ease-in-out-cubic);
+    animation-delay: calc(var(--leaf) * 45ms);
+  }
+  .group:is(:hover, :focus-visible) .project-icon-ward path:last-child {
+    stroke-dasharray: 9;
+    animation: ward-tick 520ms 80ms var(--ease-out-quart) backwards;
+  }
+  .group:is(:hover, :focus-visible) .project-icon-amaro rect {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: amaro-node 420ms var(--ease-in-out-cubic);
+  }
+  /* Lucide draws the two lower nodes first and the entry node last. */
+  .group:is(:hover, :focus-visible) .project-icon-amaro rect:nth-of-type(1) {
+    animation-delay: 240ms;
+  }
+  .group:is(:hover, :focus-visible) .project-icon-amaro rect:nth-of-type(2) {
+    animation-delay: 160ms;
+  }
+  .pop-in {
+    animation: pop-in 260ms var(--ease-overshoot);
+  }
+}
+@keyframes ganiga-fan {
+  45% {
+    transform: rotate(calc((var(--leaf) - 1.5) * 9deg));
+  }
+}
+@keyframes ward-tick {
+  from {
+    stroke-dashoffset: 9;
+  }
+}
+@keyframes amaro-node {
+  50% {
+    fill: currentColor;
+    transform: scale(1.18);
+  }
+}
+@keyframes pop-in {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+/* The motto lights up one sentence at a time as it scrolls into view. Without
+   scroll-driven animations, or without motion, it is simply lit. */
+.motto {
+  color: var(--color-deep-blue-900);
+  font-size: clamp(2.25rem, 9.5vw, 4rem);
+  font-stretch: 108%;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+.motto strong {
+  display: block;
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .motto {
+      view-timeline: --motto block;
+    }
+    .motto strong {
+      animation: motto-light linear both;
+      animation-timeline: --motto;
+      animation-range: cover 18% cover 30%;
+    }
+    .motto strong:nth-child(2) {
+      animation-range: cover 28% cover 40%;
+    }
+    .motto strong:nth-child(3) {
+      animation-range: cover 38% cover 50%;
+    }
+  }
+}
+@keyframes motto-light {
+  from {
+    color: var(--color-deep-blue-300);
+  }
+}
+
+/* Page changes: a short cross-fade with the nav held in place, while the title
+   that was clicked travels to the top of its own page. */
+.site-nav {
+  view-transition-name: site-nav;
+}
+/* The old page is gone before the new one arrives: two texts never overlap. */
+::view-transition-old(root) {
+  animation-duration: 90ms;
+}
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-delay: 90ms;
+}
+::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out-quart);
+}
+::view-transition-group(site-nav) {
+  z-index: 1;
+}
+/* The titles that stay behind leave with their page. */
+::view-transition-old(.title) {
+  animation-duration: 90ms;
+}
+::view-transition-new(.title) {
+  animation-duration: 200ms;
+  animation-delay: 60ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bio-more-mark,
+  .bio-more-bar {
+    transition: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

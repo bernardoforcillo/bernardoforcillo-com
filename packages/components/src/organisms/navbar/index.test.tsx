@@ -50,6 +50,22 @@ describe('Navbar', () => {
     expect(html).toContain('href="/blog" data-exact="false"');
   });
 
+  it('marks the section that owns the path, and Home only on itself', () => {
+    const active = (pathname: string) =>
+      renderToStaticMarkup(
+        <Navbar
+          Link={Link}
+          items={items}
+          pathname={pathname}
+          cta={{ label: 'Get in touch', href: 'mailto:a@b.c' }}
+        />,
+      ).match(/nav-pill-active[^>]*><\/span><a href="([^"]+)"/g);
+    expect(active('/')?.join()).toContain('href="/"');
+    expect(active('/blog/security')).toHaveLength(1);
+    expect(active('/blog/security')?.join()).toContain('href="/blog"');
+    expect(active('/blogroll')).toBeNull();
+  });
+
   it('keeps links labelled when icons are supplied', () => {
     const html = renderToStaticMarkup(
       <Navbar

@@ -1,7 +1,7 @@
 import { THEME_BOOTSTRAP } from '@monorepo/components';
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import interRegular from '~/assets/fonts/inter/variable-regular.woff2?url';
+import monaSans from '~/assets/fonts/mona-sans/variable-regular.woff2?url';
 import { Analytics } from '~/features/analytics/analytics';
 import { GTM_BOOTSTRAP } from '~/lib/gtm';
 import {
@@ -50,7 +50,7 @@ export const Route = createRootRoute({
       { rel: 'author', href: SITE_URL },
       {
         rel: 'preload',
-        href: interRegular,
+        href: monaSans,
         as: 'font',
         type: 'font/woff2',
         crossOrigin: 'anonymous',
@@ -90,7 +90,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       <head>
         <HeadContent />
       </head>
-      <body className='relative min-h-full overflow-x-hidden bg-deep-blue-50 text-deep-blue-900 selection:bg-azure-radiance-200 selection:text-deep-blue-900'>
+      <body className='relative min-h-full overflow-x-hidden bg-white text-deep-blue-900 selection:bg-azure-radiance-200 selection:text-deep-blue-900'>
         {children}
         <Analytics />
         <Scripts />

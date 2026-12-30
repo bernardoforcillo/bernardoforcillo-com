@@ -24,7 +24,7 @@ function CookiesPolicyPage() {
       <PageHeader
         icon={<Cookie className='size-7' />}
         title='Cookie policy'
-        description='Last updated 29 November 2026'
+        description='Last updated 30 December 2026'
       />
 
       <Article>
@@ -89,10 +89,11 @@ function CookiesPolicyPage() {
             If you accept analytics, the site loads Google Tag Manager, which
             runs Google Analytics 4, and PostHog, which also records your visit
             (what you scroll and click, with what you type in form fields
-            masked). Both measure visits and how the site is used; they are not
-            used for advertising, and advertising consent is always sent to
-            Google as denied. If you refuse or close the banner, neither is
-            loaded and nothing is sent to them.
+            masked). Both measure visits, how the site is used and what is
+            searched for on the blog; they are not used for advertising, and
+            advertising consent is always sent to Google as denied. If you
+            refuse or close the banner, neither is loaded and nothing is sent to
+            them.
           </p>
           <div className='overflow-x-auto'>
             <table>

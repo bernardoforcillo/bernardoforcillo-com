@@ -1,4 +1,3 @@
-import { Prose } from '@monorepo/components';
 import { Article } from '@monorepo/components';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { findNote } from '~/content';
@@ -9,8 +8,10 @@ import {
   isThinPage,
   pageHead,
 } from '~/lib/seo';
+import { titleTransition } from '~/lib/title-transition';
 import { ArticleFooter } from '~/templates/content/article-footer';
 import { ArticleHeader } from '~/templates/content/article-header';
+import { NoteText } from '~/templates/notes/note-entry';
 
 export const Route = createFileRoute('/_default/notes/$noteSlug')({
   loader: ({ params }) => {
@@ -58,6 +59,7 @@ function NotePage() {
   return (
     <>
       <ArticleHeader
+        titleStyle={titleTransition(note.noteSlug)}
         trail={[
           { name: 'Notes', path: '/notes' },
           { name: note.title, path: `/notes/${note.noteSlug}` },
@@ -67,8 +69,8 @@ function NotePage() {
         date={note.date}
         dateLabel={formatDate(note.date)}
       />
-      <Article>
-        <Prose html={note.html} />
+      <Article className='pt-10'>
+        <NoteText note={note} />
       </Article>
       <ArticleFooter
         title={note.title}

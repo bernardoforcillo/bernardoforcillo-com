@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react';
+import type { CSSProperties, FC, ReactNode } from 'react';
 import { Breadcrumbs, type Crumb } from '../../molecules/breadcrumbs';
 import type { LinkComponent } from '../../primitives/link';
 
@@ -6,11 +6,15 @@ type Props = {
   Link: LinkComponent;
   trail: Crumb[];
   title: string;
+  /** Styles for the title alone, e.g. its view transition name. */
+  titleStyle?: CSSProperties;
   description: string;
   /** ISO date. */
   date: string;
   /** Human date, already formatted. */
   dateLabel: string;
+  /** Last substantive revision. */
+  updated?: { date: string; label: string };
   minutes?: number;
   tags?: readonly string[];
   /** Extra controls under the meta line, e.g. repository links. */
@@ -23,44 +27,37 @@ export const ArticleHeader: FC<Props> = ({
   Link,
   trail,
   title,
+  titleStyle,
   description,
   date,
   dateLabel,
+  updated,
   minutes,
   tags,
   actions,
 }) => (
-  <header className='relative px-6 pt-12 pb-10 md:px-10 md:pt-16'>
-    <div className='animate-rise mx-auto max-w-[68ch]'>
-      <Breadcrumbs Link={Link} trail={trail} />
-      <h1 className='mt-8 text-[clamp(2.25rem,6vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-balance text-deep-blue-900'>
+  <header className='relative px-6 pt-16 pb-10 md:px-10 md:pt-20'>
+    <div className='mx-auto max-w-[68ch]'>
+      <Breadcrumbs Link={Link} trail={trail} hideCurrent />
+      <h1
+        style={titleStyle}
+        className='mt-6 text-[clamp(1.9rem,7.4vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-balance text-deep-blue-900'
+      >
         {title}
       </h1>
-      <p className='mt-4 text-lg leading-relaxed text-pretty text-deep-blue-600'>
+      <p className='mt-5 text-lg leading-relaxed text-pretty text-deep-blue-600'>
         {description}
       </p>
-      <div className='mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[13px] text-deep-blue-600'>
+      <p className='mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-deep-blue-600'>
         <time dateTime={date}>{dateLabel}</time>
-        {minutes ? (
-          <>
-            <span
-              aria-hidden='true'
-              className='size-1 rounded-full bg-deep-blue-300'
-            />
-            <span>{minutes} min read</span>
-          </>
+        {updated ? (
+          <span>
+            Updated <time dateTime={updated.date}>{updated.label}</time>
+          </span>
         ) : null}
-        {tags && tags.length > 0 ? (
-          <ul aria-label='Topics' className='flex flex-wrap gap-x-3 gap-y-1'>
-            {tags.map((tag) => (
-              <li key={tag} className='lowercase text-azure-radiance-700'>
-                <span aria-hidden='true'>#</span>
-                {tag}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+        {minutes ? <span>{minutes} min read</span> : null}
+        {tags && tags.length > 0 ? <span>{tags.join(', ')}</span> : null}
+      </p>
       {actions ? (
         <div className='mt-6 flex flex-wrap gap-2.5'>{actions}</div>
       ) : null}

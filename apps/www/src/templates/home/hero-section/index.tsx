@@ -1,75 +1,60 @@
-import { InlineAccent, Introduction } from '@monorepo/components';
-import {
-  BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
-  FOCUS_RING,
-} from '@monorepo/components';
+import { FOCUS_RING } from '@monorepo/components';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, Boxes, Sparkles } from 'lucide-react';
-import { CONTACT_EMAIL } from '~/lib/seo';
-import { STACK } from '../data';
+import { ArrowUpRight } from 'lucide-react';
+import { ProfileLinks } from '~/templates/ui/profile-links';
+import { Accent } from '../accent';
+import { ExperienceList } from '../experience-section';
 
 export const HeroSection = () => (
-  <Introduction
-    title='Hi, I’m Bernardo.'
-    subtitle='Software engineer · Bernardo Forcillo'
-    introduction={
-      <>
-        I turn ideas into working systems, from{' '}
-        <InlineAccent
-          icon={
-            <Boxes
-              aria-hidden='true'
-              className='ml-1 inline-block size-[0.8em] align-baseline'
-            />
-          }
-        >
-          infrastructure
-        </InlineAccent>{' '}
-        to the products people use. I’m interested in the hard problems, the
-        small details, and everything it takes to bring an idea into{' '}
-        <InlineAccent
-          icon={
-            <Sparkles
-              aria-hidden='true'
-              className='ml-1 inline-block size-[0.8em] align-baseline'
-            />
-          }
-        >
-          reality
-        </InlineAccent>
-        .
-      </>
-    }
-    current={
-      <>
-        Currently building infrastructure and products at{' '}
-        <a
-          href='https://ganiga.ai'
-          target='_blank'
-          rel='noopener noreferrer'
-          className={`rounded-sm text-azure-radiance-700 underline decoration-azure-radiance-300 underline-offset-3 hover:decoration-azure-radiance-700 ${FOCUS_RING}`}
-        >
-          Ganiga Innovation
-        </a>
-        .
-      </>
-    }
-    actions={
-      <>
-        <a href={`mailto:${CONTACT_EMAIL}`} className={BUTTON_PRIMARY}>
-          Get in touch <ArrowRight size={14} aria-hidden='true' />
-        </a>
-        <Link to='/projects' className={BUTTON_SECONDARY}>
-          Selected work <ArrowRight size={14} aria-hidden='true' />
-        </Link>
-      </>
-    }
-    metadata={
-      <>
-        <span className='text-deep-blue-900'>Stack</span>{' '}
-        {STACK.join(' / ').toLowerCase()}
-      </>
-    }
-  />
+  <section className='px-6 pb-10 pt-14 sm:px-10 sm:pb-12 sm:pt-20'>
+    <div className='animate-rise flex items-center gap-4'>
+      <Link
+        to='/about'
+        className={`pressable shrink-0 rounded-full ${FOCUS_RING}`}
+        aria-label='About Bernardo Forcillo'
+      >
+        <img
+          src='/bernardo-forcillo.jpg'
+          alt=''
+          width={460}
+          height={460}
+          className='size-14 rounded-full object-cover'
+        />
+      </Link>
+      <div>
+        <h1 className='text-lg font-semibold leading-tight tracking-[-0.02em]'>
+          Bernardo Forcillo
+        </h1>
+        <p className='mt-0.5 text-[15px] text-deep-blue-600'>
+          Software engineer in Pisa, Italy
+        </p>
+      </div>
+    </div>
+    <div className='statement mt-9 sm:mt-10'>
+      <p className='animate-rise [--rise-step:1]'>
+        Engineering for the real world. I build across{' '}
+        <Accent kind='systems'>distributed systems</Accent>,{' '}
+        <Accent kind='infrastructure'>AI infrastructure</Accent>,{' '}
+        <Accent kind='tools'>developer tools</Accent>, and{' '}
+        <Accent kind='products'>connected products</Accent>.
+      </p>
+      <p className='animate-rise text-deep-blue-600 [--rise-step:2]'>
+        I care about the details that make a system useful over time.
+      </p>
+    </div>
+    <div className='animate-rise mt-9 flex items-center justify-between gap-4 [--rise-step:3]'>
+      <Link
+        to='/projects'
+        className={`surface-control pressable inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-medium ${FOCUS_RING}`}
+      >
+        Explore my work{' '}
+        <ArrowUpRight size={15} className='arrow-nudge' aria-hidden='true' />
+      </Link>
+      <ProfileLinks />
+    </div>
+    <div className='animate-rise mt-14 [--rise-step:4]'>
+      <h2 className='sr-only'>Experience</h2>
+      <ExperienceList />
+    </div>
+  </section>
 );

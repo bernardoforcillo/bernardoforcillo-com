@@ -1,4 +1,3 @@
-import { Prose } from '@monorepo/components';
 import { Article, BUTTON_SECONDARY } from '@monorepo/components';
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
@@ -11,6 +10,7 @@ import {
   extractFaq,
   pageHead,
 } from '~/lib/seo';
+import { ArticleBody } from '~/templates/content/article-body';
 import { ArticleFooter } from '~/templates/content/article-footer';
 import { ArticleHeader } from '~/templates/content/article-header';
 
@@ -100,7 +100,7 @@ function ProjectPage() {
         }
       />
       <Article>
-        <Prose html={project.html} />
+        <ArticleBody html={project.html} />
       </Article>
       <ArticleFooter
         title={project.title}

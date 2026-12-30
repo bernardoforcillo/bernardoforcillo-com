@@ -45,6 +45,8 @@ jobs:
           pnpm --filter @bernardoforcillo/vite-seo test:dist-types
       - name: Build the site
         run: pnpm build:web
+      - name: Static quality checks
+        run: node apps/www/scripts/assert-quality.mjs
       # Exits non-zero on any error finding, in every output format. The same
       # check runs in apps/www/Dockerfile.
       - name: Site check

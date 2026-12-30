@@ -87,10 +87,7 @@ function BlogCategoryPage() {
       />
 
       {hub ? (
-        <section
-          aria-label='Introduction'
-          className='mx-auto max-w-[68ch] px-6 md:px-0'
-        >
+        <section aria-label='Introduction' className='px-6 md:px-10'>
           <Prose
             html={hub.intro.map((paragraph) => `<p>${paragraph}</p>`).join('')}
           />
@@ -107,7 +104,7 @@ function BlogCategoryPage() {
               <SectionLabel>
                 <h2>{group.label}</h2>
               </SectionLabel>
-              <p className='-mt-4 px-6 pb-2 text-[15px] leading-7 text-deep-blue-600 md:px-10'>
+              <p className='px-6 pb-2 text-sm leading-normal text-deep-blue-600 md:px-10'>
                 {group.description}
               </p>
             </>

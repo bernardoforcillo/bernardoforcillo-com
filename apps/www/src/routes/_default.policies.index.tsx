@@ -32,7 +32,7 @@ function PoliciesPage() {
         description={DESCRIPTION}
       />
 
-      <section>
+      <section className='pt-5'>
         {POLICIES.map((policy) => (
           <Link key={policy.to} to={policy.to} className={ROW_CLASS}>
             <ContentRow title={policy.title} meta='Legal' />
