@@ -4,6 +4,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { PipelineOptions } from '../core/pipeline';
 import { enumerateRoutes } from '../plugin/routes';
 import type { EnumeratedRoute } from '../plugin/routes';
 import type { MetadataRoute } from '../types';
@@ -56,6 +57,8 @@ export type ManifestInputs = {
   sitemap: Record<string, SitemapEntry>;
   /** Resolved, validated and normalized; `status` is always set. */
   redirects: SiteRedirect[];
+  /** What `vite-seo finalize` runs the pipeline with. Default: everything on. */
+  pipeline?: PipelineOptions;
 };
 
 function originOf(siteUrl: string): string | undefined {

@@ -10,8 +10,10 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { correctPage } from '../check/test-helpers';
+import { ALREADY_FINALIZED, defaultPipelineOptions } from '../core/pipeline';
 import { INPUTS_FILE } from '../manifest/collect';
 import type { ManifestInputs } from '../manifest/collect';
 import { run } from './cli';
@@ -67,13 +69,77 @@ describe('vite-seo finalize', () => {
     await cp(fixture, dist, { recursive: true });
   });
 
-  it('writes the outputs, precompresses them and removes .vite-seo', async () => {
+  /** The build output, with the inputs the plugin leaves in it. */
+  async function prepare(pipeline = { check: false as const }) {
     await mkdir(join(dist, '.vite-seo'));
-    await writeFile(join(dist, INPUTS_FILE), JSON.stringify(inputs()));
+    const options = { ...defaultPipelineOptions(), ...pipeline };
+    await writeFile(
+      join(dist, INPUTS_FILE),
+      JSON.stringify({ ...inputs(), pipeline: options }),
+    );
+  }
+
+  it('writes the outputs, precompresses them and removes .vite-seo', async () => {
+    await prepare();
     expect(await run(['finalize', dist], log)).toBe(0);
     await expect(stat(join(dist, '.vite-seo'))).rejects.toThrow();
     await stat(join(dist, 'site-manifest.json.br'));
     await stat(join(dist, 'assets/app.js.gz'));
+  });
+
+  it('reports what it added and what it kept', async () => {
+    await prepare();
+    await run(['finalize', dist], log);
+    const text = messages.join('\n');
+    expect(text).toMatch(/added .*graph.* to \/about/);
+    expect(text).toMatch(/\d+ addition\(s\) on \d+ page\(s\)/);
+    expect(text).toContain('kept blog/dev/first.md already in the build');
+  });
+
+  it('finalize exits 1 on check errors', async () => {
+    await writeFile(
+      join(dist, 'about/index.html'),
+      correctPage('/about', { body: '<p><a href="/missing">Gone</a></p>' }),
+    );
+    await mkdir(join(dist, '.vite-seo'));
+    await writeFile(join(dist, INPUTS_FILE), JSON.stringify(inputs()));
+    expect(await run(['finalize', dist], log)).toBe(1);
+    expect(messages.join('\n')).toContain('error link-broken /about: ');
+  });
+
+  it('finalize on a finished build warns and refreshes the compressed files', async () => {
+    await prepare();
+    expect(await run(['finalize', dist], log)).toBe(0);
+    const read = (file: string) => readFile(join(dist, file));
+    const manifest = await read('site-manifest.json');
+    const sidecar = await read('site-manifest.json.br');
+    const text = `console.log(${JSON.stringify('new '.repeat(500))});`;
+    await writeFile(join(dist, 'assets/app.js'), text);
+    messages.length = 0;
+
+    expect(await run(['finalize', dist], log)).toBe(0);
+    expect(messages.join('\n')).toContain(ALREADY_FINALIZED);
+    const br = brotliDecompressSync(await read('assets/app.js.br'));
+    expect(br.toString()).toBe(text);
+    const gz = gunzipSync(await read('assets/app.js.gz'));
+    expect(gz.toString()).toBe(text);
+    expect(await read('site-manifest.json')).toEqual(manifest);
+    expect(await read('site-manifest.json.br')).toEqual(sidecar);
+  });
+
+  it('finalize fails when a page was added after the build', async () => {
+    await prepare();
+    expect(await run(['finalize', dist], log)).toBe(0);
+    await mkdir(join(dist, 'late'));
+    await writeFile(join(dist, 'late/index.html'), correctPage('/late'));
+    messages.length = 0;
+    expect(await run(['finalize', dist], log)).toBe(1);
+    const text = messages.join('\n');
+    expect(text).toContain(ALREADY_FINALIZED);
+    expect(text).toContain(
+      'vite-seo: late/index.html was added after the build and is not in the manifest',
+    );
+    expect(text).not.toContain('404');
   });
 
   it('exits 1 with a clear error without the inputs', async () => {

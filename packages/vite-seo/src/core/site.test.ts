@@ -50,6 +50,14 @@ const manifest = (extra: object) =>
 const paths = (site: Site) => site.pages.map((p) => p.path);
 
 describe('loadSite', () => {
+  it('loadSite gives mainMarkdown only with markdown: true', async () => {
+    const dist = await fixture({ 'index.html': html('Home') });
+    const plain = await loadSite(dist, { origin: ORIGIN });
+    expect(plain.byPath.get('/')?.mainMarkdown).toBeUndefined();
+    const site = await loadSite(dist, { origin: ORIGIN, markdown: true });
+    expect(site.byPath.get('/')?.mainMarkdown).toBe('Home');
+  });
+
   it('takes HTML with no document tag for no page', async () => {
     const dist = await fixture({
       'index.html': html('Home'),

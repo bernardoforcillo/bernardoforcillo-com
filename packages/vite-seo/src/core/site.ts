@@ -11,6 +11,7 @@ import {
 import { listFiles } from '../manifest/precompress';
 import type { SiteManifest, SiteRedirect } from '../manifest/types';
 import { type Page, scanPage } from './page';
+import { mapParallel } from './parallel';
 import { type Robots, parseRobots } from './robots';
 
 export type SitePage = Page & {
@@ -355,6 +356,8 @@ export async function loadSite(
     origin?: string;
     /** Take the build as it is, whatever manifest an earlier one left. */
     ignoreManifest?: boolean;
+    /** Also convert the main content of each page to markdown. */
+    markdown?: boolean;
   } & BuildOptions = {},
 ): Promise<Site> {
   const files = new Set(await listFiles(dist));
@@ -392,16 +395,23 @@ export async function loadSite(
   const entries = manifest
     ? manifestEntries(manifest, files, policy)
     : htmlEntries(files, notFoundFile(files, opts.notFound), policy);
-  for (const entry of entries) {
-    if (site.byPath.has(entry.path)) continue;
+  const scanned = await mapParallel(entries, async (entry) => {
     const html = await read(entry.file);
     // A route of the manifest is a page whatever it holds.
-    if (!manifest && !isDocument(html)) continue;
+    if (!manifest && !isDocument(html)) return undefined;
+    const markdown = {
+      url: pageUrl(site, entry.path),
+      siteUrl: site.origin + site.base,
+    };
     const page: SitePage = {
-      ...scanPage(html),
+      ...scanPage(html, opts.markdown ? { markdown } : {}),
       ...entry,
       inSitemap: listed.has(site.origin + normalizePath(entry.path)),
     };
+    return page;
+  });
+  for (const page of scanned) {
+    if (!page || site.byPath.has(page.path)) continue;
     site.byPath.set(page.path, page);
     site.pages.push(page);
   }

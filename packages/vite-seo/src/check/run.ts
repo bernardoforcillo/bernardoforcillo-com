@@ -23,7 +23,7 @@ export const SPA: Rule = {
 export const RULE_IDS: string[] = [SPA.id, ...ALL_RULES.map((rule) => rule.id)];
 
 /** Whether no page has text: a client-only SPA, or a build with no page. */
-function isShell(site: Site): boolean {
+export function isShell(site: Site): boolean {
   return site.pages.every((page) => page.notFound || page.wordCount === 0);
 }
 

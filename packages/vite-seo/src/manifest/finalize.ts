@@ -14,13 +14,13 @@ import { decode, hostKey, notFoundFile } from './hosts';
 import { matchPattern, normalizePath, slashForms } from './path';
 import type { SiteManifest, SiteRedirect, SiteRoute } from './types';
 
-const MANIFEST_FILE = 'site-manifest.json';
-const SITEMAP_FILE = 'sitemap.xml';
+export const MANIFEST_FILE = 'site-manifest.json';
+export const SITEMAP_FILE = 'sitemap.xml';
 
 type Warn = (message: string) => void;
 
 const FOREIGN_SITEMAP =
-  'vite-seo finalize owns sitemap.xml: turn off every other generator of it (TanStack Start: "sitemap.enabled: false"; also remove any public/sitemap.xml) and run finalize after the whole build';
+  'vite-seo owns sitemap.xml: turn off every other generator of it (TanStack Start: "sitemap.enabled: false"; also remove any public/sitemap.xml), or set the plugin option "manifest: false" to keep it';
 
 const trim = (path: string) => path.replace(/(?!^)\/$/, '');
 
@@ -220,7 +220,7 @@ function checkRedirects(routes: SiteRoute[], inputs: ManifestInputs): void {
 }
 
 /** The language alternates the page declares, as absolute URLs. */
-function pageLanguages(
+export function pageLanguages(
   page: Page,
   url: string,
 ): Record<string, string> | undefined {
@@ -279,20 +279,43 @@ function sitemapOf(
 }
 
 /** Writes a file of ours, without the compressed siblings of an older one. */
-async function replace(file: string, body: string): Promise<void> {
-  await Promise.all(
-    ['.br', '.gz'].map((ext) => rm(file + ext, { force: true })),
-  );
-  await writeFile(file, body);
+export async function replaceFile(
+  site: Site,
+  file: string,
+  body: string,
+): Promise<void> {
+  for (const sibling of [`${file}.br`, `${file}.gz`])
+    if (site.files.delete(sibling))
+      await rm(join(site.dist, sibling), { force: true });
+  await writeFile(join(site.dist, file), body);
 }
 
-/** The manifest of a built site and its sitemap, as file → XML. */
+/** The time of the build, or that of `SOURCE_DATE_EPOCH` when it is set. */
+function buildTime(): string {
+  const epoch = process.env.SOURCE_DATE_EPOCH;
+  if (!epoch) return new Date().toISOString();
+  const date = new Date(Number(epoch) * 1000);
+  if (Number.isNaN(date.getTime()))
+    throw new Error(
+      `vite-seo: SOURCE_DATE_EPOCH must be a number of seconds, got "${epoch}"`,
+    );
+  return date.toISOString();
+}
+
+/** What is written of a site: the manifest, and the sitemap as file → XML. */
+type ManifestOutput = {
+  manifest: SiteManifest;
+  sitemap: Map<string, string>;
+  /** The HTML files of the pages in the sitemap. */
+  listed: Set<string>;
+};
+
 export function manifestOf(
   site: Site,
   inputs: ManifestInputs,
   content: Record<string, string>,
   warn: Warn,
-): { manifest: SiteManifest; sitemap: Map<string, string> } {
+): ManifestOutput {
   const notFound = notFoundFile(site.files, inputs.options.notFound);
   const entries = staticRoutes(site, inputs, notFound);
   setLastmod(entries, inputs, content);
@@ -306,13 +329,47 @@ export function manifestOf(
     origin: inputs.origin,
     trailingSlash,
     ...(aliasHosts.length > 0 && { aliasHosts }),
-    generatedAt: new Date().toISOString(),
+    generatedAt: buildTime(),
     routes,
     ...(inputs.redirects.length > 0 && { redirects: inputs.redirects }),
     ...(notFound !== undefined && { notFound }),
   };
   const sitemap = sitemapFiles(sitemapOf(entries, inputs, warn), inputs.origin);
-  return { manifest, sitemap };
+  const listed = new Set(
+    entries.filter((entry) => entry.listed).map(({ route }) => route.file),
+  );
+  return { manifest, sitemap, listed };
+}
+
+/** Fails when one of our `files` is already in the build, by another hand. */
+export function refuseForeign(site: Site, files: Iterable<string>): void {
+  for (const file of files)
+    if (site.files.has(file))
+      throw new Error(
+        `vite-seo: ${file} is already in the build. ${FOREIGN_SITEMAP}`,
+      );
+}
+
+/** Writes the manifest and the sitemap; returns the names of their files. */
+export async function writeManifest(
+  site: Site,
+  { manifest, sitemap }: ManifestOutput,
+): Promise<string[]> {
+  refuseForeign(site, sitemap.keys());
+  await replaceFile(
+    site,
+    MANIFEST_FILE,
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  );
+  for (const [name, xml] of sitemap) {
+    await replaceFile(site, name, xml);
+    if ((await readFile(join(site.dist, name), 'utf8')) !== xml) {
+      throw new Error(
+        `vite-seo: ${name} was overwritten while it was being written. ${FOREIGN_SITEMAP}`,
+      );
+    }
+  }
+  return [MANIFEST_FILE, ...sitemap.keys()];
 }
 
 export async function finalizeManifest(
@@ -328,28 +385,8 @@ export async function finalizeManifest(
     notFound,
     ignoreManifest: true, // It is replaced below.
   });
-  const refuse = (file: string) => {
-    if (site.files.has(file))
-      throw new Error(
-        `vite-seo: ${file} is already in the build. ${FOREIGN_SITEMAP}`,
-      );
-  };
-  refuse(SITEMAP_FILE);
-  const { manifest, sitemap } = manifestOf(site, inputs, {}, warn);
-  for (const file of sitemap.keys()) refuse(file);
-
-  await replace(
-    join(dist, MANIFEST_FILE),
-    `${JSON.stringify(manifest, null, 2)}\n`,
-  );
-  for (const [name, xml] of sitemap) {
-    const file = join(dist, name);
-    await replace(file, xml);
-    if ((await readFile(file, 'utf8')) !== xml) {
-      throw new Error(
-        `vite-seo: ${name} was overwritten while it was being written. ${FOREIGN_SITEMAP}`,
-      );
-    }
-  }
-  return manifest;
+  refuseForeign(site, [SITEMAP_FILE]);
+  const output = manifestOf(site, inputs, {}, warn);
+  await writeManifest(site, output);
+  return output.manifest;
 }
