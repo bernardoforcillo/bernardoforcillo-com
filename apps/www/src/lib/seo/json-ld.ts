@@ -1,4 +1,6 @@
 import {
+  AUTHOR_DESCRIPTION,
+  AUTHOR_JOB_TITLE,
   AUTHOR_KNOWS_ABOUT,
   AUTHOR_NAME,
   AUTHOR_SAME_AS,
@@ -47,7 +49,8 @@ export const buildHomeJsonLdGraph = (): {
       givenName: 'Bernardo',
       familyName: 'Forcillo',
       url: `${SITE_URL}/`,
-      jobTitle: 'Software Engineer',
+      jobTitle: AUTHOR_JOB_TITLE,
+      description: AUTHOR_DESCRIPTION,
       knowsAbout: AUTHOR_KNOWS_ABOUT,
       birthDate: '2000-04-13T10:30:00.000+02:00',
       birthPlace: {
@@ -90,19 +93,7 @@ export const buildHomeJsonLdGraph = (): {
         name: 'Ganiga Innovation',
         url: 'https://ganiga.ai',
       },
-      sameAs: [
-        'https://g.co/kgs/vQk8YD',
-        'https://www.facebook.com/bforcillo',
-        'https://github.com/bernardoforcillo',
-        `${SITE_URL}/#person`,
-        'https://orcid.org/0000-0003-3536-0244',
-        'https://www.wikidata.org/wiki/Q111416328',
-        'https://www.facebook.com/bernardo.forcillo',
-        'https://www.instagram.com/bernardoforcillo',
-        'https://www.linkedin.com/in/bernardoforcillo/',
-        'https://x.com/bernforcillo',
-        'https://www.youtube.com/channel/UClKcECSWHukazKYnN5tTjSQ',
-      ],
+      sameAs: AUTHOR_SAME_AS,
     },
     {
       '@context': 'https://schema.org',
@@ -149,6 +140,8 @@ const PERSON_NODE = {
   '@id': `${SITE_URL}/#person`,
   name: AUTHOR_NAME,
   url: AUTHOR_URL,
+  jobTitle: AUTHOR_JOB_TITLE,
+  description: AUTHOR_DESCRIPTION,
   sameAs: AUTHOR_SAME_AS,
   knowsAbout: AUTHOR_KNOWS_ABOUT,
 };

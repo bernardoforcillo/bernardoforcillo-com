@@ -2,6 +2,9 @@
   "/": {
     "fields": ["h1", "textLength"]
   },
+  "/about": {
+    "fields": ["description"]
+  },
   "/attributions": {
     "fields": ["h1"]
   },
