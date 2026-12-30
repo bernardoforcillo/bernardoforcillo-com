@@ -35,6 +35,7 @@ import {
   pageDate,
   sitemapFiles,
 } from '../generate/sitemap';
+import { checkKey, keyFile } from '../indexnow/key';
 import { INPUTS_FILE, type ManifestInputs } from '../manifest/collect';
 import {
   MANIFEST_FILE,
@@ -64,6 +65,8 @@ export type PipelineOptions = {
   robotsSet?: boolean;
   check: false | CheckConfig;
   hashes: boolean;
+  /** Write the key file of IndexNow. Absent: off. */
+  indexnow?: { key: string };
 };
 
 /** Everything on, for a site nothing is known about. */
@@ -137,6 +140,7 @@ export async function runPipeline(
   log: (message: string) => void = () => {},
 ): Promise<PipelineResult> {
   const { origin, manifest, options } = inputs;
+  if (options.indexnow) checkKey(options.indexnow.key);
   if (manifest && existsSync(join(dist, MANIFEST_FILE)))
     throw new Error(`vite-seo: ${dist} ${ALREADY_FINALIZED}`);
 
@@ -153,6 +157,7 @@ export async function runPipeline(
   });
   // Before anything is written: the build is then still as it was.
   if (manifest) refuseForeign(site, [SITEMAP_FILE]);
+  if (options.indexnow) await hasKeyFile(site, options.indexnow.key);
 
   const notices: string[] = [];
   const notice = (message: string) => {
@@ -241,8 +246,16 @@ export async function runPipeline(
   if (options.hashes)
     await write(
       HASHES_FILE,
-      hashesJson(indexable(site).filter((page) => page.inSitemap)),
+      hashesJson(
+        site,
+        indexable(site).filter((page) => page.inSitemap),
+      ),
     );
+  if (options.indexnow) {
+    const { key } = options.indexnow;
+    // Again: the pipeline may have written a file of that name.
+    if (!(await hasKeyFile(site, key))) await write(keyFile(key), key);
+  }
 
   const report = options.check
     ? checkSite(site, ALL_RULES, options.check)
@@ -258,6 +271,17 @@ export async function runPipeline(
     notices,
     written: [...written].sort(),
   };
+}
+
+/** Whether the build has the key file; fails when that is another file. */
+async function hasKeyFile(site: Site, key: string): Promise<boolean> {
+  const file = keyFile(key);
+  if (!site.files.has(file)) return false;
+  if ((await readFile(join(site.dist, file), 'utf8')).trim() === key)
+    return true;
+  throw new Error(
+    `vite-seo: ${file} is already in the build and does not hold the IndexNow key`,
+  );
 }
 
 /** Writes the markdown copies, and the `robots.txt` and `llms*.txt` missing. */

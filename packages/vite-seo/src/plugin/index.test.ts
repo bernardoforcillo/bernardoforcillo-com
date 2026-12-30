@@ -1194,6 +1194,46 @@ export default {
     expect(pipeline.complete).toMatchObject({ graph: false, canonical: true });
   }, 60000);
 
+  describe('indexnow', () => {
+    const indexnow = { key: 'test-key-1234' };
+    const file = 'test-key-1234.txt';
+
+    it('never uses the network', async () => {
+      const fetch = vi.fn(() => {
+        throw new Error('no network in a build');
+      });
+      vi.stubGlobal('fetch', fetch);
+      try {
+        const { read } = await buildPages({ ...withSite, indexnow });
+        expect(read(file)).toBe(indexnow.key);
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }, 60000);
+
+    it("finalize writes the key file of pipeline: 'cli'", async () => {
+      const { outDir, read, exists } = await buildPages({
+        ...withSite,
+        indexnow,
+        manifest: {},
+        pipeline: 'cli',
+      });
+      expect(exists(file)).toBe(false);
+      expect(await finalize(['finalize', outDir], () => undefined)).toBe(0);
+      expect(read(file)).toBe(indexnow.key);
+    }, 60000);
+
+    it('rejects a wrong key, and a build without hashes', () => {
+      expect(() => viteSeo({ indexnow: { key: 'short' } })).toThrow(
+        'vite-seo: "indexnow.key" must be 8 to 128 characters of a-z, A-Z, 0-9 and "-"',
+      );
+      expect(() => viteSeo({ indexnow, hashes: false })).toThrow(
+        'vite-seo: "indexnow" needs "hashes"',
+      );
+    });
+  });
+
   it('viteSeo() is still one plugin', async () => {
     const plugin = viteSeo(withSite);
     expect(Array.isArray(plugin)).toBe(false);

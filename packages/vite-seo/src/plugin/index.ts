@@ -23,6 +23,7 @@ import {
 import { manifestToJson, robotsToTxt, sitemapToXml } from '../core/serialize';
 import { HASHES_FILE } from '../generate/hashes';
 import type { RobotsSwitches } from '../generate/robots';
+import { checkKey } from '../indexnow/key';
 import {
   INPUTS_FILE,
   collectManifestInputs,
@@ -113,6 +114,11 @@ export interface ViteSeoOptions {
   check?: false | CheckConfig;
   /** Write `vite-seo.hashes.json`. Default `true`. */
   hashes?: boolean;
+  /**
+   * Write the key file of IndexNow, `<key>.txt`, for `vite-seo indexnow`. The
+   * key is yours to choose and public. Needs `hashes`.
+   */
+  indexnow?: { key: string };
   /** Sources of routes, pages, markdown and dates the built HTML does not hold. */
   adapters?: Adapter[];
   /** 'build' (default): the plugin runs the pipeline. 'cli': `vite-seo finalize` does. */
@@ -223,6 +229,7 @@ function pipelineOptions(options: ViteSeoOptions): PipelineOptions {
     ),
     check: check ?? defaults.check,
     hashes: options.hashes ?? true,
+    ...(options.indexnow && { indexnow: { key: options.indexnow.key } }),
   };
 }
 
@@ -255,6 +262,11 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     throw new Error(
       'vite-seo: pipeline: "cli" does not work with manifest: false: "vite-seo finalize" reads its options from the manifest inputs. Remove one of the two',
     );
+  if (options.indexnow) {
+    checkKey(options.indexnow.key);
+    if (options.hashes === false)
+      throw new Error('vite-seo: "indexnow" needs "hashes"');
+  }
   const dirOption = options.dir ?? 'src';
   let root = process.cwd();
   // The build-time loader runs with configFile:false, so it must inherit the app's aliases

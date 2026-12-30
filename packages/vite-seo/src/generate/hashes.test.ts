@@ -5,10 +5,10 @@ import { HASHES_FILE, hashesJson } from './hashes';
 const page = (title: string, text: string) =>
   `<html><head><title>${title}</title></head><body><nav>${title}</nav><main><p>${text}</p></main></body></html>`;
 
-const hashes = (title: string, text: string) =>
-  hashesJson(
-    siteFixture({ '/b': page('B', 'b'), '/a': page(title, text) }).pages,
-  );
+const hashes = (title: string, text: string) => {
+  const site = siteFixture({ '/b': page('B', 'b'), '/a': page(title, text) });
+  return hashesJson(site, site.pages);
+};
 
 describe('hashesJson', () => {
   it('hashesJson is stable and changes with the main text only', () => {
@@ -17,6 +17,7 @@ describe('hashesJson', () => {
     // The SHA-256 of "abc" and of "b".
     expect(json).toBe(`{
   "version": 1,
+  "site": "https://example.com",
   "algorithm": "sha256",
   "pages": {
     "/a": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
@@ -29,10 +30,26 @@ describe('hashesJson', () => {
   });
 
   it('sorts the pages it is given', () => {
-    const { pages } = siteFixture({
+    const site = siteFixture({
       '/b': page('B', 'b'),
       '/a': page('A', ''),
     });
-    expect(hashesJson([...pages].reverse())).toBe(hashesJson(pages));
+    expect(hashesJson(site, [...site.pages].reverse())).toBe(
+      hashesJson(site, site.pages),
+    );
+  });
+
+  it('keys are encoded URL paths under the base', () => {
+    const site = siteFixture(
+      {
+        '/': page('H', 'h'),
+        '/blog/café': page('C', 'c'),
+        '/a?b': page('Q', 'q'),
+      },
+      { base: '/repo' },
+    );
+    const json = JSON.parse(hashesJson(site, site.pages));
+    expect(json.site).toBe('https://example.com/repo');
+    expect(Object.keys(json.pages)).toEqual(['/', '/a%3Fb', '/blog/caf%C3%A9']);
   });
 });
