@@ -5,6 +5,7 @@
 /* Computer Modern for the text inside TikZ figures; a font loads only when used. */
 @import "node-tikzjax/css/fonts.css";
 @source "../../../../packages/components/src";
+@source not "../../vendor";
 
 @font-face {
   font-family: "Mona Sans";
