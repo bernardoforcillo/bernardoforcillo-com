@@ -40,7 +40,7 @@ export function llmsToTxt(llms: MetadataRoute.Llms, siteUrl?: string): string {
 }
 
 export function llmsFullToTxt(
-  entries: ContentEntry[],
+  entries: { title: string; url: string; body: string }[],
   siteUrl?: string,
 ): string {
   const chunks = entries.map((e) => {
