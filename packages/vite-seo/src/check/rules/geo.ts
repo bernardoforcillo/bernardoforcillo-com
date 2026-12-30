@@ -1,4 +1,5 @@
 /** Readiness for AI search: markdown, substance, dates, authors, crawlers. */
+import { agentsOf } from '../../core/crawlers';
 import { isAllowed } from '../../core/robots';
 import type { Site, SitePage } from '../../core/site';
 import { ARTICLE_TYPES } from '../rich-results';
@@ -13,13 +14,7 @@ const ARTICLE =
   'https://developers.google.com/search/docs/appearance/structured-data/article';
 
 /** The crawlers that fetch pages to answer a search, not to train. */
-export const AI_SEARCH_AGENTS = [
-  'OAI-SearchBot',
-  'ChatGPT-User',
-  'PerplexityBot',
-  'Claude-SearchBot',
-  'Claude-User',
-];
+export const AI_SEARCH_AGENTS = agentsOf('aiSearch');
 
 /** A rule that judges each indexable page by itself. */
 const perPage = (
