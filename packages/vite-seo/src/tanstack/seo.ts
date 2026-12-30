@@ -1,6 +1,6 @@
-import { toHead } from './head';
-import { mergeMetadata } from './merge';
-import type { Head, Metadata } from './types';
+import { toHead } from '../head';
+import { mergeMetadata } from '../merge';
+import type { Head, Metadata } from '../types';
 
 export type SeoInput<Ctx> = Metadata | ((ctx: Ctx) => Metadata);
 

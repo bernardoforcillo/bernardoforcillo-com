@@ -1,10 +1,12 @@
 import path from 'node:path';
+import { tanstack } from '@bernardoforcillo/vite-seo/tanstack';
 import { viteSeo } from '@bernardoforcillo/vite-seo/vite';
 import contentCollections from '@content-collections/vite';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { createAppConfig } from '@monorepo/vite-config';
 import { blogCategoryPages } from './scripts/blog-category-pages.mjs';
 import { siteRedirects } from './src/content/redirects.ts';
+import { AUTHOR_SAME_AS, SITE_NAME } from './src/lib/seo/site.ts';
 
 const root = import.meta.dirname;
 
@@ -32,6 +34,10 @@ export default createAppConfig({
     viteSeo({
       siteUrl: 'https://bernardoforcillo.com',
       content: { dir: 'content' },
+      adapters: [tanstack()],
+      // A Person, so that added JSON-LD links to the site's own #person node.
+      site: { name: SITE_NAME, type: 'Person', sameAs: AUTHOR_SAME_AS },
+      llms: { exclude: ['/wp-admin'] },
       manifest: {
         trailingSlash: 'never',
         aliasHosts: ['www.bernardoforcillo.com'],

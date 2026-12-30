@@ -4,10 +4,11 @@
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { enumerateRoutes } from '../plugin/routes';
-import type { EnumeratedRoute } from '../plugin/routes';
+import type { RouteTemplate } from '../core/adapter';
+import type { PipelineOptions } from '../core/pipeline';
 import type { MetadataRoute } from '../types';
-import { normalizePath, normalizePattern } from './path';
+import { decode, hostKey } from './hosts';
+import { normalizePath, normalizePattern, underBase } from './path';
 import type { TrailingSlash } from './path';
 import type { SiteRedirect } from './types';
 
@@ -36,6 +37,8 @@ export type SitemapEntry = Omit<
 
 export type ManifestInputs = {
   origin: string;
+  /** The path the site is served under, as "/repo". Every other is under it. */
+  base?: string;
   options: {
     trailingSlash: TrailingSlash;
     aliasHosts: string[];
@@ -43,8 +46,8 @@ export type ManifestInputs = {
     staticLastmod?: string;
     notFound?: string;
   };
-  /** As enumerated from the route tree: TanStack form (`$param`), not normalized. */
-  templates: EnumeratedRoute[];
+  /** As the adapters give them: with `$param`, not normalized. */
+  templates: RouteTemplate[];
   /** Normalized path to the `lastModified` of `sitemap.ts`. */
   lastmod: Record<string, string>;
   /**
@@ -55,6 +58,8 @@ export type ManifestInputs = {
   sitemap: Record<string, SitemapEntry>;
   /** Resolved, validated and normalized; `status` is always set. */
   redirects: SiteRedirect[];
+  /** What `vite-seo finalize` runs the pipeline with. Default: everything on. */
+  pipeline?: PipelineOptions;
 };
 
 function originOf(siteUrl: string): string | undefined {
@@ -100,6 +105,12 @@ function isDay(day: string): boolean {
   );
 }
 
+/** Whether `text` is a date as a sitemap takes it: YYYY-MM-DD or RFC 3339. */
+export function isLastmod(text: string): boolean {
+  const match = DATE.exec(text) ?? DATE_TIME.exec(text);
+  return match !== null && isDay(match[1]!);
+}
+
 function lastmodOf(value: string | Date, url: string): string {
   const text =
     value instanceof Date
@@ -107,8 +118,7 @@ function lastmodOf(value: string | Date, url: string): string {
         ? 'Invalid Date'
         : value.toISOString()
       : value;
-  const match = DATE.exec(text) ?? DATE_TIME.exec(text);
-  if (!match || !isDay(match[1]!)) {
+  if (!isLastmod(text)) {
     throw new Error(
       `vite-seo: lastModified of "${url}" must be a Date, YYYY-MM-DD or RFC 3339 (such as 2026-01-31 or 2026-01-31T10:00:00Z), got "${text}"`,
     );
@@ -116,13 +126,12 @@ function lastmodOf(value: string | Date, url: string): string {
   return text;
 }
 
-const hostKey = (host: string) => host.toLowerCase().replace(/\.$/, '');
-
 function readSitemap(
   sitemap: MetadataRoute.Sitemap,
   origin: string,
   aliasHosts: string[],
   policy: TrailingSlash,
+  base: string,
 ): Pick<ManifestInputs, 'lastmod' | 'sitemap'> {
   const own = new URL(origin);
   const hosts = new Set(aliasHosts.map(hostKey));
@@ -140,13 +149,15 @@ function readSitemap(
       entries.set(rest.url, entry);
       continue;
     }
-    let path = url.pathname;
-    try {
-      path = decodeURIComponent(path);
-    } catch {
-      // A stray "%": keep the path as written.
+    // A URL written without the origin may also leave out the base.
+    const under =
+      underBase(decode(url.pathname), base) ??
+      (rest.url.startsWith('/') ? decode(url.pathname) : undefined);
+    if (under === undefined) {
+      entries.set(rest.url, entry);
+      continue;
     }
-    path = normalizePath(path, policy);
+    const path = normalizePath(under, policy);
     entries.set(path + url.search, entry);
     if (!url.search && entry.lastModified !== undefined)
       lastmod.set(path, entry.lastModified);
@@ -229,7 +240,9 @@ function checkRedirect(
 
 export async function collectManifestInputs(args: {
   siteUrl?: string;
-  tree?: unknown;
+  /** The path the site is served under, as "/repo". */
+  base?: string;
+  templates?: RouteTemplate[];
   sitemap?: MetadataRoute.Sitemap;
   options?: false | ManifestOptions;
 }): Promise<ManifestInputs | { skipped: string }> {
@@ -261,7 +274,7 @@ export async function collectManifestInputs(args: {
     );
   }
 
-  const templates = args.tree ? await enumerateRoutes(args.tree) : [];
+  const templates = args.templates ?? [];
 
   const list =
     typeof options.redirects === 'function'
@@ -296,6 +309,7 @@ export async function collectManifestInputs(args: {
 
   return {
     origin,
+    ...(args.base && { base: args.base }),
     options: {
       trailingSlash: policy,
       aliasHosts,
@@ -304,7 +318,13 @@ export async function collectManifestInputs(args: {
       ...(notFound !== undefined && { notFound }),
     },
     templates,
-    ...readSitemap(args.sitemap ?? [], origin, aliasHosts, policy),
+    ...readSitemap(
+      args.sitemap ?? [],
+      origin,
+      aliasHosts,
+      policy,
+      args.base ?? '',
+    ),
     redirects,
   };
 }
@@ -318,7 +338,7 @@ export async function readManifestInputs(
     return JSON.parse(await readFile(file, 'utf8')) as ManifestInputs;
   } catch (err) {
     throw new Error(
-      `vite-seo: cannot read ${file} (did the Vite build run with "siteUrl" set?): ${err instanceof Error ? err.message : String(err)}`,
+      `vite-seo: cannot read ${file} (it needs "siteUrl" and pipeline: "cli"; by default the plugin finishes the build itself and removes it): ${err instanceof Error ? err.message : String(err)}`,
       { cause: err },
     );
   }

@@ -40,8 +40,10 @@ jobs:
         run: pnpm --filter @bernardoforcillo/vite-seo test
       - name: Build
         run: pnpm --filter @bernardoforcillo/vite-seo build
-      - name: Type-check the built package
-        run: pnpm --filter @bernardoforcillo/vite-seo test:dist-types
+      - name: Check the built package
+        run: |
+          pnpm --filter @bernardoforcillo/vite-seo test:dist-types
+          pnpm --filter @bernardoforcillo/vite-seo test:dist
       - name: Check the tag matches the version
         working-directory: packages/vite-seo
         run: |

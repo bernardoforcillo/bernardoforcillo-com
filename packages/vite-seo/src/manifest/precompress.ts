@@ -1,10 +1,18 @@
 import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
-import { constants, brotliCompress, gzip } from 'node:zlib';
+import {
+  constants,
+  brotliCompress,
+  brotliDecompress,
+  gunzip,
+  gzip,
+} from 'node:zlib';
 
 const brotli = promisify(brotliCompress);
 const gz = promisify(gzip);
+const unbrotli = promisify(brotliDecompress);
+const ungz = promisify(gunzip);
 
 const COMPRESSIBLE = new Set([
   '.html',
@@ -33,6 +41,15 @@ export async function listFiles(dist: string, under = ''): Promise<string[]> {
   return out.sort();
 }
 
+const toBrotli = (source: Buffer): Promise<Buffer> =>
+  brotli(source, {
+    params: {
+      [constants.BROTLI_PARAM_QUALITY]: 11,
+      [constants.BROTLI_PARAM_SIZE_HINT]: source.length,
+    },
+  });
+const toGzip = (source: Buffer): Promise<Buffer> => gz(source, { level: 9 });
+
 async function compress(
   dist: string,
   name: string,
@@ -42,19 +59,10 @@ async function compress(
   const file = join(dist, name);
   if ((await stat(file)).size <= MIN_BYTES) return;
   const source = await readFile(file);
-  if (!existing.has(`${name}.br`)) {
-    await writeFile(
-      `${file}.br`,
-      await brotli(source, {
-        params: {
-          [constants.BROTLI_PARAM_QUALITY]: 11,
-          [constants.BROTLI_PARAM_SIZE_HINT]: source.length,
-        },
-      }),
-    );
-  }
+  if (!existing.has(`${name}.br`))
+    await writeFile(`${file}.br`, await toBrotli(source));
   if (!existing.has(`${name}.gz`))
-    await writeFile(`${file}.gz`, await gz(source, { level: 9 }));
+    await writeFile(`${file}.gz`, await toGzip(source));
 }
 
 /**
@@ -71,4 +79,25 @@ export async function precompress(dist: string): Promise<void> {
     for (const name of queue) await compress(dist, name, existing);
   };
   await Promise.all(Array.from({ length: 4 }, worker));
+}
+
+/**
+ * Brings the `.br` and `.gz` siblings already in the build up to date with
+ * their files, for those changed since. No sibling is added.
+ */
+export async function refreshCompressed(dist: string): Promise<void> {
+  const files = await listFiles(dist);
+  const existing = new Set(files);
+  for (const [ext, pack, unpack] of [
+    ['.br', toBrotli, unbrotli],
+    ['.gz', toGzip, ungz],
+  ] as const)
+    for (const name of files) {
+      if (!existing.has(name + ext)) continue;
+      const source = await readFile(join(dist, name));
+      const sibling = join(dist, name + ext);
+      const current = await unpack(await readFile(sibling)).catch(() => null);
+      if (!current?.equals(source))
+        await writeFile(sibling, await pack(source));
+    }
 }

@@ -61,3 +61,22 @@ export function matchPattern(
   }
   return segments.length === parts.length ? params : undefined;
 }
+
+/** The path itself, then its other trailing slash form. */
+export const slashForms = (path: string): string[] =>
+  path === '/'
+    ? [path]
+    : [path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`];
+
+/** The decoded `path` as one under `base`, as "/repo"; undefined outside it. */
+export function underBase(path: string, base: string): string | undefined {
+  if (path === base) return '/';
+  return path.startsWith(`${base}/`) ? path.slice(base.length) : undefined;
+}
+
+/**
+ * Whether a file name stays inside the build, on every system: no `..`, no
+ * absolute path and no drive letter.
+ */
+export const insideBuild = (file: string): boolean =>
+  !/^([\\/]|[a-z]:)/i.test(file) && !file.split(/[\\/]/).includes('..');
