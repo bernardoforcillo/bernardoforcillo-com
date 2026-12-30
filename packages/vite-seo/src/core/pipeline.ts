@@ -55,6 +55,8 @@ export type PipelineOptions = {
   /** Page path to the date of its content source. */
   contentLastmod: Record<string, string>;
   complete: false | Record<CompleteKind, boolean>;
+  /** The user set `robots`: say so when a `robots.txt` of the build is kept. */
+  robotsSet?: boolean;
   check: false | CheckConfig;
   hashes: boolean;
 };
@@ -259,7 +261,7 @@ async function writeGenerated(
     const text = robotsTxt(robots, sitemap);
     await write('robots.txt', text);
     site.robots = parseRobots(text);
-  } else if (robots && customRobots(robots)) {
+  } else if (robots && (options.robotsSet || customRobots(robots))) {
     notice('robots.txt already in the build is kept');
   }
   for (const [file, text] of texts)

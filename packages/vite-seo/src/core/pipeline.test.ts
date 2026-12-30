@@ -190,6 +190,12 @@ describe('runPipeline', { timeout: 30000 }, () => {
     expect(await read(dist, 'about/index.md')).toContain('# About');
   });
 
+  it('says so for robots set by the user, whatever its switches', async () => {
+    const dist = await dir(files({ 'robots.txt': 'User-agent: GPTBot\n' }));
+    const { notices } = await run(dist, { robotsSet: true });
+    expect(notices).toContain('robots.txt already in the build is kept');
+  });
+
   it('writes nothing for the outputs turned off', async () => {
     const dist = await dir(files());
     const before = await read(dist, 'index.html');

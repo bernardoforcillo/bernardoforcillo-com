@@ -992,6 +992,19 @@ export default {
     expect(read('llms.txt')).not.toContain('/secret');
   }, 60000);
 
+  it('says when the robots option meets a robots.txt of the build', async () => {
+    const root = site({
+      'index.html': page('Home'),
+      'public/robots.txt': 'User-agent: GPTBot\n',
+    });
+    const infos = async (options: Parameters<typeof viteSeo>[0]) =>
+      (await buildPages(options, root, ['index.html'])).infos;
+    const notice = 'robots.txt already in the build is kept';
+    const robots = { aiTraining: true };
+    expect(await infos({ ...withSite, robots })).toContain(notice);
+    expect(await infos(withSite)).not.toContain(notice);
+  }, 60000);
+
   it('fails the build on check errors', async () => {
     const root = site({
       'index.html': page('Home', '<a href="/missing">Gone</a>'),

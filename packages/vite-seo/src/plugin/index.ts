@@ -196,6 +196,7 @@ function pipelineOptions(options: ViteSeoOptions): PipelineOptions {
     ...defaults,
     ...(site && { site }),
     robots: over(robots, defaults.robots as RobotsSwitches),
+    ...(robots && { robotsSet: true }),
     llms: llms === false ? false : { exclude: llms?.exclude ?? [] },
     markdown: { fromHtml: options.markdown?.fromHtml ?? true, sources: [] },
     complete: over(
