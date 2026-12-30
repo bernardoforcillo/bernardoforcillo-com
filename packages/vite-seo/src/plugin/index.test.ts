@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -9,9 +10,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { XMLValidator } from 'fast-xml-parser';
-import { build, createBuilder, createLogger, createServer } from 'vite';
+import {
+  build,
+  createBuilder,
+  createLogger,
+  createServer,
+  resolveConfig,
+} from 'vite';
 import type { Rollup } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_ROBOTS, robotsTxt } from '../generate/robots';
 import { viteSeo } from './index';
 import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 
@@ -256,7 +264,8 @@ describe('viteSeo manifest inputs', () => {
       root,
       configFile: false,
       customLogger: captureLogger(warns),
-      plugins: [viteSeo(withSite)],
+      // Left to finalize, or `closeBundle` would remove the inputs.
+      plugins: [viteSeo({ ...withSite, pipeline: 'cli' })],
       environments: {
         client: { build: { outDir: join(root, 'dist/client') } },
         ssr: {
@@ -803,5 +812,263 @@ describe('viteSeo prerender dependencies and warnings', () => {
     expect(warns.some((w) => w.includes('"/boom"'))).toBe(true);
     expect(names).toContain('docs/guide.md');
     expect(names).not.toContain('boom.md');
+  }, 60000);
+});
+
+describe('viteSeo pipeline', () => {
+  const mpa = join(fixturesDir, 'mpa');
+  const PROSE = 'A prerendered page says what it is about. '.repeat(30);
+  const page = (title: string, body = '') =>
+    `<!doctype html><html lang="en"><head><title>${title}</title><meta name="description" content="On ${title}."></head><body><main><h1>${title}</h1><p>${PROSE}</p>${body}</main></body></html>`;
+
+  /** Builds `input`, by default the two pages of the mpa fixture, to disk. */
+  async function buildPages(
+    options: Parameters<typeof viteSeo>[0],
+    root = mpa,
+    input = ['index.html', 'about/index.html'],
+  ) {
+    const outDir = mkdtempSync(join(tmpdir(), 'vite-seo-out-'));
+    dirs.push(outDir);
+    const infos: string[] = [];
+    const logger = captureLogger([]);
+    logger.info = (m) => void infos.push(m);
+    await build({
+      root,
+      configFile: false,
+      customLogger: logger,
+      plugins: [viteSeo(options)],
+      build: {
+        outDir,
+        emptyOutDir: true,
+        rollupOptions: { input: input.map((file) => join(root, file)) },
+      },
+    });
+    return {
+      read: (file: string) => readFileSync(join(outDir, file), 'utf8'),
+      exists: (file: string) => existsSync(join(outDir, file)),
+      infos: infos.join('\n'),
+    };
+  }
+  const locs = (xml: string) =>
+    [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+
+  it('pipeline runs after a later post buildApp hook writes the pages', async () => {
+    const root = site({});
+    const dist = join(root, 'dist');
+    const builder = await createBuilder({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [
+        viteSeo(withSite),
+        {
+          name: 'fake-prerender',
+          enforce: 'post',
+          buildApp: {
+            order: 'post',
+            handler: async () => {
+              await new Promise((r) => setTimeout(r, 50));
+              mkdirSync(join(dist, 'about'), { recursive: true });
+              writeFileSync(join(dist, 'about/index.html'), page('About'));
+            },
+          },
+        },
+      ],
+      // As TanStack Start does: without it Vite builds after every hook.
+      builder: {
+        buildApp: async (b) => void (await b.build(b.environments.client!)),
+      },
+      build: { outDir: dist },
+    });
+    await builder.buildApp();
+    expect(existsSync(join(dist, 'about.md'))).toBe(true);
+    expect(locs(readFileSync(join(dist, 'sitemap.xml'), 'utf8'))).toContain(
+      'https://example.com/about',
+    );
+    expect(existsSync(join(dist, 'site-manifest.json'))).toBe(true);
+    expect(existsSync(join(dist, '.vite-seo'))).toBe(false);
+  }, 60000);
+
+  it('waits for buildApp when each environment loads its own config', async () => {
+    // From a config file every environment gets new plugin objects.
+    const root = site({ 'package.json': '{ "type": "module" }' });
+    const plugin = join(dirname(fileURLToPath(import.meta.url)), 'index.ts');
+    writeFileSync(
+      join(root, 'vite.config.ts'),
+      `import { mkdirSync, writeFileSync } from 'node:fs';
+import { viteSeo } from ${JSON.stringify(plugin.split('\\').join('/'))};
+export default {
+  builder: { buildApp: (b) => b.build(b.environments.client) },
+  plugins: [viteSeo({ siteUrl: 'https://example.com' }), {
+    name: 'fake-prerender',
+    enforce: 'post',
+    buildApp: { order: 'post', handler: () => {
+      mkdirSync(${JSON.stringify(join(root, 'dist/about'))}, { recursive: true });
+      writeFileSync(${JSON.stringify(join(root, 'dist/about/index.html'))}, ${JSON.stringify(page('About'))});
+    } },
+  }],
+};`,
+    );
+    const builder = await createBuilder(
+      { root, logLevel: 'silent', configLoader: 'runner' },
+      null as never,
+    );
+    await builder.buildApp();
+    expect(existsSync(join(root, 'dist/about.md'))).toBe(true);
+    expect(existsSync(join(root, 'dist/.vite-seo'))).toBe(false);
+  }, 60000);
+
+  it('plain multi-page build: closeBundle runs the pipeline', async () => {
+    const { read, exists, infos } = await buildPages(withSite);
+    expect(read('robots.txt')).toBe(
+      robotsTxt(DEFAULT_ROBOTS, 'https://example.com/sitemap.xml'),
+    );
+    expect(read('about/index.html')).toContain(
+      '<link rel="canonical" href="https://example.com/about">',
+    );
+    expect(locs(read('sitemap.xml'))).toEqual([
+      'https://example.com/',
+      'https://example.com/about',
+    ]);
+    expect(exists('site-manifest.json')).toBe(true);
+    expect(exists('.vite-seo')).toBe(false);
+    expect(infos).toContain('addition(s) on 2 page(s)');
+  }, 60000);
+
+  it('runs in "vite build", which builds after the buildApp hooks', async () => {
+    const root = site({ 'index.html': page('Home') });
+    // The arguments of the command line.
+    const builder = await createBuilder(
+      {
+        root,
+        configFile: false,
+        logLevel: 'silent',
+        plugins: [viteSeo(withSite)],
+      },
+      null as never,
+    );
+    await builder.buildApp();
+    expect(existsSync(join(root, 'dist/index.md'))).toBe(true);
+    expect(existsSync(join(root, 'dist/.vite-seo'))).toBe(false);
+  }, 60000);
+
+  it('manifest: false still runs the pipeline, over the sitemap of sitemap.ts', async () => {
+    const root = site({
+      'src/sitemap.js': `export default [{ url: "https://example.com/" }];`,
+      'about/index.html': page('About', '<a href="/">Home</a>'),
+    });
+    const { read, exists } = await buildPages(
+      { ...withSite, manifest: false },
+      root,
+    );
+    expect(locs(read('sitemap.xml'))).toEqual(['https://example.com/']);
+    expect(exists('site-manifest.json')).toBe(false);
+    expect(exists('about.md')).toBe(true);
+  }, 60000);
+
+  it('hands the content and llms.ts to the pipeline', async () => {
+    const root = site({
+      'index.html': page('Home', '<a href="/a">A</a>'),
+      'a/index.html': page('A', '<a href="/">Home</a>'),
+      'content/a.md':
+        '---\ntitle: A\ndate: 2026-01-01\nupdated: 2026-02-02\n---\nFrom the source',
+      'src/llms.js': `export default (ctx) => ({ title: "Mine", sections: [{ title: "S", links: [...ctx.content.map((e) => ({ title: e.title, url: e.url })), { title: "X", url: "/secret/x" }] }] });`,
+    });
+    const { read } = await buildPages(
+      {
+        ...withSite,
+        content: { dir: 'content' },
+        llms: { exclude: ['/secret'] },
+      },
+      root,
+      ['index.html', 'a/index.html'],
+    );
+    expect(read('a.md')).toContain('From the source');
+    expect(read('sitemap.xml')).toContain(
+      '<lastmod>2026-02-02T00:00:00.000Z</lastmod>',
+    );
+    expect(read('llms.txt')).toContain('# Mine');
+    expect(read('llms.txt')).toContain('https://example.com/a');
+    expect(read('llms.txt')).not.toContain('/secret');
+  }, 60000);
+
+  it('fails the build on check errors', async () => {
+    const root = site({
+      'index.html': page('Home', '<a href="/missing">Gone</a>'),
+    });
+    await expect(buildPages(withSite, root, ['index.html'])).rejects.toThrow(
+      /vite-seo check: 1 error/,
+    );
+    await expect(
+      buildPages({ ...withSite, check: false }, root, ['index.html']),
+    ).resolves.toBeDefined();
+  }, 60000);
+
+  it("a user adapter's markdown wins over the HTML copy", async () => {
+    const seen: unknown[] = [];
+    const { read } = await buildPages({
+      ...withSite,
+      adapters: [
+        {
+          name: 'cms',
+          collect: async ({ root, siteUrl, load }) => {
+            seen.push(root.replace(/\\/g, '/'), siteUrl, typeof load);
+            return {
+              markdown: [
+                { path: '/about', body: '# By the CMS\n', from: 'cms' },
+              ],
+              lastmod: { '/about': '2026-05-06' },
+            };
+          },
+        },
+      ],
+    });
+    expect(read('about.md')).toBe('# By the CMS\n');
+    expect(read('sitemap.xml')).toContain('<lastmod>2026-05-06</lastmod>');
+    expect(seen).toEqual([
+      mpa.replace(/\\/g, '/'),
+      'https://example.com',
+      'function',
+    ]);
+  }, 60000);
+
+  it("pipeline: 'cli' leaves the work to finalize", async () => {
+    const root = site({
+      'index.html': page('Home'),
+      'content/index.md': '---\ntitle: Home\n---\nH',
+    });
+    const { read, exists } = await buildPages(
+      {
+        ...withSite,
+        content: { dir: 'content' },
+        pipeline: 'cli',
+        complete: { graph: false },
+      },
+      root,
+      ['index.html'],
+    );
+    expect(exists('site-manifest.json')).toBe(false);
+    const { pipeline } = JSON.parse(read(INPUTS));
+    expect(pipeline.markdown.sources).toMatchObject([
+      { path: '/', file: 'index.md' },
+    ]);
+    expect(pipeline.complete).toMatchObject({ graph: false, canonical: true });
+  }, 60000);
+
+  it('viteSeo() is still one plugin', async () => {
+    const plugin = viteSeo(withSite);
+    expect(Array.isArray(plugin)).toBe(false);
+    expect(plugin.name).toBe('vite-seo');
+    const later = { name: 'later', enforce: 'post' as const };
+    const config = await resolveConfig(
+      { root: mpa, configFile: false, plugins: [plugin, later] },
+      'build',
+    );
+    expect(config.plugins.at(-1)?.name).toBe('vite-seo:pipeline');
+    const dev = await resolveConfig(
+      { root: mpa, configFile: false, plugins: [viteSeo(withSite)] },
+      'serve',
+    );
+    expect(dev.plugins.map((p) => p.name)).not.toContain('vite-seo:pipeline');
   }, 60000);
 });
