@@ -39,12 +39,16 @@ import type {
   PrerenderOptions,
   Report,
   SiteRedirect,
+  MetadataRoute as ViteMetadataRoute,
 } from '@bernardoforcillo/vite-seo/vite';
 import type { Plugin } from 'vite';
 
 export const post: Schema.Article = { '@type': 'Article', headline: 'x' };
 export const thing: Thing = post;
 export const sitemap: MetadataRoute.Sitemap = [{ url: '/' }];
+// `/vite` has its own copy: named there, so that types inferred from its
+// options can be written in a declaration file.
+export const viteSitemap: ViteMetadataRoute.Sitemap = sitemap;
 export const site = defineSeo({ jsonLd: article({ headline: 'x' }) });
 const adapter: Adapter = {
   name: 'cms',

@@ -69,6 +69,7 @@ export { readManifestInputs } from '../manifest/collect';
 export type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 export type { SiteRedirect } from '../manifest/types';
 export type { ContentOptions } from './content';
+export type { MetadataRoute } from '../types';
 /** @deprecated Import it from `@bernardoforcillo/vite-seo/tanstack`. */
 export type { PrerenderOptions } from '../tanstack/prerender';
 

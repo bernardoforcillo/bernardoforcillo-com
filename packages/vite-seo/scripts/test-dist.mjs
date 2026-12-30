@@ -20,6 +20,7 @@ import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import ts from 'typescript';
 
 const exec = promisify(execFile);
 const source = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -191,4 +192,65 @@ document.title = defineSeo({ title: 'T' }).rootHead().meta[0].title;`,
   assert.match(chunks[0], /document\.title/);
   assert.doesNotMatch(chunks[0], /parseHTML|turndown/i);
   assert.deepEqual(warnings, []);
+});
+
+/**
+ * The type errors of `code` in a site with no peer at all, and which files its
+ * types come from.
+ */
+async function checkTypes(t, code) {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'vite-seo-types-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const installed = join(root, 'node_modules/@bernardoforcillo/vite-seo');
+  await mkdir(installed, { recursive: true });
+  for (const name of ['package.json', 'dist'])
+    await cp(join(source, name), join(installed, name), { recursive: true });
+  const file = join(root, 'site.ts').replaceAll('\\', '/');
+  await writeFile(file, code);
+  const service = ts.createLanguageService({
+    getCompilationSettings: () => ({
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.NodeNext,
+      strict: true,
+      skipLibCheck: false,
+      types: [],
+      noEmit: true,
+    }),
+    getScriptFileNames: () => [file],
+    getScriptVersion: () => '1',
+    getScriptSnapshot: (name) => {
+      const text = ts.sys.readFile(name);
+      return text === undefined
+        ? undefined
+        : ts.ScriptSnapshot.fromString(text);
+    },
+    getCurrentDirectory: () => root,
+    getDefaultLibFileName: ts.getDefaultLibFilePath,
+    fileExists: ts.sys.fileExists,
+    readFile: ts.sys.readFile,
+    directoryExists: ts.sys.directoryExists,
+    getDirectories: ts.sys.getDirectories,
+  });
+  const program = service.getProgram();
+  const dist = `${installed.replaceAll('\\', '/')}/dist/`;
+  return {
+    errors: ts
+      .getPreEmitDiagnostics(program)
+      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' ')),
+    files: program
+      .getSourceFiles()
+      .filter(({ fileName }) => fileName.startsWith(dist))
+      .map(({ fileName }) => fileName.slice(dist.length)),
+  };
+}
+
+test('the types of the root need no peer', async (t) => {
+  const { errors, files } = await checkTypes(
+    t,
+    `import { article } from '@bernardoforcillo/vite-seo';
+export const post = article({ headline: 'x' });`,
+  );
+  assert.ok(files.includes('index.d.ts'), files.join());
+  assert.ok(!files.includes('vite.d.ts'), files.join());
+  assert.deepEqual(errors, []);
 });
