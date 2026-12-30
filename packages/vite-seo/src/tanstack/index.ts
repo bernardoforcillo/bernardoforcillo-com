@@ -3,6 +3,9 @@ import type { TanstackOptions } from './adapter';
 
 export type { TanstackOptions } from './adapter';
 export type { PrerenderOptions } from './prerender';
+export { defineSeo } from './seo';
+export type { SeoInput } from './seo';
+export type { Head, Metadata, OpenGraph, Twitter } from '../types';
 
 /** The adapter of TanStack Router: its route tree and its static pages. */
 export function tanstack(options: TanstackOptions = {}): Adapter {

@@ -1,6 +1,20 @@
 // Type-checked against the built package (dist/), as a consumer would see it.
-import { article, defineSeo } from '@bernardoforcillo/vite-seo';
-import type { MetadataRoute, Schema, Thing } from '@bernardoforcillo/vite-seo';
+import {
+  article,
+  defineSeo as rootDefineSeo,
+} from '@bernardoforcillo/vite-seo';
+import type {
+  Metadata,
+  MetadataRoute,
+  OpenGraph,
+  Head as RootHead,
+  Schema,
+  SeoInput,
+  Thing,
+  Twitter,
+} from '@bernardoforcillo/vite-seo';
+import { defineSeo, tanstack } from '@bernardoforcillo/vite-seo/tanstack';
+import type { Head } from '@bernardoforcillo/vite-seo/tanstack';
 import {
   ALL_RULES,
   checkSite,
@@ -9,16 +23,22 @@ import {
   formatSarif,
   formatText,
   loadSite,
+  readManifestInputs,
   runPipeline,
   viteSeo,
 } from '@bernardoforcillo/vite-seo/vite';
 import type {
   Adapter,
   CheckConfig,
+  ContentOptions,
   Finding,
+  ManifestInputs,
+  ManifestOptions,
   PipelineInputs,
   PipelineResult,
+  PrerenderOptions,
   Report,
+  SiteRedirect,
 } from '@bernardoforcillo/vite-seo/vite';
 import type { Plugin } from 'vite';
 
@@ -37,7 +57,7 @@ const adapter: Adapter = {
 export const plugin: Plugin = viteSeo({
   siteUrl: 'https://example.com',
   site: { name: 'Example', type: 'Person', sameAs: ['https://example.org/me'] },
-  adapters: [adapter],
+  adapters: [adapter, tanstack({ prerender: false })],
 });
 
 // @ts-expect-error the schema.org types are not `any`
@@ -63,3 +83,32 @@ export const finished = (dist: string): Promise<PipelineResult> => {
   };
   return runPipeline(dist, inputs);
 };
+
+// What 0.2 offered compiles until 0.4.
+const openGraph: OpenGraph = { siteName: 'Example' };
+const twitter: Twitter = { card: 'summary' };
+const metadata: Metadata = { title: 'Example', openGraph, twitter };
+const input: SeoInput<{ loaderData?: { title: string } }> = ({
+  loaderData,
+}) => ({ title: loaderData?.title });
+const old = rootDefineSeo(metadata);
+export const oldHead: RootHead = old.seo(input)({});
+// The two are one type.
+export const head: Head = oldHead;
+export const rootHead: RootHead = site.rootHead();
+
+const redirect: SiteRedirect = { from: '/old', to: '/new' };
+const manifest: ManifestOptions = { redirects: [redirect] };
+const content: ContentOptions = { dir: 'content' };
+const prerender: PrerenderOptions = {
+  createRouter: './src/router.tsx',
+  strict: true,
+};
+export const oldPlugin: Plugin = viteSeo({
+  routeTree: 'src/routeTree.gen.ts',
+  manifest,
+  content,
+  markdown: { prerender },
+});
+export const oldInputs = (dist: string): Promise<ManifestInputs> =>
+  readManifestInputs(dist);

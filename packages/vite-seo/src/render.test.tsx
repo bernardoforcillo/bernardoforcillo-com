@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { defineSeo } from './seo';
+import { defineSeo } from './tanstack/seo';
 
 const site = defineSeo({
   metadataBase: 'https://x.it',

@@ -7,6 +7,8 @@ export default defineConfig({
     'schema/index': 'src/schema/index.ts',
     index: 'src/index.ts',
     vite: 'src/plugin/index.ts',
+    tanstack: 'src/tanstack/index.ts',
+    'tanstack.browser': 'src/tanstack/browser.ts',
     'bin/cli': 'src/bin/cli.ts',
   },
   format: ['esm'],

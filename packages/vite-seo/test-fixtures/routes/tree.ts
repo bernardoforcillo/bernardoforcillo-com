@@ -1,5 +1,5 @@
 import { createRootRoute, createRoute } from '@tanstack/react-router';
-import { defineSeo } from '../../src/seo';
+import { defineSeo } from '../../src/tanstack/seo';
 
 export const site = defineSeo({
   metadataBase: 'https://x.it',
