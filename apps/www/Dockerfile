@@ -42,7 +42,7 @@ COPY --from=deps /app/out/full/ .
 RUN pnpm install --frozen-lockfile --offline
 RUN pnpm turbo build --filter=@bernardoforcillo-com/www...
 # pages.json (TanStack's sitemap sidecar, off here) and .vite-seo (inputs of
-# vite-seo finalize) must not ship. Assert it rather than delete it, so a
+# the vite-seo plugin's pipeline) must not ship. Assert it rather than delete it, so a
 # regression fails the image build instead of being papered over. A markdown
 # twin must exist for a real page (about.md) and never for the 404 page.
 RUN test ! -e apps/www/dist/client/pages.json \
