@@ -110,6 +110,51 @@ describe('loadSite', () => {
     ]);
   });
 
+  it('loadSite takes build options without a manifest', async () => {
+    const files = {
+      'index.html': html('Home'),
+      'a/index.html': html('A'),
+      '404.html': html('Not this one'),
+      'missing.html': html('Missing'),
+      'sitemap.xml': sitemap(`${ORIGIN}/a/`),
+    };
+    const opts: Parameters<typeof loadSite>[1] = {
+      origin: ORIGIN,
+      trailingSlash: 'always',
+      aliasHosts: ['www.example.com'],
+      redirects: [{ from: '/old', to: '/a/', status: 308 }],
+      notFound: './missing.html',
+    };
+    const site = await loadSite(await fixture(files), opts);
+    expect(site.pages.map((p) => [p.path, p.notFound, p.inSitemap])).toEqual([
+      ['/', false, false],
+      ['/404/', false, false],
+      ['/a/', false, true],
+      ['/missing/', true, false],
+    ]);
+    expect(site).toMatchObject({
+      trailingSlash: 'always',
+      aliasHosts: ['www.example.com'],
+      redirects: [{ from: '/old', to: '/a/' }],
+      fromManifest: false,
+    });
+    await expect(
+      loadSite(await fixture({}), { origin: ORIGIN, notFound: 'x.html' }),
+    ).rejects.toThrow('"x.html" is not in the build');
+
+    // A manifest has the last word.
+    const built = await loadSite(
+      await fixture({ ...files, 'site-manifest.json': manifest({}) }),
+      opts,
+    );
+    expect(built).toMatchObject({
+      trailingSlash: 'never',
+      aliasHosts: [],
+      redirects: [],
+      pages: [],
+    });
+  });
+
   it('takes 404/index.html as the not-found page', async () => {
     const dist = await fixture({ '404/index.html': html('Missing') });
     const site = await loadSite(dist, { origin: ORIGIN });

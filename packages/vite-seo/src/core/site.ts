@@ -1,7 +1,7 @@
 /** A built site as the checks see it: its pages, files and routing. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { NOT_FOUND, decode, hostKey } from '../manifest/hosts';
+import { decode, hostKey, notFoundFile } from '../manifest/hosts';
 import {
   type TrailingSlash,
   matchPattern,
@@ -9,7 +9,7 @@ import {
   normalizePattern,
 } from '../manifest/path';
 import { listFiles } from '../manifest/precompress';
-import type { SiteManifest } from '../manifest/types';
+import type { SiteManifest, SiteRedirect } from '../manifest/types';
 import { type Page, scanPage } from './page';
 import { type Robots, parseRobots } from './robots';
 
@@ -182,8 +182,11 @@ export function redirectSource(site: Site, path: string): boolean {
 const pathOfFile = (file: string, policy: TrailingSlash) =>
   normalizePath(`/${file.replace(/(^|\/)index\.html$|\.html$/, '')}`, policy);
 
-function htmlEntries(files: Set<string>): Entry[] {
-  const notFound = NOT_FOUND.find((f) => files.has(f));
+function htmlEntries(
+  files: Set<string>,
+  notFound: string | undefined,
+  policy: TrailingSlash,
+): Entry[] {
   const isIndex = (file: string) => /(^|\/)index\.html$/.test(file);
   // Of the files that answer one path, the first wins: the not-found page,
   // then the directory index.
@@ -193,7 +196,7 @@ function htmlEntries(files: Set<string>): Entry[] {
     .filter((file) => file.endsWith('.html'))
     .sort((a, b) => rank(a) - rank(b))
     .map((file) => ({
-      path: pathOfFile(file, 'never'),
+      path: pathOfFile(file, policy),
       file,
       notFound: file === notFound,
     }));
@@ -330,9 +333,18 @@ async function listedUrls(
   );
 }
 
+/** How the site is built. Without effect when the build has a manifest. */
+type BuildOptions = {
+  trailingSlash?: TrailingSlash;
+  aliasHosts?: string[];
+  redirects?: SiteRedirect[];
+  /** The 404 file, when not `404.html` or `404/index.html`. */
+  notFound?: string;
+};
+
 export async function loadSite(
   dist: string,
-  opts: { origin?: string } = {},
+  opts: { origin?: string } & BuildOptions = {},
 ): Promise<Site> {
   const files = new Set(await listFiles(dist));
   const read = (file: string) => readFile(join(dist, file), 'utf8');
@@ -343,20 +355,18 @@ export async function loadSite(
   const origin = manifest?.origin ?? opts.origin;
   if (!origin)
     throw new Error(`vite-seo: no ${MANIFEST_FILE} in ${dist}; pass --origin`);
+  const build: BuildOptions = manifest ?? opts;
   const site: Site = {
     dist,
     origin: originOf(origin),
     // A manifest's origin has no path: then that of the given URL counts.
     base: basePath(origin) || (opts.origin ? basePath(opts.origin) : ''),
-    aliasHosts: manifest?.aliasHosts ?? [],
-    trailingSlash: manifest?.trailingSlash ?? 'never',
+    aliasHosts: build.aliasHosts ?? [],
+    trailingSlash: build.trailingSlash ?? 'never',
     pages: [],
     byPath: new Map(),
     files,
-    redirects: (manifest?.redirects ?? []).map(({ from, to }) => ({
-      from,
-      to,
-    })),
+    redirects: (build.redirects ?? []).map(({ from, to }) => ({ from, to })),
     dynamic: (manifest?.routes ?? [])
       .filter((route) => route.kind === 'dynamic')
       .map((route) => route.path),
@@ -366,9 +376,10 @@ export async function loadSite(
     site.robots = parseRobots(await read('robots.txt'));
 
   const listed = await listedUrls(site, read);
+  const policy = keyPolicy(site.trailingSlash);
   const entries = manifest
-    ? manifestEntries(manifest, files, keyPolicy(site.trailingSlash))
-    : htmlEntries(files);
+    ? manifestEntries(manifest, files, policy)
+    : htmlEntries(files, notFoundFile(files, opts.notFound), policy);
   for (const entry of entries) {
     if (site.byPath.has(entry.path)) continue;
     const html = await read(entry.file);

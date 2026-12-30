@@ -61,3 +61,9 @@ export function matchPattern(
   }
   return segments.length === parts.length ? params : undefined;
 }
+
+/** The path itself, then its other trailing slash form. */
+export const slashForms = (path: string): string[] =>
+  path === '/'
+    ? [path]
+    : [path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`];

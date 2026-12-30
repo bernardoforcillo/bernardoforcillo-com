@@ -336,4 +336,77 @@ describe('finalizeManifest', () => {
       finalize(inputs({}, { notFound: '404.html' })),
     ).rejects.toThrow('404.html');
   });
+
+  const page = (name: string, head: string) =>
+    writeFile(
+      join(dist, name, 'index.html'),
+      `<html><head>${head}</head><body></body></html>`,
+    );
+
+  it('lists only self-canonical indexable pages', async () => {
+    await page(
+      'blog/dev/first',
+      '<link rel="canonical" href="https://example.com/about">',
+    );
+    await page(
+      'blog/dev/second',
+      '<link rel="canonical" href="https://other.example/second">',
+    );
+    await page(
+      'private',
+      '<meta http-equiv="refresh" content="0; url=/about"><meta name="robots" content="noindex">',
+    );
+    await page('blog', '<meta http-equiv="refresh" content="0; url=/about">');
+    await finalize();
+    expect((await sitemap()).map((u) => u.loc)).toEqual([
+      'https://example.com/',
+      'https://example.com/about',
+    ]);
+  });
+
+  it('dates a page from its own dateModified before staticLastmod', async () => {
+    const article = { '@type': 'Article', dateModified: '2026-06-06' };
+    const script = `<script type="application/ld+json">${JSON.stringify(article)}</script>`;
+    await page('about', script);
+    await page('blog/dev/first', script);
+    const map = await routes();
+    expect(map.get('/about')?.lastmod).toBe('2026-06-06');
+    // `sitemap.ts` still comes first.
+    expect(map.get('/blog/dev/first')?.lastmod).toBe('2026-03-01');
+  });
+
+  it('takes hreflang alternates from the page', async () => {
+    const alternates =
+      '<link rel="alternate" hreflang="en" href="/about"><link rel="alternate" hreflang="it" href="https://example.com/it/about">';
+    await page('about', alternates);
+    await page('blog', alternates);
+    await finalize(
+      inputs({
+        sitemap: {
+          '/blog': {
+            url: '/blog',
+            alternates: { languages: { de: '/de/blog' } },
+          },
+        },
+      }),
+    );
+    const links = (await sitemap()).map((u) => [
+      u.loc,
+      [u['xhtml:link'] ?? []].flat().map((l) => {
+        const link = l as Record<string, string>;
+        return [link['@_hreflang'], link['@_href']];
+      }),
+    ]);
+    expect(links).toContainEqual([
+      'https://example.com/about',
+      [
+        ['en', 'https://example.com/about'],
+        ['it', 'https://example.com/it/about'],
+      ],
+    ]);
+    expect(links).toContainEqual([
+      'https://example.com/blog',
+      [['de', 'https://example.com/de/blog']],
+    ]);
+  });
 });

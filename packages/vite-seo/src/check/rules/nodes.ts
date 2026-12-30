@@ -1,5 +1,5 @@
 /** The JSON-LD of a page as nodes, over all its blocks. */
-import type { SitePage } from '../../core/site';
+import type { Page } from '../../core/page';
 
 export type JsonNode = {
   types: string[];
@@ -37,10 +37,10 @@ export const present = (value: unknown): boolean =>
   list(value).some((item) => item !== '' && item !== null);
 
 /** The graphs read so far, by the JSON-LD blocks they were read from. */
-const graphs = new WeakMap<SitePage['jsonLd'], Graph>();
+const graphs = new WeakMap<Page['jsonLd'], Graph>();
 
 /** The JSON-LD graph of the page, read once per page. */
-export function readGraph(page: SitePage): Graph {
+export function readGraph(page: Pick<Page, 'jsonLd'>): Graph {
   let graph = graphs.get(page.jsonLd);
   if (!graph) {
     graph = buildGraph(page);
@@ -49,7 +49,7 @@ export function readGraph(page: SitePage): Graph {
   return graph;
 }
 
-function buildGraph(page: SitePage): Graph {
+function buildGraph(page: Pick<Page, 'jsonLd'>): Graph {
   const graph: Graph = { nodes: [], byId: new Map(), references: [] };
 
   const walk = (value: unknown, key: string, primary: boolean) => {

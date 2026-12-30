@@ -3,6 +3,7 @@ import { basename, isAbsolute, resolve } from 'node:path';
 import { createServer } from 'vite';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { llmsFullToTxt, llmsToTxt, markdownForEntry } from '../core/llms';
+import { manifestToJson, robotsToTxt, sitemapToXml } from '../core/serialize';
 import {
   INPUTS_FILE,
   collectManifestInputs,
@@ -15,7 +16,6 @@ import type { ContentOptions } from './content';
 import { atomToXml, jsonFeedToJson, rssToXml } from './feed';
 import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 import type { PrerenderOptions } from './prerender';
-import { manifestToJson, robotsToTxt, sitemapToXml } from './serialize';
 
 export { loadSite } from '../core/site';
 export type { Site, SitePage } from '../core/site';

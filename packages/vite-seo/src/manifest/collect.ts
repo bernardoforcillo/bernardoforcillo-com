@@ -101,6 +101,12 @@ function isDay(day: string): boolean {
   );
 }
 
+/** Whether `text` is a date as a sitemap takes it: YYYY-MM-DD or RFC 3339. */
+export function isLastmod(text: string): boolean {
+  const match = DATE.exec(text) ?? DATE_TIME.exec(text);
+  return match !== null && isDay(match[1]!);
+}
+
 function lastmodOf(value: string | Date, url: string): string {
   const text =
     value instanceof Date
@@ -108,8 +114,7 @@ function lastmodOf(value: string | Date, url: string): string {
         ? 'Invalid Date'
         : value.toISOString()
       : value;
-  const match = DATE.exec(text) ?? DATE_TIME.exec(text);
-  if (!match || !isDay(match[1]!)) {
+  if (!isLastmod(text)) {
     throw new Error(
       `vite-seo: lastModified of "${url}" must be a Date, YYYY-MM-DD or RFC 3339 (such as 2026-01-31 or 2026-01-31T10:00:00Z), got "${text}"`,
     );

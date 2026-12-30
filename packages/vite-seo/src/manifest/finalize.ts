@@ -2,15 +2,16 @@
  * The step after the build: with every page on disk, writes
  * `site-manifest.json` and `sitemap.xml`.
  */
+import { readFileSync } from 'node:fs';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { sitemapToXml } from '../plugin/serialize';
+import { type Page, scanPage } from '../core/page';
+import { type Site, loadSite } from '../core/site';
+import { ownLastmod, sitemapFiles } from '../generate/sitemap';
 import type { MetadataRoute } from '../types';
 import type { ManifestInputs } from './collect';
-import { NOT_FOUND, decode, hostKey } from './hosts';
-import { matchPattern, normalizePath } from './path';
-import { listFiles } from './precompress';
-import { scanHtml } from './scan-html';
+import { decode, hostKey, notFoundFile } from './hosts';
+import { matchPattern, normalizePath, slashForms } from './path';
 import type { SiteManifest, SiteRedirect, SiteRoute } from './types';
 
 const MANIFEST_FILE = 'site-manifest.json';
@@ -24,10 +25,8 @@ const FOREIGN_SITEMAP =
 const trim = (path: string) => path.replace(/(?!^)\/$/, '');
 
 /** The path itself and, under "ignore", its other trailing slash form. */
-function forms(path: string, ignore: boolean): string[] {
-  if (!ignore || path === '/') return [path];
-  return [path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`];
-}
+const forms = (path: string, ignore: boolean): string[] =>
+  ignore ? slashForms(path) : [path];
 
 /** The path of `url` if it is on this site, or undefined. */
 function ownPath(url: URL, inputs: ManifestInputs): string | undefined {
@@ -38,47 +37,41 @@ function ownPath(url: URL, inputs: ManifestInputs): string | undefined {
   return normalizePath(decode(url.pathname), inputs.options.trailingSlash);
 }
 
-function notFoundFile(
-  files: Set<string>,
-  option: string | undefined,
-): string | undefined {
-  if (option === undefined) return NOT_FOUND.find((f) => files.has(f));
-  const name = option.replace(/^\.?\//, '');
-  if (!files.has(name))
-    throw new Error(
-      `vite-seo: "manifest.notFound" file "${option}" is not in the build`,
-    );
-  return name;
-}
+/** A route, the page it serves, and whether the sitemap may list it. */
+type Entry = { route: SiteRoute; page: Page; listed: boolean };
 
-async function staticRoutes(
-  dist: string,
+function staticRoutes(
+  site: Site,
   inputs: ManifestInputs,
-  files: Set<string>,
   notFound: string | undefined,
-): Promise<SiteRoute[]> {
+): Entry[] {
   const { trailingSlash } = inputs.options;
-  const routes: SiteRoute[] = [];
-  for (const file of files) {
+  const pages = new Map(site.pages.map((page) => [page.file, page]));
+  const entries: Entry[] = [];
+  for (const file of site.files) {
     if (file === notFound) continue;
     if (file !== 'index.html' && !file.endsWith('/index.html')) continue;
     const dir = file.slice(0, -'index.html'.length).replace(/\/$/, '');
     const path = normalizePath(`/${dir}`, trailingSlash);
-    const facts = scanHtml(await readFile(join(dist, file), 'utf8'));
+    // The site leaves out what is no HTML document; here it is still a route.
+    const page =
+      pages.get(file) ?? scanPage(readFileSync(join(site.dist, file), 'utf8'));
     const route: SiteRoute = {
       path,
       file,
       kind: 'static',
-      index: !facts.noindex,
+      index: !page.robots.noindex,
     };
-    if (facts.canonical !== undefined) {
+    // A page that sends its visitors on, or names another one, is not listed.
+    let listed = route.index && page.refresh === undefined;
+    if (page.canonical !== undefined) {
       // A canonical on another site is not a route of this one.
       let url: URL;
       try {
-        url = new URL(facts.canonical, inputs.origin + path);
+        url = new URL(page.canonical, inputs.origin + path);
       } catch (err) {
         throw new Error(
-          `vite-seo: ${file}: canonical "${facts.canonical}" is not a valid URL`,
+          `vite-seo: ${file}: canonical "${page.canonical}" is not a valid URL`,
           { cause: err },
         );
       }
@@ -88,30 +81,36 @@ async function staticRoutes(
       const self = canonical !== undefined && trim(canonical) === trim(path);
       if (canonical !== undefined && (route.index || !self))
         route.canonical = canonical;
+      listed &&= self;
     }
     const markdown = (
       dir ? [`${dir}.md`, `${dir}/index.md`] : ['index.md']
-    ).find((f) => files.has(f));
+    ).find((f) => site.files.has(f));
     if (markdown)
       route.alternates = [{ path: `/${markdown}`, type: 'text/markdown' }];
-    routes.push(route);
+    entries.push({ route, page, listed });
   }
-  return routes.sort((a, b) => (a.path < b.path ? -1 : 1));
+  return entries.sort((a, b) => (a.route.path < b.route.path ? -1 : 1));
 }
 
 /**
- * `sitemap.ts`, else for a page with pages under it the latest `sitemap.ts`
- * date of the indexable ones, else `staticLastmod`, else nothing. Never the
- * build date.
+ * The page's own date (`ownLastmod`), else for a page with pages under it the
+ * latest own date of the indexable ones, else `staticLastmod`, else nothing.
+ * Never the build date.
  */
-function setLastmod(routes: SiteRoute[], inputs: ManifestInputs): void {
+function setLastmod(
+  entries: Entry[],
+  inputs: ManifestInputs,
+  content: Record<string, string>,
+): void {
   const { trailingSlash, staticLastmod } = inputs.options;
+  const sources = { explicit: inputs.lastmod, content };
+  const ignore = trailingSlash === 'ignore';
+  const routes = entries.map(({ route }) => route);
   const own = new Map(
-    routes.map((route) => [
+    entries.map(({ route, page }) => [
       route,
-      forms(route.path, trailingSlash === 'ignore')
-        .map((p) => inputs.lastmod[p])
-        .find((v) => v !== undefined),
+      ownLastmod(route.path, page, sources, ignore),
     ]),
   );
   const later = (a: string | undefined, b: string) =>
@@ -220,9 +219,20 @@ function checkRedirects(routes: SiteRoute[], inputs: ManifestInputs): void {
   }
 }
 
-/** The indexable routes, with what `sitemap.ts` says about each. */
+/** The language alternates the page declares, as absolute URLs. */
+function pageLanguages(
+  page: Page,
+  url: string,
+): Record<string, string> | undefined {
+  const languages: Record<string, string> = {};
+  for (const { lang, href } of page.hreflang)
+    if (URL.canParse(href, url)) languages[lang] ??= new URL(href, url).href;
+  return Object.keys(languages).length > 0 ? languages : undefined;
+}
+
+/** The pages to list, with what `sitemap.ts` says about each. */
 function sitemapOf(
-  routes: SiteRoute[],
+  entries: Entry[],
   inputs: ManifestInputs,
   warn: Warn,
 ): MetadataRoute.Sitemap {
@@ -234,16 +244,17 @@ function sitemapOf(
       : href;
 
   const out: MetadataRoute.Sitemap = [];
-  for (const route of routes) {
-    if (!route.index) continue;
+  for (const { route, page, listed } of entries) {
+    if (!listed) continue;
     const keys = forms(route.path, ignore);
     const entry = keys.map((k) => inputs.sitemap[k]).find((e) => e);
     for (const key of keys) unused.delete(key);
-    const languages = entry?.alternates?.languages;
+    const url =
+      inputs.origin +
+      encodeURI(route.path).replace(/\?/g, '%3F').replace(/#/g, '%23');
+    const languages = entry?.alternates?.languages ?? pageLanguages(page, url);
     out.push({
-      url:
-        inputs.origin +
-        encodeURI(route.path).replace(/\?/g, '%3F').replace(/#/g, '%23'),
+      url,
       lastModified: route.lastmod,
       changeFrequency: entry?.changeFrequency,
       priority: entry?.priority,
@@ -275,20 +286,17 @@ async function replace(file: string, body: string): Promise<void> {
   await writeFile(file, body);
 }
 
-export async function finalizeManifest(
-  dist: string,
+/** The manifest of a built site and its sitemap, as file → XML. */
+export function manifestOf(
+  site: Site,
   inputs: ManifestInputs,
-  warn: Warn = (message) => console.warn(`vite-seo: ${message}`),
-): Promise<SiteManifest> {
-  const files = new Set(await listFiles(dist));
-  if (files.has(SITEMAP_FILE)) {
-    throw new Error(
-      `vite-seo: ${SITEMAP_FILE} is already in the build. ${FOREIGN_SITEMAP}`,
-    );
-  }
-  const notFound = notFoundFile(files, inputs.options.notFound);
-  const routes = await staticRoutes(dist, inputs, files, notFound);
-  setLastmod(routes, inputs);
+  content: Record<string, string>,
+  warn: Warn,
+): { manifest: SiteManifest; sitemap: Map<string, string> } {
+  const notFound = notFoundFile(site.files, inputs.options.notFound);
+  const entries = staticRoutes(site, inputs, notFound);
+  setLastmod(entries, inputs, content);
+  const routes = entries.map(({ route }) => route);
   checkRedirects(routes, inputs);
   warnOmitted(routes, inputs, notFound, warn);
 
@@ -303,18 +311,44 @@ export async function finalizeManifest(
     ...(inputs.redirects.length > 0 && { redirects: inputs.redirects }),
     ...(notFound !== undefined && { notFound }),
   };
+  const sitemap = sitemapFiles(sitemapOf(entries, inputs, warn), inputs.origin);
+  return { manifest, sitemap };
+}
+
+export async function finalizeManifest(
+  dist: string,
+  inputs: ManifestInputs,
+  warn: Warn = (message) => console.warn(`vite-seo: ${message}`),
+): Promise<SiteManifest> {
+  const { trailingSlash, aliasHosts, notFound } = inputs.options;
+  const site = await loadSite(dist, {
+    origin: inputs.origin,
+    trailingSlash,
+    aliasHosts,
+    notFound,
+  });
+  const refuse = (file: string) => {
+    if (site.files.has(file))
+      throw new Error(
+        `vite-seo: ${file} is already in the build. ${FOREIGN_SITEMAP}`,
+      );
+  };
+  refuse(SITEMAP_FILE);
+  const { manifest, sitemap } = manifestOf(site, inputs, {}, warn);
+  for (const file of sitemap.keys()) refuse(file);
+
   await replace(
     join(dist, MANIFEST_FILE),
     `${JSON.stringify(manifest, null, 2)}\n`,
   );
-
-  const xml = sitemapToXml(sitemapOf(routes, inputs, warn));
-  const sitemapFile = join(dist, SITEMAP_FILE);
-  await replace(sitemapFile, xml);
-  if ((await readFile(sitemapFile, 'utf8')) !== xml) {
-    throw new Error(
-      `vite-seo: ${SITEMAP_FILE} was overwritten while it was being written. ${FOREIGN_SITEMAP}`,
-    );
+  for (const [name, xml] of sitemap) {
+    const file = join(dist, name);
+    await replace(file, xml);
+    if ((await readFile(file, 'utf8')) !== xml) {
+      throw new Error(
+        `vite-seo: ${name} was overwritten while it was being written. ${FOREIGN_SITEMAP}`,
+      );
+    }
   }
   return manifest;
 }
