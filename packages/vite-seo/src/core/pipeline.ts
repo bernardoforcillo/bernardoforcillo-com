@@ -190,7 +190,14 @@ export async function runPipeline(
     }
     const opts = { kinds: options.complete, site: options.site, markdown };
     const completed = await mapParallel(site.pages, async (page) => {
-      const html = await readFile(join(dist, page.file), 'utf8');
+      const bytes = await readFile(join(dist, page.file));
+      const html = bytes.toString('utf8');
+      // Written back, the characters of another encoding would be lost.
+      if (completable(site, page) && !bytes.equals(Buffer.from(html)))
+        return {
+          added: [],
+          notices: [`nothing added to ${page.path}: it is not UTF-8`],
+        };
       const { html: result, ...said } = completePage(site, page, html, opts);
       if (result !== undefined) await write(page.file, result);
       return said;

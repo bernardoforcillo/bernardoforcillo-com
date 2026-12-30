@@ -252,6 +252,53 @@ describe('runPipeline', { timeout: 30000 }, () => {
     expect(report?.errors).toBe(0);
   });
 
+  it('leaves a page that is not UTF-8 as it is, with a notice', async () => {
+    const dist = await dir(files());
+    const latin1 = Buffer.from(
+      bare('/old').replace('About old', 'Café'),
+      'latin1',
+    );
+    await mkdir(join(dist, 'old'));
+    await writeFile(join(dist, 'old/index.html'), latin1);
+    const { notices } = await run(dist);
+    expect(latin1.equals(await readFile(join(dist, 'old/index.html')))).toBe(
+      true,
+    );
+    expect(notices).toContain('nothing added to /old: it is not UTF-8');
+  });
+
+  it('writes the content of a client-only site', async () => {
+    const dist = await dir({
+      'index.html':
+        '<html><head><title>App</title></head><body><div id="app"></div></body></html>',
+    });
+    await run(dist, {
+      markdown: {
+        fromHtml: true,
+        sources: [
+          {
+            path: '/blog/post',
+            file: 'blog/post.md',
+            body: '# Post\n',
+            from: 'content',
+          },
+        ],
+      },
+      llms: {
+        exclude: [],
+        source: {
+          title: 'App',
+          sections: [
+            { title: 'Blog', links: [{ title: 'Post', url: '/blog/post.md' }] },
+          ],
+        },
+      },
+    });
+    expect(await read(dist, 'llms.txt')).toContain('/blog/post.md');
+    expect(await read(dist, 'blog/post.md')).toBe('# Post\n');
+    expect(await read(dist, 'llms-full.txt')).toContain('# Post');
+  });
+
   it('the check sees the completed pages', async () => {
     const { report } = await run(await dir(files()));
     const rules = report?.findings.map(({ rule }) => rule);
