@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { correctPage } from '../check/test-helpers';
 import type { ManifestInputs } from '../manifest/collect';
+import { parseDocument } from './main';
 import {
   ALREADY_FINALIZED,
   type PipelineOptions,
@@ -338,11 +339,17 @@ describe('runPipeline', { timeout: 30000 }, () => {
     );
   });
 
-  // CPU time: the rest is the disk's, which other work can slow down.
+  // Not in seconds: the same work takes a busy machine several times as long.
   it(
-    'stays under 5 s of CPU time for 1,000 pages',
+    'costs a few times what reading, parsing and writing 1,000 pages does',
     { timeout: 120000 },
     async () => {
+      const cpu = async (work: () => unknown) => {
+        const start = process.cpuUsage();
+        await work();
+        const { user, system } = process.cpuUsage(start);
+        return (user + system) / 1000;
+      };
       const pages = Object.fromEntries(
         Array.from({ length: 1000 }, (_, i) => [
           `blog/p${i}/index.html`,
@@ -350,10 +357,21 @@ describe('runPipeline', { timeout: 30000 }, () => {
         ]),
       );
       const dist = await dir(files(pages));
-      const start = process.cpuUsage();
-      await run(dist, {}, manifest({ precompress: false }));
-      const { user, system } = process.cpuUsage(start);
-      expect((user + system) / 1000).toBeLessThan(5000);
+      const least = async () => {
+        for (const file of Object.keys(pages)) {
+          const html = await read(dist, file);
+          parseDocument(html);
+          await writeFile(join(dist, file), html);
+        }
+      };
+      // Before and after, as the load may change meanwhile.
+      const before = await cpu(least);
+      const pipeline = await cpu(() =>
+        run(dist, {}, manifest({ precompress: false })),
+      );
+      const reference = (before + (await cpu(least))) / 2;
+      // About 3 when written, which is 2 to 4 s of CPU time.
+      expect(pipeline / reference).toBeLessThan(8);
     },
   );
 
