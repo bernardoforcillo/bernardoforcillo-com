@@ -9,8 +9,8 @@ export const PracticeSection = () => (
       How I build
     </h2>
     <p className='mt-5 text-[clamp(1.25rem,5vw,1.5rem)] font-medium leading-[1.36] tracking-[-0.022em] text-pretty'>
-      I learn by making. A rough version answers more questions than a long
-      plan, so I build one early and improve what holds up.
+      I like building the platform under the product. Solve a problem once, and
+      solve it well, and everything built on top starts further ahead.
     </p>
     <dl className='mt-9 grid gap-6'>
       {PRACTICE.map((item) => (

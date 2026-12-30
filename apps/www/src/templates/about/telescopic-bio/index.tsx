@@ -3,11 +3,13 @@ import { type ReactNode, useState } from 'react';
 import GanigaMark from '~/assets/icons/ganiga-mark';
 
 const DETAILS = [
+  'platforms',
   'bernalda',
   'pisa',
+  'stories',
+  'university',
   'products',
   'tools',
-  'ambition',
   'decades',
   'fast',
 ] as const;
@@ -53,29 +55,47 @@ export const TelescopicBio = () => {
         <div>
           <h1 className='inline'>Hi, I’m Bernardo.</h1>{' '}
           <p className='inline'>
-            I’m a builder from{' '}
+            I build platforms and ecosystems, and the{' '}
             {more(
-              'bernalda',
-              'Bernalda',
-              ', a small town in southern Italy where I grew up fascinated by Silicon Valley',
-            )}
-            , now based in{' '}
-            {more(
-              'pisa',
-              'Pisa',
-              '. Moving was a natural next step: I’m competitive, and I like being around people who challenge the way I think',
-            )}
-            .
+              'platforms',
+              'shared blocks',
+              ', solved once and reused by every product,',
+            )}{' '}
+            that make them faster to build.
           </p>
         </div>
         <p>
-          I build{' '}
+          I’m from{' '}
           {more(
-            'products',
-            'connected products',
-            ', from the board to the interface, with AI running on the device itself,',
+            'bernalda',
+            'Bernalda',
+            ', a small town in southern Italy, a long way from the Silicon Valley I was obsessed with',
+          )}
+          , and I moved to{' '}
+          {more(
+            'pisa',
+            'Pisa',
+            ' to start somewhere new, around people who challenge me',
+          )}
+          .
+        </p>
+        <p>
+          As a child I loved the stories of people who{' '}
+          {more(
+            'stories',
+            'started with an idea',
+            ', built a company around it and changed how a whole industry worked',
+          )}
+          . I still want to be one of them.
+        </p>
+        <p>
+          In 2025 I{' '}
+          {more(
+            'university',
+            'left university',
+            ', where computer engineering had taught me how to take a hard problem apart,',
           )}{' '}
-          at{' '}
+          and joined{' '}
           <a
             href='https://ganiga.ai/'
             target='_blank'
@@ -87,6 +107,12 @@ export const TelescopicBio = () => {
               Ganiga Innovation
             </span>
           </a>
+          . I build{' '}
+          {more(
+            'products',
+            'connected products',
+            ' there, from the board to the interface, with AI running on the device itself',
+          )}
           .
         </p>
         <p>
@@ -99,28 +125,19 @@ export const TelescopicBio = () => {
           .
         </p>
         <p>
-          Next, I want to build companies around{' '}
-          {more(
-            'ambition',
-            'problems worth solving',
-            ', the kind that start as one idea and end up changing an industry',
-          )}
-          .
-        </p>
-        <p>
-          I think in{' '}
+          I’m learning to{' '}
           {more(
             'decades',
-            'decades',
-            ', a habit I take from Charlie Munger and Warren Buffett',
+            'think in decades',
+            ', like Charlie Munger and Warren Buffett. That takes a patience I’m still working on',
           )}
-          , and I ship{' '}
+          .{' '}
           {more(
             'fast',
-            'fast',
-            ', with the relentlessness I admire in Elon Musk',
-          )}
-          .
+            'Shipping fast',
+            ', with the relentlessness I admire in Elon Musk,',
+          )}{' '}
+          comes easier.
         </p>
       </div>
       <button

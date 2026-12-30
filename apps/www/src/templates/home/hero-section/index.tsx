@@ -32,14 +32,14 @@ export const HeroSection = () => (
     </div>
     <div className='statement mt-9 sm:mt-10'>
       <p className='animate-rise [--rise-step:1]'>
-        I build the whole thing:{' '}
-        <Accent kind='systems'>distributed systems</Accent>,{' '}
+        I build platforms and ecosystems, and the shared blocks that make them
+        faster to build.
+      </p>
+      <p className='animate-rise text-deep-blue-600 [--rise-step:2]'>
+        That means <Accent kind='systems'>distributed systems</Accent>,{' '}
         <Accent kind='infrastructure'>AI infrastructure</Accent>,{' '}
         <Accent kind='tools'>developer tools</Accent>, and{' '}
         <Accent kind='products'>connected products</Accent>.
-      </p>
-      <p className='animate-rise text-deep-blue-600 [--rise-step:2]'>
-        I start from an open question and keep going until it works.
       </p>
     </div>
     <div className='animate-rise mt-9 flex items-center justify-between gap-4 [--rise-step:3]'>

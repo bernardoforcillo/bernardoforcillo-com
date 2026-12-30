@@ -15,20 +15,20 @@ export const PRACTICE: {
   text: string;
 }[] = [
   {
-    title: 'Start with a prototype',
-    text: 'People give better answers about something they can try.',
+    title: 'I go where I’m not comfortable',
+    text: 'Leaving home for Pisa was one of those times. It made me grow.',
   },
   {
-    title: 'Build every layer',
-    text: 'The board in the device, the servers behind it and the interface people touch.',
+    title: 'I think about who will rely on it',
+    text: 'The person using a thing matters to me as much as the engineering behind it.',
   },
   {
-    title: 'Make the tools I need',
-    text: 'Ward checks what software is made of. Amaro runs web apps in Go. Both are open source.',
+    title: 'I stay after the prototype',
+    text: 'I enjoy the details that keep a system useful once the demo is over.',
   },
   {
-    title: 'Pick the hard problems',
-    text: 'They teach me the most.',
+    title: 'I’m competitive by nature',
+    text: 'I set the bar high, then look for people who push it higher.',
   },
 ];
 

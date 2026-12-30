@@ -10,10 +10,10 @@ export const ClosingCtaSection = () => (
   >
     <div className='mx-auto max-w-[740px] text-center'>
       <h2 className='text-[clamp(1.6rem,6.4vw,2.25rem)] font-medium leading-[1.14] tracking-[-0.03em] text-balance'>
-        Let’s build something.
+        Tell me what you’re building.
       </h2>
       <p className='mx-auto mt-3 max-w-[42ch] text-base leading-relaxed text-deep-blue-600'>
-        Have a hard problem, or an idea that needs a first version? Write to me.
+        If it’s a hard problem, even better. It comes straight to my inbox.
       </p>
       <a
         href={`mailto:${CONTACT_EMAIL}`}

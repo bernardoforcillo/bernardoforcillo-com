@@ -259,13 +259,13 @@ test('the About biography opens the move from Bernalda to Pisa on request', asyn
 }) => {
   // The whole story is in the prerendered page, open or not.
   expect(await (await request.get('/about')).text()).toContain(
-    'Moving was a natural next step',
+    'around people who challenge me',
   );
   await page.goto('/about');
   await expect(
     page.getByRole('button', { name: 'connected products', exact: true }),
   ).toBeVisible();
-  const story = page.getByText('Moving was a natural next step');
+  const story = page.getByText('around people who challenge me');
   await expect(story).toBeHidden();
   const pisa = page.getByRole('button', { name: 'Pisa', exact: true });
   await expect(async () => {
@@ -305,13 +305,13 @@ test('the About biography fits narrow touch screens', async ({
       .tap();
     await page.getByRole('button', { name: 'Tell me everything' }).tap();
     await expect(
-      page.getByText('Moving was a natural next step'),
+      page.getByText('around people who challenge me'),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
     await page.getByRole('button', { name: 'Keep it short' }).tap();
-    await expect(page.getByText('Moving was a natural next step')).toBeHidden();
+    await expect(page.getByText('around people who challenge me')).toBeHidden();
   } finally {
     await context.close();
   }
