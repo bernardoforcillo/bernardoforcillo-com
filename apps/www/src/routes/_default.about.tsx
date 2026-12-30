@@ -4,11 +4,12 @@ import { ArrowUpRight } from 'lucide-react';
 import GithubIcon from '~/assets/icons/github-mark';
 import LinkedinMark from '~/assets/icons/linkedin-mark';
 import XMark from '~/assets/icons/x-mark';
-import { buildProfilePageJsonLd, pageHead } from '~/lib/seo';
+import {
+  AUTHOR_DESCRIPTION,
+  buildProfilePageJsonLd,
+  pageHead,
+} from '~/lib/seo';
 import { ClosingCtaSection } from '~/templates/home/closing-cta-section';
-
-// Kept as-is: the document description is part of the SEO parity baseline.
-const DESCRIPTION = 'About Bernardo';
 
 const PROFILES = [
   {
@@ -35,7 +36,7 @@ export const Route = createFileRoute('/_default/about')({
   head: () =>
     pageHead({
       title: 'About',
-      description: DESCRIPTION,
+      description: AUTHOR_DESCRIPTION,
       path: '/about',
       jsonLd: [buildProfilePageJsonLd('/about')],
     }),

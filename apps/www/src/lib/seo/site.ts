@@ -4,15 +4,28 @@ export const SITE_DESCRIPTION =
   'Building technologies for innovators, professionals and enthusiasts.';
 export const AUTHOR_NAME = 'Bernardo Forcillo';
 export const AUTHOR_URL = `${SITE_URL}/`;
+export const AUTHOR_JOB_TITLE = 'Software Engineer';
+/** Who the author is, in the same words wherever the site describes them. */
+export const AUTHOR_DESCRIPTION =
+  'Bernardo Forcillo is a software engineer building technologies for innovators, professionals and enthusiasts.';
 export const TWITTER_CREATOR = '@bernforcillo';
 export const CONTACT_EMAIL = 'me@bernardoforcillo.com';
 
-/** Profiles that identify the author, for `sameAs` on every article. */
+/**
+ * Profiles that identify the author, for `sameAs` wherever the person appears.
+ * One per service, and external only: the site is the person's `url`. The
+ * Facebook one is the account that Wikidata lists.
+ */
 export const AUTHOR_SAME_AS = [
   'https://www.linkedin.com/in/bernardoforcillo/',
   'https://github.com/bernardoforcillo',
   'https://orcid.org/0000-0003-3536-0244',
   'https://www.wikidata.org/wiki/Q111416328',
+  'https://g.co/kgs/vQk8YD',
+  'https://x.com/bernforcillo',
+  'https://www.instagram.com/bernardoforcillo',
+  'https://www.facebook.com/bforcillo',
+  'https://www.youtube.com/channel/UClKcECSWHukazKYnN5tTjSQ',
 ];
 
 /**

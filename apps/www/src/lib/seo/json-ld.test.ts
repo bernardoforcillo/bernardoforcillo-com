@@ -242,6 +242,32 @@ describe('buildDefinedTermSetJsonLd', () => {
   });
 });
 
+describe('the person entity', () => {
+  const home = buildHomeJsonLdGraph()['@graph'][0];
+  const about = buildProfilePageJsonLd('/about').mainEntity;
+
+  it('is described the same way on the home page and on /about', () => {
+    for (const key of [
+      '@id',
+      'name',
+      'url',
+      'jobTitle',
+      'description',
+      'sameAs',
+      'knowsAbout',
+    ] as const) {
+      expect(about[key], key).toBeDefined();
+      expect(home[key], key).toEqual(about[key]);
+    }
+  });
+
+  it('lists each external profile once, and never this site', () => {
+    const hosts = about.sameAs.map((url) => new URL(url).hostname);
+    expect(new Set(hosts).size).toBe(hosts.length);
+    expect(hosts).not.toContain('bernardoforcillo.com');
+  });
+});
+
 describe('buildProfilePageJsonLd', () => {
   it('makes the author the page subject', () => {
     const node = buildProfilePageJsonLd('/about');
