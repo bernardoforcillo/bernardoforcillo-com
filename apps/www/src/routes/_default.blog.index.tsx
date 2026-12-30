@@ -16,6 +16,7 @@ import { titleTransition } from '~/lib/title-transition';
 import { ArticleRow, ReadingTime } from '~/templates/blog/article-row';
 import { GuideOutline } from '~/templates/blog/guide-outline';
 import { RowList } from '~/templates/home/row-list';
+import { MarginNote } from '~/templates/ui/margin-note';
 import { PillRadios } from '~/templates/ui/pill-radios';
 
 const DESCRIPTION =
@@ -177,13 +178,11 @@ function BlogIndexPage() {
             <div className='mt-8 grid gap-9'>
               {groupByDay(results).map((day) => (
                 <div key={day.date} className='relative'>
-                  {/* On a wide screen the date hangs in the margin and stays
-                      in view until its last article. */}
-                  <div className='lg:absolute lg:inset-y-0 lg:right-full lg:mr-8'>
-                    <h3 className='mb-1 text-[13px] text-deep-blue-600 lg:sticky lg:top-24 lg:mb-0 lg:py-3 lg:text-right lg:whitespace-nowrap'>
+                  <MarginNote className='mb-1 lg:mb-0 lg:py-3'>
+                    <h3>
                       <time dateTime={day.date}>{formatDay(day.date)}</time>
                     </h3>
-                  </div>
+                  </MarginNote>
                   <RowList
                     rows={day.items.map((post) => ({
                       key: post._meta.path,
