@@ -4,9 +4,8 @@
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { RouteTemplate } from '../core/adapter';
 import type { PipelineOptions } from '../core/pipeline';
-import { enumerateRoutes } from '../plugin/routes';
-import type { EnumeratedRoute } from '../plugin/routes';
 import type { MetadataRoute } from '../types';
 import { decode, hostKey } from './hosts';
 import { normalizePath, normalizePattern, underBase } from './path';
@@ -47,8 +46,8 @@ export type ManifestInputs = {
     staticLastmod?: string;
     notFound?: string;
   };
-  /** As enumerated from the route tree: TanStack form (`$param`), not normalized. */
-  templates: EnumeratedRoute[];
+  /** As the adapters give them: with `$param`, not normalized. */
+  templates: RouteTemplate[];
   /** Normalized path to the `lastModified` of `sitemap.ts`. */
   lastmod: Record<string, string>;
   /**
@@ -243,7 +242,7 @@ export async function collectManifestInputs(args: {
   siteUrl?: string;
   /** The path the site is served under, as "/repo". */
   base?: string;
-  tree?: unknown;
+  templates?: RouteTemplate[];
   sitemap?: MetadataRoute.Sitemap;
   options?: false | ManifestOptions;
 }): Promise<ManifestInputs | { skipped: string }> {
@@ -275,7 +274,7 @@ export async function collectManifestInputs(args: {
     );
   }
 
-  const templates = args.tree ? await enumerateRoutes(args.tree) : [];
+  const templates = args.templates ?? [];
 
   const list =
     typeof options.redirects === 'function'

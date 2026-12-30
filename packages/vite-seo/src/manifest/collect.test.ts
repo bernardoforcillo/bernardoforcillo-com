@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { afterEach, describe, expect, it } from 'vitest';
+import { enumerateRoutes } from '../tanstack/routes';
 import {
   INPUTS_FILE,
   collectManifestInputs,
@@ -12,7 +13,7 @@ import type { ManifestInputs } from './collect';
 
 const siteUrl = 'https://example.com';
 
-function makeTree() {
+function makeTemplates() {
   const root = createRootRoute();
   const layout = createRoute({ getParentRoute: () => root, id: '_default' });
   const about = createRoute({ getParentRoute: () => layout, path: '/about' });
@@ -21,7 +22,9 @@ function makeTree() {
     getParentRoute: () => layout,
     path: '/blog/$postId',
   });
-  return root.addChildren([layout.addChildren([about, blog, post])]);
+  return enumerateRoutes(
+    root.addChildren([layout.addChildren([about, blog, post])]),
+  );
 }
 
 async function ok(
@@ -39,7 +42,10 @@ afterEach(() => {
 
 describe('collectManifestInputs', () => {
   it('fills origin, defaults and templates', async () => {
-    const inputs = await ok({ siteUrl: `${siteUrl}/`, tree: makeTree() });
+    const inputs = await ok({
+      siteUrl: `${siteUrl}/`,
+      templates: await makeTemplates(),
+    });
     expect(inputs.origin).toBe(siteUrl);
     expect(inputs.options).toEqual({
       trailingSlash: 'never',
@@ -60,7 +66,7 @@ describe('collectManifestInputs', () => {
     const alternates = { languages: { it: `${siteUrl}/it/about` } };
     const inputs = await ok({
       siteUrl,
-      tree: makeTree(),
+      templates: await makeTemplates(),
       sitemap: [
         {
           url: `${siteUrl}/about/`,
@@ -237,7 +243,7 @@ describe('collectManifestInputs', () => {
       await expect(
         ok({
           siteUrl,
-          tree: makeTree(),
+          templates: await makeTemplates(),
           options: { trailingSlash, redirects: [{ from, to: '/x' }] },
         }),
       ).rejects.toThrow(new RegExp(`shadows the route "${conflict}"`));
@@ -245,7 +251,9 @@ describe('collectManifestInputs', () => {
   );
 
   it('manifest: skipped with warning without siteUrl', async () => {
-    const result = await collectManifestInputs({ tree: makeTree() });
+    const result = await collectManifestInputs({
+      templates: await makeTemplates(),
+    });
     expect(result).toEqual({ skipped: expect.stringMatching(/siteUrl/) });
   });
 
@@ -265,7 +273,7 @@ describe('readManifestInputs', () => {
   it('round-trips the written JSON', async () => {
     const dist = mkdtempSync(join(tmpdir(), 'vite-seo-inputs-'));
     dirs.push(dist);
-    const inputs = await ok({ siteUrl, tree: makeTree() });
+    const inputs = await ok({ siteUrl, templates: await makeTemplates() });
     mkdirSync(join(dist, '.vite-seo'));
     writeFileSync(join(dist, INPUTS_FILE), JSON.stringify(inputs));
     expect(await readManifestInputs(dist)).toEqual(

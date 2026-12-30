@@ -20,12 +20,16 @@ import {
 import type { Plugin, Rollup } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run as finalize } from '../bin/cli';
+import { HASHES_FILE } from '../generate/hashes';
 import { DEFAULT_ROBOTS, robotsTxt } from '../generate/robots';
+import { tanstack } from '../tanstack';
+import { prerenderRoutes } from '../tanstack/prerender';
+import type { ContentEntry } from '../types';
 import { viteSeo } from './index';
-import { PrerenderDependencyError, prerenderRoutes } from './prerender';
+import { DEPRECATED } from './legacy';
 
-vi.mock('./prerender', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./prerender')>();
+vi.mock('../tanstack/prerender', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../tanstack/prerender')>();
   return { ...actual, prerenderRoutes: vi.fn(actual.prerenderRoutes) };
 });
 
@@ -76,7 +80,8 @@ const robotsTs = `export default { rules: { userAgent: "*", allow: "/" } };`;
 const manifestTs = `export default { name: "App", short_name: "A" };`;
 
 afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0))
+    rmSync(d, { recursive: true, force: true, maxRetries: 5 });
 });
 
 describe('viteSeo build', () => {
@@ -647,7 +652,9 @@ describe('viteSeo dev regressions', () => {
       for (const url of ['/sitemap.xml', '/robots.txt', '/sitemap.xml']) {
         expect(((await call(url)) as { status: number }).status).toBe(200);
       }
-      expect(warns.filter((w) => /routeTree/.test(w))).toHaveLength(1);
+      expect(warns.filter((w) => /no "routeTree" export/.test(w))).toHaveLength(
+        1,
+      );
     } finally {
       await server.close();
     }
@@ -738,22 +745,9 @@ describe('viteSeo degraded dev context', () => {
       await server.close();
     }
   }, 60000);
-
-  it('reports react-dom (not react-dom/server) as the missing package', async () => {
-    const real =
-      await vi.importActual<typeof import('./prerender')>('./prerender');
-    expect(
-      new real.PrerenderDependencyError('react-dom', new Error('x')).pkg,
-    ).toBe('react-dom');
-  });
 });
 
-describe('viteSeo prerender dependencies and warnings', () => {
-  const missing = () =>
-    vi.mocked(prerenderRoutes).mockImplementationOnce(async () => {
-      throw new PrerenderDependencyError('react', new Error('not installed'));
-    });
-
+describe('viteSeo prerender warnings', () => {
   async function runWarn(root: string, options: Parameters<typeof viteSeo>[0]) {
     const warns: string[] = [];
     const result = (await build({
@@ -766,38 +760,6 @@ describe('viteSeo prerender dependencies and warnings', () => {
     const out = Array.isArray(result) ? result[0] : result;
     return { warns, names: out.output.map((o) => o.fileName) };
   }
-
-  it('default prerender: a missing react warns once and skips the pages', async () => {
-    missing();
-    const { warns, names } = await runWarn(contentSite, {
-      content: { dir: 'content' },
-    });
-    expect(
-      warns.filter((w) => /react/.test(w) && /prerender/i.test(w)),
-    ).toHaveLength(1);
-    expect(names).not.toContain('about.md');
-    expect(names).toContain('blog/ciao.md');
-  }, 60000);
-
-  it('explicit prerender: true keeps the missing dependency an error', async () => {
-    missing();
-    await expect(
-      runWarn(contentSite, {
-        content: { dir: 'content' },
-        markdown: { prerender: true },
-      }),
-    ).rejects.toThrow(/react/);
-  }, 60000);
-
-  it('explicit prerender options object keeps it an error', async () => {
-    missing();
-    await expect(
-      runWarn(contentSite, {
-        content: { dir: 'content' },
-        markdown: { prerender: {} },
-      }),
-    ).rejects.toThrow(/react/);
-  }, 60000);
 
   it('forwards prerender warnings of a throwing route and still builds', async () => {
     const treePath = join(
@@ -1132,6 +1094,31 @@ export default {
     expect(exists('about.md')).toBe(true);
   }, 60000);
 
+  it('manifest: false hashes and lists slash URLs as published', async () => {
+    const slashed = page('About', '<a href="/">Home</a>').replace(
+      '</head>',
+      '<link rel="canonical" href="https://example.com/about/"></head>',
+    );
+    for (const kept of [true, false]) {
+      const urls = ['https://example.com/', 'https://example.com/about/'];
+      const { read } = await buildPages(
+        { ...withSite, manifest: false },
+        site({
+          'index.html': page('Home', '<a href="/about/">About</a>'),
+          'about/index.html': slashed,
+          ...(kept && {
+            'public/sitemap.xml': `<urlset>${urls.map((url) => `<url><loc>${url}</loc></url>`).join('')}</urlset>`,
+          }),
+        }),
+      );
+      expect(locs(read('sitemap.xml'))).toEqual(urls);
+      expect(Object.keys(JSON.parse(read(HASHES_FILE)).pages)).toEqual([
+        '/',
+        '/about/',
+      ]);
+    }
+  }, 60000);
+
   it('hands the content and llms.ts to the pipeline', async () => {
     const root = site({
       'index.html': page('Home', '<a href="/a">A</a>'),
@@ -1234,6 +1221,77 @@ export default {
     expect(pipeline.complete).toMatchObject({ graph: false, canonical: true });
   }, 60000);
 
+  it("pipeline: 'cli' needs nothing but siteUrl", async () => {
+    // The sample of the readme.
+    const { outDir, read, exists } = await buildPages({
+      siteUrl: 'https://example.com',
+      pipeline: 'cli',
+    });
+    expect(exists('site-manifest.json')).toBe(false);
+    expect(await finalize(['finalize', outDir], () => undefined)).toBe(0);
+    expect(exists(INPUTS)).toBe(false);
+    expect(exists('site-manifest.json')).toBe(true);
+    expect(locs(read('sitemap.xml'))).toEqual([
+      'https://example.com/',
+      'https://example.com/about',
+    ]);
+  }, 60000);
+
+  it("pipeline: 'cli' runs an adapter that only collects", async () => {
+    const collect = async () => ({
+      markdown: [{ path: '/about', body: '# By the CMS\n', from: 'cms' }],
+      lastmod: { '/about': '2026-05-06' },
+    });
+    const { outDir, read } = await buildPages({
+      ...withSite,
+      pipeline: 'cli',
+      adapters: [{ name: 'cms', collect }],
+    });
+    expect(await finalize(['finalize', outDir], () => undefined)).toBe(0);
+    expect(read('about.md')).toBe('# By the CMS\n');
+    expect(read('sitemap.xml')).toContain('<lastmod>2026-05-06</lastmod>');
+  }, 60000);
+
+  describe('indexnow', () => {
+    const indexnow = { key: 'test-key-1234' };
+    const file = 'test-key-1234.txt';
+
+    it('never uses the network', async () => {
+      const fetch = vi.fn(() => {
+        throw new Error('no network in a build');
+      });
+      vi.stubGlobal('fetch', fetch);
+      try {
+        const { read } = await buildPages({ ...withSite, indexnow });
+        expect(read(file)).toBe(indexnow.key);
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }, 60000);
+
+    it("finalize writes the key file of pipeline: 'cli'", async () => {
+      const { outDir, read, exists } = await buildPages({
+        ...withSite,
+        indexnow,
+        manifest: {},
+        pipeline: 'cli',
+      });
+      expect(exists(file)).toBe(false);
+      expect(await finalize(['finalize', outDir], () => undefined)).toBe(0);
+      expect(read(file)).toBe(indexnow.key);
+    }, 60000);
+
+    it('rejects a wrong key, and a build without hashes', () => {
+      expect(() => viteSeo({ indexnow: { key: 'short' } })).toThrow(
+        'vite-seo: "indexnow.key" must be 8 to 128 characters of a-z, A-Z, 0-9 and "-"',
+      );
+      expect(() => viteSeo({ indexnow, hashes: false })).toThrow(
+        'vite-seo: "indexnow" needs "hashes"',
+      );
+    });
+  });
+
   it('viteSeo() is still one plugin', async () => {
     const plugin = viteSeo(withSite);
     expect(Array.isArray(plugin)).toBe(false);
@@ -1249,5 +1307,176 @@ export default {
       'serve',
     );
     expect(dev.plugins.map((p) => p.name)).not.toContain('vite-seo:pipeline');
+  }, 60000);
+});
+
+describe('viteSeo adapters', () => {
+  const entry = (url: string, title = url): ContentEntry => ({
+    slug: url.slice(1),
+    url,
+    title,
+    tags: [],
+    body: 'Body',
+    file: `x:${url}`,
+  });
+  const llmsTs = `export default (ctx) => ({ title: 'S', sections: [{ title: 'P', links: ctx.pages.map((p) => ({ title: p.title, url: p.url })) }] });`;
+
+  async function logged(root: string, options: Parameters<typeof viteSeo>[0]) {
+    const warns: string[] = [];
+    const { output } = (await build({
+      root,
+      configFile: false,
+      customLogger: captureLogger(warns),
+      plugins: [viteSeo(options)],
+      build: { write: false, outDir: join(root, 'dist') },
+    })) as Rollup.RollupOutput;
+    const files = new Map(
+      output.map((o) => [
+        o.fileName,
+        o.type === 'asset' ? String(o.source) : o.code,
+      ]),
+    );
+    return { warns, files };
+  }
+  const deprecations = (warns: string[]) =>
+    warns.filter((w) => w.includes(DEPRECATED));
+
+  it('the 0.2 config gives the same files as tanstack()', async () => {
+    const options = { ...withSite, content: { dir: 'content' } };
+    const old = await logged(contentSite, options);
+    const now = await logged(contentSite, {
+      ...options,
+      adapters: [tanstack()],
+    });
+    expect(old.files.get('about.md')).toContain('ABOUT-ROUTE-TEXT');
+    expect(now.files).toEqual(old.files);
+    expect(deprecations(old.warns)).toHaveLength(1);
+    expect(now.warns.join('\n')).not.toContain('deprecated');
+  }, 60000);
+
+  it('pages of an adapter reach the convention files', async () => {
+    const { files } = await logged(site({ 'src/llms.ts': llmsTs }), {
+      adapters: [{ name: 'x', routes: async () => ({ pages: [entry('/p')] }) }],
+    });
+    expect(files.get('llms.txt')).toContain('(/p)');
+  }, 60000);
+
+  it('the page of an adapter may end with a slash', async () => {
+    const { files } = await logged(
+      site({
+        'src/llms.ts': llmsTs,
+        'content/a.md': '---\ntitle: A\n---\nFrom the source',
+      }),
+      {
+        content: { dir: 'content' },
+        adapters: [
+          {
+            name: 'x',
+            routes: async () => ({ pages: [entry('/p/'), entry('/a/')] }),
+          },
+        ],
+      },
+    );
+    const copies = [...files.keys()].filter((name) => name.endsWith('.md'));
+    expect(copies.sort()).toEqual(['a.md', 'p.md']);
+    expect(files.get('a.md')).toContain('From the source');
+    expect(files.get('llms.txt')).toContain('(/p)');
+  }, 60000);
+
+  it('the first adapter wins a page and a template', async () => {
+    const adapter = (name: string) => ({
+      name,
+      routes: async () => ({
+        pages: [entry('/p', `by ${name}`)],
+        templates: [{ path: '/t/$id', dynamic: true }],
+      }),
+    });
+    const { files } = await logged(site({ 'src/llms.ts': llmsTs }), {
+      ...withSite,
+      adapters: [adapter('one'), adapter('two')],
+    });
+    expect(files.get('llms.txt')).toContain('by one');
+    expect(files.get('llms.txt')).not.toContain('by two');
+    expect(JSON.parse(files.get(INPUTS)!).templates).toEqual([
+      { path: '/t/$id', dynamic: true },
+    ]);
+  }, 60000);
+
+  it('an adapter that fails breaks the build, not dev', async () => {
+    const root = site({ 'src/sitemap.js': sitemapTs });
+    const routes = async () => {
+      throw new Error('boom');
+    };
+    const options = { adapters: [{ name: 'x', routes }] };
+    await expect(logged(root, options)).rejects.toThrow('boom');
+    const warns: string[] = [];
+    const { server, call } = await dev(options, root, warns);
+    try {
+      expect(await call('/sitemap.xml')).toMatchObject({ status: 200 });
+      expect(warns.join('\n')).toContain('boom');
+    } finally {
+      await server.close();
+    }
+  }, 60000);
+
+  it('an adapter runs once per hook', async () => {
+    const root = site({
+      'src/sitemap.js': sitemapTs,
+      'src/server.js': 'export default 1;',
+    });
+    const collect = vi.fn(async () => ({}));
+    const builder = await createBuilder({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [
+        viteSeo({
+          ...withSite,
+          pipeline: 'cli',
+          adapters: [{ name: 'x', collect }],
+        }),
+      ],
+      environments: {
+        client: { build: { outDir: join(root, 'dist/client') } },
+        ssr: {
+          build: {
+            outDir: join(root, 'dist/server'),
+            rollupOptions: { input: join(root, 'src/server.js') },
+          },
+        },
+      },
+    });
+    await builder.build(builder.environments.client!);
+    await builder.build(builder.environments.ssr!);
+    expect(collect).toHaveBeenCalledTimes(1);
+    expect(collect).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'build', warn: expect.any(Function) }),
+    );
+  }, 60000);
+
+  it('old options beside tanstack() are ignored with a warning', async () => {
+    const { warns } = await logged(contentSite, {
+      adapters: [tanstack()],
+      routeTree: 'src/none.ts',
+    });
+    expect(
+      warns.filter((w) =>
+        w.includes(
+          'vite-seo: "routeTree" and "markdown.prerender" are ignored: tanstack() takes its own options',
+        ),
+      ),
+    ).toHaveLength(1);
+    expect(deprecations(warns)).toEqual([]);
+  }, 60000);
+
+  it('prerender without a route tree is said to have no effect', async () => {
+    const { warns } = await logged(join(fixturesDir, 'none'), {
+      markdown: { prerender: false },
+    });
+    expect(warns).toContain(
+      'vite-seo: "markdown.prerender" has no effect without a route tree: remove it',
+    );
+    // tanstack() would fail this build.
+    expect(warns.join('\n')).not.toContain('tanstack()');
   }, 60000);
 });

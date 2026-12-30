@@ -1,5 +1,5 @@
-import { defineSeo } from '@bernardoforcillo/vite-seo';
-import type { Head } from '@bernardoforcillo/vite-seo';
+import { defineSeo } from '@bernardoforcillo/vite-seo/tanstack';
+import type { Head } from '@bernardoforcillo/vite-seo/tanstack';
 import {
   AUTHOR_NAME,
   SITE_NAME,

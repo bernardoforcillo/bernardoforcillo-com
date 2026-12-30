@@ -43,6 +43,7 @@ jobs:
         run: |
           pnpm turbo build --filter=@bernardoforcillo/vite-seo
           pnpm --filter @bernardoforcillo/vite-seo test:dist-types
+          pnpm --filter @bernardoforcillo/vite-seo test:dist
       - name: Build the site
         run: pnpm build:web
       # Exits non-zero on any error finding, in every output format. The same

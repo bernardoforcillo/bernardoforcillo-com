@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { tanstack } from '@bernardoforcillo/vite-seo/tanstack';
 import { viteSeo } from '@bernardoforcillo/vite-seo/vite';
 import contentCollections from '@content-collections/vite';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
@@ -33,6 +34,7 @@ export default createAppConfig({
     viteSeo({
       siteUrl: 'https://bernardoforcillo.com',
       content: { dir: 'content' },
+      adapters: [tanstack()],
       // A Person, so that added JSON-LD links to the site's own #person node.
       site: { name: SITE_NAME, type: 'Person', sameAs: AUTHOR_SAME_AS },
       llms: { exclude: ['/wp-admin'] },

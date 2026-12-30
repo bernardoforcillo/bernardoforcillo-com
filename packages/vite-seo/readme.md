@@ -1,167 +1,45 @@
 # @bernardoforcillo/vite-seo
 
-Next.js-style Metadata API for TanStack Router and Vite: describe the title,
-Open Graph, Twitter, canonical and JSON-LD of a page and get the `head` for your
-route. A Vite plugin generates `sitemap.xml`, `robots.txt`,
-`manifest.webmanifest`, RSS/Atom/JSON feeds, `llms.txt` / `llms-full.txt` and a
-markdown version of every page. At the end of the build it also
-[completes](#complete) the pages, [checks](#check) them, and writes a
-[site manifest](#site-manifest) (`site-manifest.json`) for the Go server
-[`amaro/addons/site`](https://github.com/bernardoforcillo/amaro/tree/v0.6.0/addons/site).
+SEO and GEO (generative engine optimization) for any Vite site. At the end of
+`vite build` the plugin reads the finished HTML, whatever framework made it, and:
+
+- [generates](#generate) `sitemap.xml`, `robots.txt`, `llms.txt` and a markdown
+  copy of every page;
+- [completes](#complete) the pages with the head tags and JSON-LD they lack;
+- [checks](#check) the result, and fails the build on what is broken;
+- writes a [site manifest](#site-manifest) (`site-manifest.json`) for the Go
+  server [`amaro/addons/site`](https://github.com/bernardoforcillo/amaro/tree/v0.6.0/addons/site).
+
+[Convention files](#convention-files) add RSS, Atom and JSON feeds and a web app
+manifest, and [`vite-seo indexnow`](#indexnow) tells search engines what changed.
+Frameworks are adapters: [TanStack](#tanstack) is the first, with a
+Next.js-style Metadata API for its routes.
+
+The package makes a site readable and citable by search engines and AI
+assistants. It cannot make an engine rank it or cite it.
 
 ## Installation
 
 ```sh
-pnpm add @bernardoforcillo/vite-seo
+pnpm add -D @bernardoforcillo/vite-seo
 ```
 
-`@tanstack/react-router` (^1) is a peer dependency. `vite` (>=6) is only needed
-for the plugin (`@bernardoforcillo/vite-seo/vite`) and is optional. `react` and
-`react-dom` (^19) are optional peers, used only by the markdown prerender (see
-[Markdown prerender](#markdown-prerender)).
+Install it as a regular dependency if the code of the site imports it, as with
+`defineSeo`. Every peer dependency is optional; which ones you need depends on
+what you import:
 
-## Usage
+| Entry | Holds | Needs |
+| --- | --- | --- |
+| `@bernardoforcillo/vite-seo` | [JSON-LD helpers](#json-ld-helpers), types | nothing |
+| `@bernardoforcillo/vite-seo/vite` | The [plugin](#vite-plugin) and the [check](#check) | `vite` (>=6) |
+| `@bernardoforcillo/vite-seo/tanstack` | `defineSeo` | nothing |
+| | `tanstack()` | `vite` and `@tanstack/react-router` (^1); `react` and `react-dom` (^19) for the [markdown prerender](#markdown-prerender) |
+| `vite-seo` (command) | `finalize`, `check`, `indexnow` | nothing |
 
-Create a single instance with `defineSeo`, passing the site-wide default
-metadata. It returns `rootHead` and `seo`.
+The root, `/vite` and the command load without TanStack and React.
 
-```ts
-// src/seo.ts
-import { defineSeo } from "@bernardoforcillo/vite-seo";
-
-export const site = defineSeo({
-  metadataBase: "https://example.com",
-  title: { default: "My site", template: "%s | My site" },
-  description: "Default description",
-  openGraph: { siteName: "My site", type: "website" },
-  twitter: { card: "summary_large_image" },
-});
-```
-
-In the root route use `site.rootHead` as the `head`:
-
-```tsx
-// src/routes/__root.tsx
-import { createRootRoute } from "@tanstack/react-router";
-import { site } from "../seo";
-
-export const Route = createRootRoute({
-  head: site.rootHead,
-});
-```
-
-In a page use `site.seo(...)`, in object form:
-
-```tsx
-// src/routes/about.tsx
-import { createFileRoute } from "@tanstack/react-router";
-import { site } from "../seo";
-
-export const Route = createFileRoute("/about")({
-  head: site.seo({
-    title: "About us",
-    description: "Our story",
-    alternates: { canonical: "/about" },
-  }),
-});
-```
-
-or in function form, to use `loaderData` (or `params`):
-
-```tsx
-// src/routes/posts.$id.tsx
-import { createFileRoute } from "@tanstack/react-router";
-import { site } from "../seo";
-
-type Post = { title: string; summary: string };
-
-export const Route = createFileRoute("/posts/$id")({
-  loader: async (): Promise<Post> => ({ title: "Hello", summary: "A post" }),
-  head: site.seo<{ loaderData?: Post }>((ctx) => ({
-    title: ctx.loaderData?.title,
-    description: ctx.loaderData?.summary,
-  })),
-});
-```
-
-The default context type has optional `params` and `loaderData`, both
-`unknown`. Narrow `loaderData` yourself by passing the generic, as in
-`site.seo<{ loaderData?: Post }>(...)`.
-
-### Title and template
-
-`title` accepts a string or `{ default, template, absolute }`.
-
-- A string in the page (`title: "About us"`) is inserted into the site
-  `template`: `"%s | My site"` produces `About us | My site`.
-- `default` is the title used when the page does not define one.
-- `absolute` ignores the template.
-
-### JSON-LD
-
-Pass schema.org nodes with `jsonLd`. JSON-LD is emitted **as a single
-`@graph`**: the site nodes (in `defineSeo`) and the page nodes (in `seo(...)`)
-end up in one `<script type="application/ld+json">`, site nodes first. A single
-node still produces a `@graph`.
-
-```tsx
-import { defineSeo, article, webSite } from "@bernardoforcillo/vite-seo";
-
-const site = defineSeo({
-  jsonLd: webSite({ id: "https://example.com/#website", name: "My site", url: "https://example.com" }),
-});
-
-head: site.seo({
-  title: "My article",
-  jsonLd: article({
-    id: "https://example.com/blog/post#article",
-    headline: "My article",
-    datePublished: "2026-10-24",
-    author: { name: "Bernardo Forcillo" },
-    // link the page node to the site node
-    isPartOf: { "@id": "https://example.com/#website" },
-  }),
-}),
-```
-
-Result: `{"@context":"https://schema.org","@graph":[<WebSite>,<Article>]}`.
-
-- **Merge by `@id`**: nodes sharing the same `@id` become one (shallow merge;
-  later keys, that is the page ones, win; the position is that of the first
-  occurrence). Nodes without `@id` are never merged.
-- **Containers**: you can also pass `{ "@context"?, "@graph": [...] }`; its
-  nodes are flattened into the graph.
-- **Different `@context`**: a node whose `@context` is not
-  `https://schema.org` (or `http://schema.org`) cannot join the graph and is
-  emitted in a separate `<script>` after the graph. On graph nodes the
-  `@context` is removed (the graph carries it).
-- **Root head**: `rootHead()` emits no JSON-LD. TanStack Router concatenates the
-  scripts of all routes, so the site graph would appear twice (root and page);
-  `seo(...)` emits it together with the page nodes. A route without `seo(...)`
-  therefore has no JSON-LD.
-- **Helpers**: `article`, `product`, `faqPage`, `breadcrumbList`,
-  `organization` and `webSite`. They accept an optional `id`, emitted as `@id`
-  (right after `@type`) only when present; for `faqPage` and `breadcrumbList`
-  it is the second argument: `faqPage(items, "https://example.com/faq#faq")`.
-- The serializer escapes `<` so the output is safe inside a `<script>`.
-
-#### schema.org types
-
-Types are exported as types only (no runtime code):
-`import type { Schema, Thing } from "@bernardoforcillo/vite-seo"`, for example
-`const post: Schema.Article = { "@type": "Article", headline: "..." }`.
-
-Known limit: to keep old object literals compiling
-(`{ "@type": "Article", headline: "x" }`), `JsonLdObject` also accepts a generic
-record, so the compiler does **not** reject properties with the wrong type (for
-example `headline: 5`). The schema.org types are there for autocompletion.
-
-### `cache` directive
-
-`cache: { revalidate: 60 }` or `cache: false` is reserved: it is reported in the
-result of `head()` (`head.cache`), but TanStack Router drops unknown keys on the
-server path, and the [site manifest](#site-manifest) does not carry it. It has no
-effect on HTTP caching.
+Coming from 0.2? See
+[Migrating from 0.2](https://github.com/bernardoforcillo/bernardoforcillo-com/blob/main/packages/vite-seo/changelog.md#migrating-from-02).
 
 ## Vite plugin
 
@@ -186,10 +64,8 @@ Options:
 | --- | --- | --- |
 | `dir` | `"src"` | Folder (relative to the Vite root) holding the convention files. |
 | `siteUrl` | none | Site origin, for example `https://example.com`. Used for the automatic `Sitemap:` line in `robots.txt` and to absolutise URLs in feeds, `llms.txt` and prerendered links. It must be an origin: a path goes in Vite's `base`. `metadataBase` is not read at build time. |
-| `routeTree` | `src/routeTree.gen.ts` if it exists | Module exporting `routeTree`, relative to the Vite root or absolute. |
 | `content` | none | `{ dir, baseUrl? }`: folder of markdown files, see [Content](#content). |
 | `manifest` | on when `siteUrl` is set | `false` or the options of the [site manifest](#site-manifest). Not to be confused with `manifest.ts`, the web app manifest. |
-| `markdown.prerender` | on when a route tree exists | `false`, `true` or `{ createRouter?, strict? }`, see [Markdown prerender](#markdown-prerender). |
 | `markdown.fromHtml` | `true` | Make a [markdown copy](#markdown-copies) of each page from its HTML. |
 | `site` | none | Who the site is: `{ name, type?, logo?, sameAs?, author? }`, see [Complete](#complete). |
 | `robots` | everything allowed | `false`, or the [crawler switches](#robotstxt) of the generated `robots.txt`. |
@@ -197,8 +73,11 @@ Options:
 | `complete` | every kind | `false`, or the [kinds](#complete) to turn off, as `{ breadcrumbs: false }`. |
 | `check` | on | `false`, or the options of [`checkSite`](#check). |
 | `hashes` | `true` | Write `vite-seo.hashes.json`, see [Page hashes](#page-hashes). |
-| `adapters` | `[]` | Better sources of markdown and dates, see [Adapters](#adapters). |
+| `indexnow` | none | `{ key }`: write the key file of [IndexNow](#indexnow). Needs `siteUrl` and `hashes`. |
+| `adapters` | `[]` | Sources of routes, pages, markdown and dates, such as [`tanstack()`](#tanstack), see [Adapters](#adapters). |
 | `pipeline` | `"build"` | `"cli"` leaves the [pipeline](#build-pipeline) to `vite-seo finalize`. |
+| `routeTree` | `src/routeTree.gen.ts` if it exists | **Deprecated**, goes away in 0.4: use [`tanstack({ routeTree })`](#tanstack-options). |
+| `markdown.prerender` | on when a route tree exists | **Deprecated**, goes away in 0.4: use [`tanstack({ prerender })`](#tanstack-options). |
 
 In dev, the files of the convention files and of the content are served by a
 middleware. What is made from the built HTML exists only in a build.
@@ -339,27 +218,78 @@ viteSeo({
 ### Page hashes
 
 `vite-seo.hashes.json` holds a SHA-256 of the main text of each page in the
-sitemap. Comparing it with that of the live site tells which pages changed.
+sitemap. Comparing it with that of the previous release tells which pages
+changed, which is what [`vite-seo indexnow`](#indexnow) does.
+
+```json
+{
+  "version": 1,
+  "site": "https://example.com",
+  "algorithm": "sha256",
+  "pages": {
+    "/": "9f86d081884c7d65...",
+    "/caf%C3%A9": "2c26b46b68ffc68f..."
+  }
+}
+```
+
+`site` is the site URL with Vite's `base`, without a final slash. The keys of
+`pages` are encoded URL paths: `site` followed by a key is the URL of the page.
+With `manifest: false`, that URL ends with a slash when the canonical of the page
+does; otherwise `trailingSlash` decides.
 
 ### Adapters
 
-An adapter supplies what the HTML cannot tell. Content entries and prerendered
-routes come first, then the adapters in order; the first to supply a page wins.
+An adapter supplies what the HTML cannot tell. It is a plain object with a
+`name` and one or both of these functions:
+
+| Function | Returns | Runs |
+| --- | --- | --- |
+| `routes` | `templates`, the routes of the framework, and `pages`, entries like those of the [content](#content) | Before the convention files, which get the pages in [`ctx.pages`](#the-context-argument), in the build and in dev |
+| `collect` | `markdown` and `lastmod` for pages of the build | After the convention files, in the client build only |
 
 ```ts
 import type { Adapter } from "@bernardoforcillo/vite-seo/vite";
 
 const cms: Adapter = {
   name: "cms",
-  // `load` imports a module of the site through Vite.
-  async collect({ root, siteUrl, load }) {
+  // `load` imports a module of the site through Vite; `mode` is "build" or
+  // "dev"; `warn` reports a problem that does not stop the build.
+  async routes({ root, siteUrl, load, mode, warn }) {
     return {
-      markdown: [{ path: "/about", body: "# About\n", from: "cms" }],
-      lastmod: { "/about": "2026-01-31" },
+      templates: [{ path: "/news/$id", dynamic: true }],
+      pages: [
+        {
+          slug: "about",
+          url: "/about",
+          title: "About",
+          tags: [],
+          body: "# About\n",
+          file: "cms:about",
+        },
+      ],
+    };
+  },
+  async collect() {
+    return {
+      markdown: [{ path: "/team", body: "# Team\n", from: "cms" }],
+      lastmod: { "/team": "2026-01-31" },
     };
   },
 };
 ```
+
+For each page the first source wins, in this order:
+
+1. the content entries;
+2. the `pages` of `routes`, adapter by adapter in the order of `adapters`;
+3. what `collect` returns, in the same order;
+4. for markdown, the HTML of the page.
+
+A date in the page itself comes before all of these: see [Sitemap](#sitemap).
+
+An adapter that throws fails the build. In dev it is reported, and its pages are
+missing.
 
 ## Complete
 
@@ -555,54 +485,12 @@ A convention function receives one argument (`ConventionContext`):
 | Field | Meaning |
 | --- | --- |
 | `content` | Entries read from the `content` folder (empty without the option). |
-| `pages` | Pages obtained from the markdown prerender (empty if it is off or skipped). Same shape as `content`; `file` is `prerender:<url>`. |
+| `pages` | Pages of the [adapters](#adapters), such as those of the [markdown prerender](#markdown-prerender) (empty without any). Same shape as `content`. |
 | `siteUrl` | The `siteUrl` option, when set. |
 
 This applies to `sitemap.ts`, `robots.ts`, `manifest.ts`, `feed.ts` and
 `llms.ts`. Values that are not functions receive nothing. Feeds usually use
 `content` only: site pages are not feed entries.
-
-## Markdown prerender
-
-With a route tree (`src/routeTree.gen.ts` or `routeTree`), the plugin renders
-every **static** route to HTML, converts it to markdown and emits it as a
-`.md` file, which agents and crawlers can read next to the page. It is **on by
-default**; turn it off with `markdown: { prerender: false }`.
-
-```ts
-viteSeo({
-  siteUrl: "https://example.com",
-  markdown: {
-    prerender: {
-      // module exporting createRouter(): your real router (with context/providers)
-      createRouter: "src/router.tsx",
-      // fail the build on the first route that cannot be prerendered
-      strict: true,
-    },
-  },
-});
-```
-
-- **`createRouter`**: path (relative to the Vite root) of a module exporting a
-  function `createRouter()`. It must use a **memory history**, because the router
-  is moved with `router.history.replace(path)` in Node. Without it a plain router
-  is created from the route tree.
-- **`strict`**: by default a route that fails produces a build warning and is
-  skipped; with `strict: true` the first failure fails the build.
-- **Optional peers**: the prerender imports `react` and `react-dom/server`. If
-  they are missing and the prerender is only on by default, it is skipped with a
-  warning; if you enabled it explicitly (`true` or an object), the build fails.
-- **Output**: the content of `<main>` (or `<article>`, or `<body>`) is converted
-  to markdown after dropping `nav`, `header`, `footer`, `aside`, `script`,
-  `style`, `noscript`, `svg` and `template`. Tables become GFM tables; relative
-  links and images are resolved (absolute with `siteUrl`). The page title is the
-  route `head` title, else the first `<h1>`, else the absolute route URL.
-- **Skipped (with a warning)**: dynamic routes (parameters, `loader`,
-  `beforeLoad` or a failing `head`), routes that fail to load or render,
-  redirects, not-found matches, and pages that render empty (client-only
-  content). Dynamic routes stay out until server rendering exists.
-- Pages whose URL is already covered by a content entry are not prerendered
-  again: content wins.
 
 ### Per-page `.md` files
 
@@ -794,27 +682,313 @@ console.log(formatText(report));
 `checkSite` also takes `titleMaxLength` (70) and `thinWords` (200).
 `formatJson(report)` and `formatSarif(report, site)` give the other formats.
 
-## Route tree
+## IndexNow
 
-The `routeTree` option names the module exporting `routeTree`, relative to the
-Vite root or absolute (default `src/routeTree.gen.ts`, if it exists):
+[IndexNow](https://www.indexnow.org) is a protocol to tell search engines, such
+as Bing, which URLs changed. It is off by default and never part of the build:
+`vite build` writes a key file, and a command to run **after the deploy** submits
+the pages that changed since the previous release.
 
-```ts
-viteSeo({ routeTree: "src/routeTree.gen.ts" });
+Choose a key of 8 to 128 characters among `a-z`, `A-Z`, `0-9` and `-`:
+
+```sh
+openssl rand -hex 16
 ```
 
-If the module fails to load or does not export `routeTree`, the build fails with
-an error naming the file.
+```ts
+viteSeo({
+  siteUrl: "https://example.com",
+  indexnow: { key: "your-key" },
+});
+```
 
-## Differences from Next
+The key is not a secret. It is public by design: the build writes it to
+`<key>.txt`, and engines read it there to know that the site is yours. Keep the
+same key from one release to the next.
+
+Then, in the deploy job, save the [hashes](#page-hashes) of the live site,
+deploy, and submit:
+
+```sh
+curl -sf -o previous.json https://example.com/vite-seo.hashes.json || true
+# deploy dist/client here
+vite-seo indexnow dist/client --previous previous.json
+```
+
+```text
+usage: vite-seo indexnow <dist> --previous <url|file> [--endpoint <url>] [--dry-run]
+```
+
+- `--previous` is the hashes file of the previous release. Save it **before** the
+  deploy: afterwards the live file is the new one, and nothing seems to have
+  changed. A URL works too, where the previous release stays reachable, as with
+  one URL per deployment.
+- `--dry-run` prints what would be submitted, as `added <url>`, `changed <url>`
+  or `removed <url>`, and sends nothing.
+- `--endpoint` is `https://api.indexnow.org/indexnow` by default. One is enough:
+  the engines share what they receive.
+
+Before it submits, the command checks that the live site serves the key file.
+
+- **First release.** Without previous hashes nothing is submitted, and the exit
+  status is 0: IndexNow is not for pages that changed before you adopted it, and
+  the sitemap covers those. A failed download of the previous hashes looks the
+  same, since it leaves no file. The message `nothing submitted (first release)`
+  on a later release means that.
+- **Removed pages** are submitted too, as the protocol asks, so that engines see
+  that they are gone or redirected.
+
+The exit status is 0 when the pages are submitted or there is nothing to submit,
+1 when a request fails or is refused, and 2 on a wrong command line or a build
+without its hashes or its key file. If a refusal must not fail the deploy job,
+add `|| true`. There is no automatic retry; the protocol asks not to send the
+same URL again within ten minutes.
+
+## TanStack
+
+`@bernardoforcillo/vite-seo/tanstack` holds the two parts for a TanStack Router
+or TanStack Start site: `defineSeo`, for the `head` of its routes, and the
+adapter `tanstack()`, for the build. Each works without the other.
+
+### `defineSeo`
+
+Describe the title, Open Graph, Twitter, canonical and JSON-LD of a page, and get
+the `head` of its route. Create a single instance with `defineSeo`, passing the
+site-wide default metadata. It returns `rootHead` and `seo`.
+
+```ts
+// src/seo.ts
+import { defineSeo } from "@bernardoforcillo/vite-seo/tanstack";
+
+export const site = defineSeo({
+  metadataBase: "https://example.com",
+  title: { default: "My site", template: "%s | My site" },
+  description: "Default description",
+  openGraph: { siteName: "My site", type: "website" },
+  twitter: { card: "summary_large_image" },
+});
+```
+
+In the root route use `site.rootHead` as the `head`:
+
+```tsx
+// src/routes/__root.tsx
+import { createRootRoute } from "@tanstack/react-router";
+import { site } from "../seo";
+
+export const Route = createRootRoute({
+  head: site.rootHead,
+});
+```
+
+In a page use `site.seo(...)`, in object form:
+
+```tsx
+// src/routes/about.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { site } from "../seo";
+
+export const Route = createFileRoute("/about")({
+  head: site.seo({
+    title: "About us",
+    description: "Our story",
+    alternates: { canonical: "/about" },
+  }),
+});
+```
+
+or in function form, to use `loaderData` (or `params`):
+
+```tsx
+// src/routes/posts.$id.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { site } from "../seo";
+
+type Post = { title: string; summary: string };
+
+export const Route = createFileRoute("/posts/$id")({
+  loader: async (): Promise<Post> => ({ title: "Hello", summary: "A post" }),
+  head: site.seo<{ loaderData?: Post }>((ctx) => ({
+    title: ctx.loaderData?.title,
+    description: ctx.loaderData?.summary,
+  })),
+});
+```
+
+The default context type has optional `params` and `loaderData`, both
+`unknown`. Narrow `loaderData` yourself by passing the generic, as in
+`site.seo<{ loaderData?: Post }>(...)`.
+
+#### Title and template
+
+`title` accepts a string or `{ default, template, absolute }`.
+
+- A string in the page (`title: "About us"`) is inserted into the site
+  `template`: `"%s | My site"` produces `About us | My site`.
+- `default` is the title used when the page does not define one.
+- `absolute` ignores the template.
+
+#### JSON-LD
+
+Pass schema.org nodes with `jsonLd`. JSON-LD is emitted **as a single
+`@graph`**: the site nodes (in `defineSeo`) and the page nodes (in `seo(...)`)
+end up in one `<script type="application/ld+json">`, site nodes first. A single
+node still produces a `@graph`.
+
+```tsx
+import { article, webSite } from "@bernardoforcillo/vite-seo";
+import { defineSeo } from "@bernardoforcillo/vite-seo/tanstack";
+
+const site = defineSeo({
+  jsonLd: webSite({ id: "https://example.com/#website", name: "My site", url: "https://example.com" }),
+});
+
+head: site.seo({
+  title: "My article",
+  jsonLd: article({
+    id: "https://example.com/blog/post#article",
+    headline: "My article",
+    datePublished: "2026-10-24",
+    author: { name: "Bernardo Forcillo" },
+    // link the page node to the site node
+    isPartOf: { "@id": "https://example.com/#website" },
+  }),
+}),
+```
+
+Result: `{"@context":"https://schema.org","@graph":[<WebSite>,<Article>]}`.
+
+- **Merge by `@id`**: nodes sharing the same `@id` become one (shallow merge;
+  later keys, that is the page ones, win; the position is that of the first
+  occurrence). Nodes without `@id` are never merged.
+- **Containers**: you can also pass `{ "@context"?, "@graph": [...] }`; its
+  nodes are flattened into the graph.
+- **Different `@context`**: a node whose `@context` is not
+  `https://schema.org` (or `http://schema.org`) cannot join the graph and is
+  emitted in a separate `<script>` after the graph. On graph nodes the
+  `@context` is removed (the graph carries it).
+- **Root head**: `rootHead()` emits no JSON-LD. TanStack Router concatenates the
+  scripts of all routes, so the site graph would appear twice (root and page);
+  `seo(...)` emits it together with the page nodes. A route without `seo(...)`
+  therefore has no JSON-LD.
+- The serializer escapes `<` so the output is safe inside a `<script>`.
+
+#### `cache` directive
+
+`cache: { revalidate: 60 }` or `cache: false` is reserved: it is reported in the
+result of `head()` (`head.cache`), but TanStack Router drops unknown keys on the
+server path, and the [site manifest](#site-manifest) does not carry it. It has no
+effect on HTTP caching.
+
+#### Differences from Next
 
 `seo` is bound to the instance created by `defineSeo`: it inherits the site
 defaults from there, with no global state. You can have several independent
 instances.
 
+### TanStack options
+
+```ts
+// vite.config.ts
+import { defineConfig } from "vite";
+import { tanstack } from "@bernardoforcillo/vite-seo/tanstack";
+import { viteSeo } from "@bernardoforcillo/vite-seo/vite";
+
+export default defineConfig({
+  plugins: [
+    viteSeo({
+      siteUrl: "https://example.com",
+      adapters: [tanstack()],
+    }),
+  ],
+});
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `routeTree` | `src/routeTree.gen.ts` | Module exporting `routeTree`, relative to the Vite root or absolute. |
+| `prerender` | on | `false`, `true` or `{ createRouter?, strict? }`, see [Markdown prerender](#markdown-prerender). |
+
+If the module is missing, fails to load or does not export `routeTree`, the build
+fails with an error naming the file.
+
+With TanStack Start, turn off its own sitemap: see
+[Site manifest](#site-manifest).
+
+### Markdown prerender
+
+`tanstack()` renders every **static** route to HTML, converts it to markdown and
+emits it as a `.md` file, which agents and crawlers can read next to the page. It
+is **on by default**; turn it off with `tanstack({ prerender: false })`.
+
+```ts
+viteSeo({
+  siteUrl: "https://example.com",
+  adapters: [
+    tanstack({
+      prerender: {
+        // module exporting createRouter(): your real router (with context/providers)
+        createRouter: "src/router.tsx",
+        // fail the build on the first route that cannot be prerendered
+        strict: true,
+      },
+    }),
+  ],
+});
+```
+
+- **`createRouter`**: path (relative to the Vite root) of a module exporting a
+  function `createRouter()`. It must use a **memory history**, because the router
+  is moved with `router.history.replace(path)` in Node. Without it a plain router
+  is created from the route tree.
+- **`strict`**: by default a route that fails produces a build warning and is
+  skipped; with `strict: true` the first failure fails the build.
+- **Optional peers**: the prerender imports `react` and `react-dom/server`. If
+  they are missing and the prerender is only on by default, it is skipped with a
+  warning; if you enabled it explicitly (`true` or an object), the build fails.
+- **Output**: the content of `<main>` (or `<article>`, or `<body>`) is converted
+  to markdown after dropping `nav`, `header`, `footer`, `aside`, `script`,
+  `style`, `noscript`, `svg` and `template`. Tables become GFM tables; relative
+  links and images are resolved (absolute with `siteUrl`). The page title is the
+  route `head` title, else the first `<h1>`, else the absolute route URL.
+- **Skipped (with a warning)**: dynamic routes (parameters, `loader`,
+  `beforeLoad` or a failing `head`), routes that fail to load or render,
+  redirects, not-found matches, and pages that render empty (client-only
+  content). Dynamic routes stay out until server rendering exists.
+- Pages whose URL is already covered by a content entry are not prerendered
+  again: content wins.
+
+## JSON-LD helpers
+
+The helpers build plain objects, for any framework: `article`, `product`,
+`faqPage`, `breadcrumbList`, `organization` and `webSite`. They accept an
+optional `id`, emitted as `@id` (right after `@type`) only when present; for
+`faqPage` and `breadcrumbList` it is the second argument:
+`faqPage(items, "https://example.com/faq#faq")`. `serializeJsonLd` turns a node
+into text that is safe inside a `<script>`.
+
+```ts
+import { article, serializeJsonLd } from "@bernardoforcillo/vite-seo";
+
+const json = serializeJsonLd(
+  article({ headline: "My article", datePublished: "2026-10-24" }),
+);
+```
+
+### schema.org types
+
+Types are exported as types only (no runtime code):
+`import type { Schema, Thing } from "@bernardoforcillo/vite-seo"`, for example
+`const post: Schema.Article = { "@type": "Article", headline: "..." }`.
+
+Known limit: to keep old object literals compiling
+(`{ "@type": "Article", headline: "x" }`), `JsonLdObject` also accepts a generic
+record, so the compiler does **not** reject properties with the wrong type (for
+example `headline: 5`). The schema.org types are there for autocompletion.
+
 ## Known limits
 
-- **`alternates` per page only.** `canonical` and `languages` are declared in
+- **`alternates` per page only.** With `defineSeo`, `canonical` and `languages` are declared in
   the `seo(...)` of each page; in `defineSeo` they are ignored, so `rootHead()`
   emits neither canonical nor hreflang links.
 - **Several `openGraph.images`.** TanStack deduplicates meta tags by `property`,
@@ -824,9 +998,9 @@ instances.
   `/page.md`, ...) are served at their direct URL. There is no `Accept`
   negotiation and no hot reload of content files:
   restart the dev server after editing them.
-- **No user aliases or plugins in the build-time loader.** Convention files, the
-  route tree and the `createRouter` module are loaded with a minimal Vite SSR
-  loader that does **not** apply your aliases or plugins. Use relative imports.
+- **No user plugins in the build-time loader.** Convention files, the route tree
+  and the `createRouter` module are loaded with a minimal Vite SSR loader. It
+  applies your `resolve.alias` and `define`, but **not** your plugins.
 - **`siteUrl` must be an origin** (`https://example.com`), not a URL with a path:
   that goes in Vite's `base`.
 - **Vite `base`.** The [pipeline](#build-pipeline) knows it. The dev middleware,

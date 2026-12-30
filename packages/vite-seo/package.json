@@ -1,7 +1,7 @@
 {
   "name": "@bernardoforcillo/vite-seo",
   "version": "0.2.1",
-  "description": "Next.js-style Metadata API for TanStack Router and Vite",
+  "description": "SEO and GEO for any Vite site: generate, complete and check the built pages",
   "type": "module",
   "license": "MIT",
   "author": {
@@ -33,6 +33,11 @@
     "./vite": {
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js"
+    },
+    "./tanstack": {
+      "types": "./dist/tanstack.d.ts",
+      "browser": "./dist/tanstack.browser.js",
+      "import": "./dist/tanstack.js"
     }
   },
   "scripts": {
@@ -40,6 +45,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:dist-types": "tsc -p test-fixtures/dist-types/tsconfig.json",
+    "test:dist": "node --test scripts/test-dist.mjs",
     "sync-schema": "node scripts/sync-schema.mjs"
   },
   "dependencies": {
@@ -54,6 +60,9 @@
     "vite": ">=6"
   },
   "peerDependenciesMeta": {
+    "@tanstack/react-router": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },

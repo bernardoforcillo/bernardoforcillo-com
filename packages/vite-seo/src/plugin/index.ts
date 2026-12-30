@@ -1,12 +1,17 @@
 import { existsSync } from 'node:fs';
-import { basename, isAbsolute, join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { formatText } from '../check/format';
 import type { CheckConfig } from '../check/types';
 import { formatAdded } from '../complete';
 import type { CompleteKind, SiteIdentity } from '../complete/types';
-import type { Adapter } from '../core/adapter';
+import type {
+  Adapter,
+  AdapterContext,
+  AdapterRoutes,
+  RouteTemplate,
+} from '../core/adapter';
 import { atomToXml, jsonFeedToJson, rssToXml } from '../core/feed';
 import { llmsFullToTxt, llmsToTxt, markdownForEntry } from '../core/llms';
 import {
@@ -18,6 +23,7 @@ import {
 import { manifestToJson, robotsToTxt, sitemapToXml } from '../core/serialize';
 import { HASHES_FILE } from '../generate/hashes';
 import type { RobotsSwitches } from '../generate/robots';
+import { checkKey } from '../indexnow/key';
 import {
   INPUTS_FILE,
   collectManifestInputs,
@@ -26,12 +32,13 @@ import {
 import type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 import { MANIFEST_FILE } from '../manifest/finalize';
 import { decode } from '../manifest/hosts';
+import { normalizePath } from '../manifest/path';
+import type { PrerenderOptions as Prerender } from '../tanstack/prerender';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
 import { contentAdapterData, mergeAdapters } from './adapters';
 import { loadContent } from './content';
 import type { ContentOptions } from './content';
-import { PrerenderDependencyError, prerenderRoutes } from './prerender';
-import type { PrerenderOptions } from './prerender';
+import { legacyAdapter } from './legacy';
 
 export { defaultPipelineOptions, runPipeline } from '../core/pipeline';
 export type {
@@ -43,7 +50,9 @@ export type {
   Adapter,
   AdapterContext,
   AdapterData,
+  AdapterRoutes,
   MarkdownSource,
+  RouteTemplate,
 } from '../core/adapter';
 export type { CompleteKind, SiteIdentity } from '../complete/types';
 export type { RobotsSwitches } from '../generate/robots';
@@ -62,7 +71,9 @@ export { readManifestInputs } from '../manifest/collect';
 export type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 export type { SiteRedirect } from '../manifest/types';
 export type { ContentOptions } from './content';
-export type { PrerenderOptions } from './prerender';
+export type { MetadataRoute } from '../types';
+/** @deprecated Import it from `@bernardoforcillo/vite-seo/tanstack`. */
+export type PrerenderOptions = Prerender;
 
 export interface ViteSeoOptions {
   /** Directory (relative to the Vite root) holding sitemap/robots/manifest/feed/llms files. Default `src`. */
@@ -72,6 +83,7 @@ export interface ViteSeoOptions {
   /**
    * Module (relative to the Vite root, or absolute) exporting `routeTree`.
    * Default `src/routeTree.gen.ts` if it exists, otherwise no routes.
+   * @deprecated Use `adapters: [tanstack({ routeTree })]`.
    */
   routeTree?: string;
   /**
@@ -81,9 +93,13 @@ export interface ViteSeoOptions {
   manifest?: false | ManifestOptions;
   /** Folder of markdown files (frontmatter + body): entries for feed, llms.txt and per-page `.md`. */
   content?: ContentOptions;
-  /** Markdown generation from prerendered static routes (on by default when a route tree exists). */
+  /** Where the markdown copies of the pages come from. */
   markdown?: {
-    prerender?: boolean | PrerenderOptions;
+    /**
+     * Markdown from prerendered static routes (on by default when a route tree exists).
+     * @deprecated Use `adapters: [tanstack({ prerender })]`.
+     */
+    prerender?: boolean | Prerender;
     /** Convert the HTML of the pages with no better source. Default `true`. */
     fromHtml?: boolean;
   };
@@ -99,7 +115,12 @@ export interface ViteSeoOptions {
   check?: false | CheckConfig;
   /** Write `vite-seo.hashes.json`. Default `true`. */
   hashes?: boolean;
-  /** Sources of markdown and dates the built HTML does not hold. */
+  /**
+   * Write the key file of IndexNow, `<key>.txt`, for `vite-seo indexnow`. The
+   * key is yours to choose and public. Needs `hashes`.
+   */
+  indexnow?: { key: string };
+  /** Sources of routes, pages, markdown and dates the built HTML does not hold. */
   adapters?: Adapter[];
   /** 'build' (default): the plugin runs the pipeline. 'cli': `vite-seo finalize` does. */
   pipeline?: 'build' | 'cli';
@@ -111,11 +132,8 @@ type FeedFormat = 'rss' | 'atom' | 'json';
 type Output = { type: string; body: string };
 type Generated = {
   files: Map<string, Output>;
-  warnings: string[];
   /** Present when a feed was emitted. */
   feed?: { title: string; formats: FeedFormat[] };
-  /** Route tree, loaded when a route tree file exists. */
-  tree?: unknown;
   /** What `sitemap.ts` returned. */
   sitemap?: MetadataRoute.Sitemap;
   /** What `llms.ts` returned. */
@@ -124,7 +142,7 @@ type Generated = {
   markdown: Map<string, { path: string; body: string }>;
 };
 
-/** How long a degraded dev context (tree/prerender failure) is reused before retrying. */
+/** How long a degraded dev context (an adapter failed) is reused before retrying. */
 const DEGRADED_TTL_MS = 10_000;
 const EXTENSIONS = ['.ts', '.js'];
 const MANIFEST_PATH = '/manifest.webmanifest';
@@ -212,6 +230,7 @@ function pipelineOptions(options: ViteSeoOptions): PipelineOptions {
     ),
     check: check ?? defaults.check,
     hashes: options.hashes ?? true,
+    ...(options.indexnow && { indexnow: { key: options.indexnow.key } }),
   };
 }
 
@@ -244,6 +263,11 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     throw new Error(
       'vite-seo: pipeline: "cli" does not work with manifest: false: "vite-seo finalize" reads its options from the manifest inputs. Remove one of the two',
     );
+  if (options.indexnow) {
+    checkKey(options.indexnow.key);
+    if (options.hashes === false)
+      throw new Error('vite-seo: "indexnow" needs "hashes"');
+  }
   const dirOption = options.dir ?? 'src';
   let root = process.cwd();
   // The build-time loader runs with configFile:false, so it must inherit the app's aliases
@@ -258,107 +282,83 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       existsSync(f),
     );
 
-  const routeTreeFile = (): string | undefined => {
-    if (options.routeTree) {
-      return isAbsolute(options.routeTree)
-        ? options.routeTree
-        : resolve(root, options.routeTree);
-    }
-    const def = resolve(root, 'src/routeTree.gen.ts');
-    return existsSync(def) ? def : undefined;
-  };
-
-  const prerenderOptions = (): PrerenderOptions | undefined => {
-    const value = options.markdown?.prerender;
-    if (value === false) return undefined;
-    return typeof value === 'object' ? value : {};
-  };
-
   const loadModule = (loader: Loader, id: string) =>
     loader.ssrLoadModule(
       id.startsWith('.') || id.startsWith('/') ? resolve(root, id) : id,
     );
 
-  async function loadTree(loader: Loader, file: string): Promise<unknown> {
-    let tree: unknown;
-    try {
-      const mod = await loader.ssrLoadModule(file);
-      tree = mod.routeTree;
-    } catch (err) {
-      throw new Error(
-        `vite-seo: cannot load route tree ${file}: ${err instanceof Error ? err.message : String(err)}`,
-        { cause: err },
-      );
-    }
-    if (!tree) throw new Error(`vite-seo: ${file} has no "routeTree" export`);
-    return tree;
-  }
-
   type Context = {
     content: ContentEntry[];
     pages: ContentEntry[];
-    tree?: unknown;
-    /** Cacheable notices (forwarded with this.warn / the dev logger). */
-    warnings: string[];
-    /** Dev only: failures that degraded the context to `pages: []`; such a context is not cached. */
+    templates: RouteTemplate[];
+    /** Dev only: failures of adapters, which then add no pages; such a context is not cached. */
     degraded: string[];
   };
 
   const msgOf = (err: unknown) =>
     err instanceof Error ? err.message : String(err);
 
-  /** The expensive part: content + route tree + prerendered pages. Build fails on errors; dev degrades. */
-  async function loadContext(
+  /** The user's adapters, after the one the options of 0.2 stand for. */
+  function resolveAdapters(): Adapter[] {
+    // Not in `configResolved`: the first build may write the route tree.
+    const { adapter, warning } = legacyAdapter(options, root);
+    if (warning) logger?.warnOnce(warning);
+    return [...(adapter ? [adapter] : []), ...(options.adapters ?? [])];
+  }
+
+  const adapterContext = (
     loader: Loader,
     mode: 'build' | 'dev',
+    warn: (message: string) => void,
+  ): AdapterContext => ({
+    root,
+    siteUrl: options.siteUrl,
+    load: (id) => loadModule(loader, id),
+    mode,
+    warn,
+  });
+
+  /** The expensive part: content + routes and pages of the adapters. Build fails on errors; dev degrades. */
+  async function loadContext(
+    loader: Loader,
+    adapters: Adapter[],
+    mode: 'build' | 'dev',
+    warn: (message: string) => void,
   ): Promise<Context> {
-    const warnings: string[] = [];
     const degraded: string[] = [];
     // Content is read once, before the convention files, and only when the option is set.
     const content = options.content
       ? await loadContent(options.content, root)
       : [];
 
-    const prerender = prerenderOptions();
-    const explicit =
-      options.markdown?.prerender !== undefined &&
-      options.markdown.prerender !== false;
-    const treeFile = routeTreeFile();
-    let tree: unknown;
-    let pages: ContentEntry[] = [];
-    if (treeFile && (mode === 'build' || prerender)) {
+    const ctx = adapterContext(loader, mode, warn);
+    const covered = new Set(content.map((e) => e.url));
+    const pages = new Map<string, ContentEntry>();
+    const templates = new Map<string, RouteTemplate>();
+    for (const adapter of adapters) {
+      let routes: AdapterRoutes | undefined;
       try {
-        tree = await loadTree(loader, treeFile);
+        routes = await adapter.routes?.(ctx);
       } catch (err) {
         if (mode === 'build') throw err;
         degraded.push(msgOf(err));
       }
-    }
-    if (tree && prerender) {
-      const load = (id: string) => loadModule(loader, id);
-      try {
-        const result = await prerenderRoutes(tree, {
-          ...prerender,
-          root,
-          siteUrl: options.siteUrl,
-          load,
-        });
-        warnings.push(...result.warnings);
-        const covered = new Set(content.map((e) => e.url));
-        pages = result.pages.filter((p) => !covered.has(p.url));
-      } catch (err) {
-        if (err instanceof PrerenderDependencyError && !explicit) {
-          warnings.push(
-            `${msgOf(err)} (prerender skipped; install "${err.pkg}" or set markdown.prerender to false)`,
-          );
-        } else if (mode === 'dev') {
-          degraded.push(msgOf(err));
-        } else {
-          throw err;
-        }
+      for (const page of routes?.pages ?? []) {
+        // As the URLs of the content: "/about/" would name a file "about/.md".
+        const url = normalizePath(page.url);
+        if (!covered.has(url) && !pages.has(url))
+          pages.set(url, { ...page, url });
       }
+      for (const template of routes?.templates ?? [])
+        if (!templates.has(template.path))
+          templates.set(template.path, template);
     }
-    return { content, pages, tree, warnings, degraded };
+    return {
+      content,
+      pages: [...pages.values()],
+      templates: [...templates.values()],
+      degraded,
+    };
   }
 
   /** Cheap part: runs the convention files against the context. `want` limits what is produced. */
@@ -367,7 +367,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     context: Context,
     want?: Set<string>,
   ): Promise<Generated> {
-    const { content, pages, tree, warnings } = context;
+    const { content, pages } = context;
     const wants = (k: string) => !want || want.has(k);
     const out = new Map<string, Output>();
     const origins = new Map<string, string>();
@@ -484,9 +484,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
 
     return {
       files: out,
-      warnings,
       feed: feedInfo,
-      tree,
       sitemap,
       llms,
       markdown,
@@ -560,7 +558,8 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
 
   /** The options with what the build found, for the pipeline. */
   async function collectPipeline(
-    loader: Loader,
+    adapters: Adapter[],
+    ctx: AdapterContext,
     context: Context,
     generated: Generated,
   ): Promise<PipelineOptions> {
@@ -573,15 +572,12 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         ]),
       },
     ];
-    for (const { name, collect } of options.adapters ?? [])
-      collected.push({
-        name,
-        data: await collect({
-          root,
-          siteUrl: options.siteUrl,
-          load: (id) => loadModule(loader, id),
-        }),
-      });
+    for (const adapter of adapters)
+      if (adapter.collect)
+        collected.push({
+          name: adapter.name,
+          data: await adapter.collect(ctx),
+        });
     const { sources, lastmod } = mergeAdapters(collected);
     const own = pipelineOptions(options);
     return {
@@ -609,8 +605,13 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       devCache = undefined;
       degradedAt = undefined;
     }
-    const pending = loadContext(devServer!, 'dev').then((ctx) => {
-      for (const w of [...ctx.warnings, ...ctx.degraded]) logDev(w);
+    const pending = loadContext(
+      devServer!,
+      resolveAdapters(),
+      'dev',
+      logDev,
+    ).then((ctx) => {
+      for (const w of ctx.degraded) logDev(w);
       if (ctx.degraded.length > 0) {
         if (devCache === pending) degradedAt = Date.now();
       } else {
@@ -757,7 +758,10 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         config.build.write !== false &&
         !config.build.watch;
       const runs = finishes && options.pipeline !== 'cli';
-      const treeFile = routeTreeFile();
+      // What the pipeline needs is collected here also when finalize runs it.
+      const collects =
+        client && (runs || (ready && options.pipeline === 'cli'));
+      const adapters = resolveAdapters();
       if (
         !find('sitemap') &&
         !find('robots') &&
@@ -766,8 +770,8 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         !find('llms') &&
         !options.content &&
         !options.manifest &&
-        !treeFile &&
-        !(runs && client)
+        !adapters.some(({ routes }) => routes) &&
+        !collects
       ) {
         return;
       }
@@ -785,9 +789,9 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         optimizeDeps: { noDiscovery: true },
       });
       try {
-        const context = await loadContext(loader, 'build');
+        const warn = (message: string) => this.warn(message);
+        const context = await loadContext(loader, adapters, 'build', warn);
         const generated = await produce(loader, context);
-        for (const warning of generated.warnings) this.warn(warning);
         // The pipeline writes sitemap.xml from the manifest routes.
         const finalized =
           manifestSkipReason(options.siteUrl, options.manifest) === undefined;
@@ -796,15 +800,19 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
           if (runs && /\.md$|^llms(-full)?\.txt$/.test(fileName)) continue;
           this.emitFile({ type: 'asset', fileName, source: body });
         }
-        const pipeline =
-          client && ready && (runs || options.pipeline === 'cli')
-            ? await collectPipeline(loader, context, generated)
-            : undefined;
+        const pipeline = collects
+          ? await collectPipeline(
+              adapters,
+              adapterContext(loader, 'build', warn),
+              context,
+              generated,
+            )
+          : undefined;
         if (client && options.manifest !== false) {
           const inputs = await collectManifestInputs({
             siteUrl: options.siteUrl,
             base,
-            tree: generated.tree,
+            templates: context.templates,
             sitemap: generated.sitemap,
             options: options.manifest,
           });

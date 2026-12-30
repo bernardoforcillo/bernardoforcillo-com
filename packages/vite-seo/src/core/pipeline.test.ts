@@ -499,4 +499,67 @@ describe('runPipeline', { timeout: 30000 }, () => {
       `Sitemap: ${ORIGIN}/repo/sitemap.xml`,
     );
   });
+
+  describe('indexnow', () => {
+    const key = 'test-key-1234';
+    const indexnow = { key };
+
+    it('writes the IndexNow key file', async () => {
+      const dist = await dir(files());
+      const { written } = await run(dist, { indexnow });
+      expect(await read(dist, `${key}.txt`)).toBe(key);
+      expect(written).toContain(`${key}.txt`);
+    });
+
+    it('is off by default', async () => {
+      const dist = await dir(files());
+      await run(dist);
+      const texts = (await readdir(dist)).filter((f) => f.endsWith('.txt'));
+      expect(texts.sort()).toEqual(['llms-full.txt', 'llms.txt', 'robots.txt']);
+    });
+
+    it('keeps a key file that is already right', async () => {
+      const dist = await dir(files({ [`${key}.txt`]: `${key}\n` }));
+      const { written } = await run(dist, { indexnow });
+      expect(await read(dist, `${key}.txt`)).toBe(`${key}\n`);
+      expect(written).not.toContain(`${key}.txt`);
+    });
+
+    it('fails on a foreign file of that name', async () => {
+      const dist = await dir(files({ [`${key}.txt`]: 'notes' }));
+      const before = await tree(dist);
+      await expect(run(dist, { indexnow })).rejects.toThrow(
+        `vite-seo: ${key}.txt is already in the build and does not hold the IndexNow key`,
+      );
+      expect(await tree(dist)).toEqual(before);
+      // One that the pipeline itself writes is no better.
+      await expect(
+        run(await dir(files()), { indexnow: { key: 'llms-full' } }),
+      ).rejects.toThrow('llms-full.txt is already in the build');
+    });
+
+    it('refuses a wrong key before it writes anything', async () => {
+      const dist = await dir(files());
+      const before = await tree(dist);
+      await expect(
+        run(dist, { indexnow: { key: '../abcdefg' } }),
+      ).rejects.toThrow('"indexnow.key"');
+      expect(await tree(dist)).toEqual(before);
+    });
+  });
+
+  it('hashes a page.html site by its URLs', async () => {
+    const page = (path: string, body: string) =>
+      correctPage(path, { canonical: '', markdown: '', body });
+    const dist = await dir({
+      'index.html': page('/', '<a href="/about.html">About</a>'),
+      'about.html': page('/about', '<a href="/">Home</a>'),
+    });
+    await run(dist);
+    const { site, pages } = JSON.parse(
+      await read(dist, 'vite-seo.hashes.json'),
+    );
+    expect(site).toBe(ORIGIN);
+    expect(Object.keys(pages)).toEqual(['/', '/about.html']);
+  });
 });
