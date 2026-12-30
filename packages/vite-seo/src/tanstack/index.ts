@@ -2,6 +2,8 @@ import type { Adapter } from '../core/adapter';
 import type { TanstackOptions } from './adapter';
 
 export type { TanstackOptions } from './adapter';
+/** What `tanstack()` returns, so that its type can be named from here. */
+export type { Adapter } from '../core/adapter';
 export type { PrerenderOptions } from './prerender';
 export { defineSeo } from './seo';
 export type { SeoInput } from './seo';

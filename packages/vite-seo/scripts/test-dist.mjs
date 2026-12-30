@@ -286,6 +286,18 @@ export const post = article({ headline: 'x' });`,
   assert.deepEqual(errors, []);
 });
 
+test('the types of /tanstack need no peer', async (t) => {
+  const { errors, files } = await checkTypes(
+    t,
+    `import { defineSeo, tanstack } from '@bernardoforcillo/vite-seo/tanstack';
+export const site = defineSeo({ title: 'T' });
+export const adapter = tanstack({ prerender: false });`,
+  );
+  assert.ok(files.includes('tanstack.d.ts'), files.join());
+  assert.ok(!files.includes('vite.d.ts'), files.join());
+  assert.deepEqual(errors, []);
+});
+
 test('the types that moved to /tanstack are marked deprecated', async (t) => {
   const { deprecated } = await checkTypes(
     t,

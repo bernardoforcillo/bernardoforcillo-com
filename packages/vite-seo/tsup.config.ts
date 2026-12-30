@@ -25,16 +25,16 @@ export default defineConfig(async (): Promise<Options[]> => {
         // the `Schema` namespace would be declared as values instead of types.
         'schema/index': 'src/schema/index.ts',
         index: 'src/index.ts',
+        tanstack: 'src/tanstack/index.ts',
+        'tanstack.browser': 'src/tanstack/browser.ts',
       },
     },
-    // Apart from the root: built together, index.d.ts imports the types it
-    // shares with these from a file that needs `vite`, an optional peer.
+    // Apart from the others: built together, their .d.ts files import the types
+    // they share with /vite from a file that needs `vite`, an optional peer.
     {
       ...shared,
       entry: {
         vite: 'src/plugin/index.ts',
-        tanstack: 'src/tanstack/index.ts',
-        'tanstack.browser': 'src/tanstack/browser.ts',
         'bin/cli': 'src/bin/cli.ts',
       },
     },
