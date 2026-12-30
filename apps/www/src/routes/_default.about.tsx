@@ -101,6 +101,7 @@ function AboutPage() {
                 University of Basilicata
               </p>
             </div>
+            <p className='text-[13px] text-deep-blue-600'>Dropped out 2025</p>
           </div>
         </section>
       </article>
