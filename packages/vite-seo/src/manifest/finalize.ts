@@ -326,6 +326,7 @@ export async function finalizeManifest(
     trailingSlash,
     aliasHosts,
     notFound,
+    ignoreManifest: true, // It is replaced below.
   });
   const refuse = (file: string) => {
     if (site.files.has(file))

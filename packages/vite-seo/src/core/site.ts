@@ -344,14 +344,19 @@ type BuildOptions = {
 
 export async function loadSite(
   dist: string,
-  opts: { origin?: string } & BuildOptions = {},
+  opts: {
+    origin?: string;
+    /** Take the build as it is, whatever manifest an earlier one left. */
+    ignoreManifest?: boolean;
+  } & BuildOptions = {},
 ): Promise<Site> {
   const files = new Set(await listFiles(dist));
   const read = (file: string) => readFile(join(dist, file), 'utf8');
 
-  const manifest = files.has(MANIFEST_FILE)
-    ? await readManifest(dist)
-    : undefined;
+  const manifest =
+    files.has(MANIFEST_FILE) && !opts.ignoreManifest
+      ? await readManifest(dist)
+      : undefined;
   const origin = manifest?.origin ?? opts.origin;
   if (!origin)
     throw new Error(`vite-seo: no ${MANIFEST_FILE} in ${dist}; pass --origin`);

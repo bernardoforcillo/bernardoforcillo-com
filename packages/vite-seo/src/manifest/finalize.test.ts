@@ -282,6 +282,32 @@ describe('finalizeManifest', () => {
     await expect(stat(join(dist, 'site-manifest.json'))).rejects.toThrow();
   });
 
+  it.each([
+    [
+      'names a missing file',
+      JSON.stringify({
+        version: 2,
+        origin: 'https://old.test',
+        trailingSlash: 'always',
+        generatedAt: '2026-01-01T00:00:00.000Z',
+        routes: [
+          {
+            path: '/old/',
+            kind: 'static',
+            file: 'old/index.html',
+            status: 200,
+          },
+        ],
+      }),
+    ],
+    ['is not JSON', '{'],
+  ])('replaces an old manifest that %s', async (_, old) => {
+    const { generatedAt: _clean, ...clean } = await finalize();
+    await rm(join(dist, 'sitemap.xml'));
+    await writeFile(join(dist, 'site-manifest.json'), old);
+    expect(await finalize()).toMatchObject(clean);
+  });
+
   it('drops a stale sidecar of the sitemap it rewrites', async () => {
     await writeFile(join(dist, 'sitemap.xml.br'), 'stale');
     await finalize();
