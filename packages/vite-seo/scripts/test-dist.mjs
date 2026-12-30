@@ -85,7 +85,12 @@ const buildSite = () => {
         root: 'mpa',
         configFile: false,
         logLevel: 'silent',
-        plugins: [viteSeo({ siteUrl: 'https://example.com' })],
+        plugins: [
+          viteSeo({
+            siteUrl: 'https://example.com',
+            indexnow: { key: 'test-key-1234' },
+          }),
+        ],
         build: { rollupOptions: { input: ['mpa/index.html', 'mpa/about/index.html'] } },
       });
       out(true);
@@ -127,6 +132,28 @@ test('the command runs without the peers', async () => {
   await exec(process.execPath, [join(pkg, 'bin/vite-seo.js'), 'check', dist], {
     cwd: tmp,
   });
+});
+
+test('a real build feeds indexnow', async () => {
+  const dist = await buildSite();
+  const hashes = JSON.parse(
+    await readFile(join(dist, 'vite-seo.hashes.json'), 'utf8'),
+  );
+  hashes.pages['/about'] = 'altered';
+  await writeFile(join(tmp, 'previous.json'), JSON.stringify(hashes));
+  const { stdout } = await exec(
+    process.execPath,
+    [
+      join(pkg, 'bin/vite-seo.js'),
+      'indexnow',
+      dist,
+      '--previous',
+      'previous.json',
+      '--dry-run',
+    ],
+    { cwd: tmp },
+  );
+  assert.equal(stdout, 'changed https://example.com/about\n');
 });
 
 test('defineSeo loads from /tanstack without the peers', async () => {

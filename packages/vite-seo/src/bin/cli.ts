@@ -1,6 +1,7 @@
 /**
  * `vite-seo finalize <dist>`: run after the whole build of the app.
  * `vite-seo check <dist>`: report what is wrong with the built site.
+ * `vite-seo indexnow <dist>`: submit the pages that changed, after the deploy.
  */
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -20,10 +21,12 @@ import { MANIFEST_FILE } from '../manifest/finalize';
 import { notFoundFile } from '../manifest/hosts';
 import { listFiles, refreshCompressed } from '../manifest/precompress';
 import type { SiteManifest } from '../manifest/types';
+import { INDEXNOW_USAGE, indexnow } from './indexnow';
 
 const USAGE = [
   'usage: vite-seo finalize <dist>',
   '       vite-seo check <dist> [--origin <url>] [--format text|json|sarif] [--output <file>] [--rule <id>=error|warning|off]... [--ignore <path-prefix>]...',
+  `       ${INDEXNOW_USAGE}`,
 ].join('\n');
 
 type Log = (message: string) => void;
@@ -185,6 +188,7 @@ export async function run(
   if (command === 'finalize' && rest.length === 1 && rest[0])
     return finalize(rest[0], log);
   if (command === 'check') return check(rest, log, print);
+  if (command === 'indexnow') return indexnow(rest, log, print);
   log(USAGE);
   return 2;
 }
