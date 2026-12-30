@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { basename, isAbsolute, resolve } from 'node:path';
+import { basename, isAbsolute, join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { formatText } from '../check/format';
@@ -16,6 +16,7 @@ import {
   runPipeline,
 } from '../core/pipeline';
 import { manifestToJson, robotsToTxt, sitemapToXml } from '../core/serialize';
+import { HASHES_FILE } from '../generate/hashes';
 import type { RobotsSwitches } from '../generate/robots';
 import {
   INPUTS_FILE,
@@ -23,6 +24,7 @@ import {
   manifestSkipReason,
 } from '../manifest/collect';
 import type { ManifestInputs, ManifestOptions } from '../manifest/collect';
+import { MANIFEST_FILE } from '../manifest/finalize';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
 import { contentAdapterData, mergeAdapters } from './adapters';
 import { loadContent } from './content';
@@ -30,8 +32,12 @@ import type { ContentOptions } from './content';
 import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 import type { PrerenderOptions } from './prerender';
 
-export { runPipeline } from '../core/pipeline';
-export type { PipelineOptions } from '../core/pipeline';
+export { defaultPipelineOptions, runPipeline } from '../core/pipeline';
+export type {
+  PipelineInputs,
+  PipelineOptions,
+  PipelineResult,
+} from '../core/pipeline';
 export type {
   Adapter,
   AdapterContext,
@@ -208,7 +214,22 @@ function pipelineOptions(options: ViteSeoOptions): PipelineOptions {
   };
 }
 
+/** Fails when `dist` still holds what the pipeline wrote in an earlier build. */
+function refuseEarlierOutput(dist: string): void {
+  const file = [MANIFEST_FILE, HASHES_FILE].find((name) =>
+    existsSync(join(dist, name)),
+  );
+  if (file)
+    throw new Error(
+      `vite-seo: ${dist} holds ${file} of an earlier build, whose files would be taken for yours: set build.emptyOutDir: true (Vite does not empty an outDir outside its root by itself), or delete the folder before the build`,
+    );
+}
+
 export function viteSeo(options: ViteSeoOptions = {}): Plugin {
+  if (options.pipeline === 'cli' && options.manifest === false)
+    throw new Error(
+      'vite-seo: pipeline: "cli" does not work with manifest: false: "vite-seo finalize" reads its options from the manifest inputs. Remove one of the two',
+    );
   const dirOption = options.dir ?? 'src';
   let root = process.cwd();
   // The build-time loader runs with configFile:false, so it must inherit the app's aliases
@@ -469,7 +490,9 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
   const state: {
     /** Whether the `buildApp` hooks are running, ours last. */
     app: boolean;
-    /** What to run the pipeline on once all pages are on disk. */
+    /** What to run the pipeline on, once the bundle is written. */
+    prepared?: { dist: string; inputs: PipelineInputs };
+    /** The same, for when all pages are on disk. */
     pending?: { dist: string; inputs: PipelineInputs };
   } = { app: false };
 
@@ -483,7 +506,8 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     );
     logger?.info(formatAdded(added));
     for (const notice of notices) logger?.info(`vite-seo: ${notice}`);
-    if (report?.findings.length) logger?.info(formatText(report));
+    if (report?.findings.length)
+      logger?.[report.errors > 0 ? 'error' : 'warn'](formatText(report));
     if (report && report.errors > 0)
       throw new Error(
         `vite-seo check: ${report.errors} error(s); see the report above`,
@@ -504,6 +528,17 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         // only now, after the last hook: that is left to `closeBundle`.
         state.app = false;
         await runPending();
+      },
+    },
+    // Other plugins may write pages in this hook. Vite 6 and 7 run it in
+    // parallel, but for those that ask to come after all others.
+    closeBundle: {
+      order: 'post',
+      sequential: true,
+      async handler(error) {
+        const client =
+          (this.environment?.config.consumer ?? 'client') === 'client';
+        if (client && !error && !state.app) await runPending();
       },
     },
   };
@@ -691,16 +726,21 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       if (client) {
         built = undefined;
         manifestInputs = undefined;
+        state.prepared = undefined;
         state.pending = undefined;
       }
-      const ready = manifestSkipReason(options.siteUrl, {}) === undefined;
+      const unusable = manifestSkipReason(options.siteUrl, {});
+      const ready = unusable === undefined;
+      // Otherwise said with the manifest.
+      if (client && options.siteUrl && unusable && options.manifest === false)
+        this.warn(`vite-seo: ${unusable.replace('site manifest', 'pipeline')}`);
       // A watched build is never finished: each change would need a clean dist.
-      const runs =
+      const finishes =
         ready &&
-        options.pipeline !== 'cli' &&
         !!config &&
         config.build.write !== false &&
         !config.build.watch;
+      const runs = finishes && options.pipeline !== 'cli';
       const treeFile = routeTreeFile();
       if (
         !find('sitemap') &&
@@ -715,6 +755,9 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       ) {
         return;
       }
+      // Vite has emptied the folder by now, if it does.
+      if (client && finishes)
+        refuseEarlierOutput(resolve(root, config.build.outDir));
       const loader = await createServer({
         root,
         configFile: false,
@@ -762,7 +805,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         }
         if (client) built = generated;
         if (runs && pipeline)
-          state.pending = {
+          state.prepared = {
             dist: resolve(root, config.build.outDir),
             inputs: {
               origin: new URL(options.siteUrl as string).origin,
@@ -774,10 +817,13 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         await loader.close();
       }
     },
-    async closeBundle(error) {
+    // Not reached when the build of another plugin fails.
+    writeBundle() {
       const client =
         (this.environment?.config.consumer ?? 'client') === 'client';
-      if (client && !error && !state.app) await runPending();
+      if (!client) return;
+      state.pending = state.prepared;
+      state.prepared = undefined;
     },
   };
 }

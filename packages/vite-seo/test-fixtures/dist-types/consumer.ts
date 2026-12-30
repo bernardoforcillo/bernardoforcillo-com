@@ -4,16 +4,20 @@ import type { MetadataRoute, Schema, Thing } from '@bernardoforcillo/vite-seo';
 import {
   ALL_RULES,
   checkSite,
+  defaultPipelineOptions,
   formatJson,
   formatSarif,
   formatText,
   loadSite,
+  runPipeline,
   viteSeo,
 } from '@bernardoforcillo/vite-seo/vite';
 import type {
   Adapter,
   CheckConfig,
   Finding,
+  PipelineInputs,
+  PipelineResult,
   Report,
 } from '@bernardoforcillo/vite-seo/vite';
 import type { Plugin } from 'vite';
@@ -50,4 +54,12 @@ export const checked = async (): Promise<number> => {
     formatSarif(report, site).length +
     (first ? 1 : 0)
   );
+};
+
+export const finished = (dist: string): Promise<PipelineResult> => {
+  const inputs: PipelineInputs = {
+    origin: 'https://example.com',
+    options: { ...defaultPipelineOptions(), hashes: false },
+  };
+  return runPipeline(dist, inputs);
 };

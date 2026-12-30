@@ -145,6 +145,7 @@ describe('vite-seo finalize', () => {
   it('exits 1 with a clear error without the inputs', async () => {
     expect(await run(['finalize', dist], log)).toBe(1);
     expect(messages.join('\n')).toContain('manifest-inputs.json');
+    expect(messages.join('\n')).toContain('pipeline: "cli"');
   });
 
   it('exits 2 on a wrong command line', async () => {

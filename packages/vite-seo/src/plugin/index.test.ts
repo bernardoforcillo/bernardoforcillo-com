@@ -17,7 +17,7 @@ import {
   createServer,
   resolveConfig,
 } from 'vite';
-import type { Rollup } from 'vite';
+import type { Plugin, Rollup } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ROBOTS, robotsTxt } from '../generate/robots';
 import { viteSeo } from './index';
@@ -826,20 +826,32 @@ describe('viteSeo pipeline', () => {
     options: Parameters<typeof viteSeo>[0],
     root = mpa,
     input = ['index.html', 'about/index.html'],
+    config: {
+      base?: string;
+      outDir?: string;
+      emptyOutDir?: boolean;
+      before?: Plugin;
+      after?: Plugin;
+      logs?: { warns: string[]; errors: string[] };
+    } = {},
   ) {
-    const outDir = mkdtempSync(join(tmpdir(), 'vite-seo-out-'));
+    const outDir =
+      config.outDir ?? mkdtempSync(join(tmpdir(), 'vite-seo-out-'));
     dirs.push(outDir);
     const infos: string[] = [];
-    const logger = captureLogger([]);
+    const { warns, errors } = config.logs ?? { warns: [], errors: [] };
+    const logger = captureLogger(warns);
     logger.info = (m) => void infos.push(m);
+    logger.error = (m) => void errors.push(m);
     await build({
       root,
       configFile: false,
+      base: config.base,
       customLogger: logger,
-      plugins: [viteSeo(options)],
+      plugins: [config.before, viteSeo(options), config.after],
       build: {
         outDir,
-        emptyOutDir: true,
+        emptyOutDir: config.emptyOutDir ?? true,
         rollupOptions: { input: input.map((file) => join(root, file)) },
       },
     });
@@ -847,6 +859,8 @@ describe('viteSeo pipeline', () => {
       read: (file: string) => readFileSync(join(outDir, file), 'utf8'),
       exists: (file: string) => existsSync(join(outDir, file)),
       infos: infos.join('\n'),
+      warns: warns.join('\n'),
+      outDir,
     };
   }
   const locs = (xml: string) =>
@@ -933,6 +947,88 @@ export default {
     expect(exists('site-manifest.json')).toBe(true);
     expect(exists('.vite-seo')).toBe(false);
     expect(infos).toContain('addition(s) on 2 page(s)');
+  }, 60000);
+
+  it.each(['before', 'after'] as const)(
+    'has the pages a plugin listed %s it writes in closeBundle',
+    async (order) => {
+      const outDir = mkdtempSync(join(tmpdir(), 'vite-seo-out-'));
+      const late: Plugin = {
+        name: 'late-prerender',
+        async closeBundle() {
+          await new Promise((r) => setTimeout(r, 50));
+          mkdirSync(join(outDir, 'late'), { recursive: true });
+          writeFileSync(join(outDir, 'late/index.html'), page('Late'));
+        },
+      };
+      const { read } = await buildPages(withSite, mpa, undefined, {
+        outDir,
+        [order]: late,
+      });
+      expect(locs(read('sitemap.xml'))).toContain('https://example.com/late');
+      expect(read('late/index.html')).toContain('rel="canonical"');
+    },
+    60000,
+  );
+
+  it("does not hide another plugin's build error", async () => {
+    const after: Plugin = {
+      name: 'broken',
+      generateBundle() {
+        throw new Error('REAL ERROR');
+      },
+    };
+    const outDir = join(site({}), 'never-written');
+    await expect(
+      buildPages(withSite, mpa, undefined, { outDir, after }),
+    ).rejects.toThrow('REAL ERROR');
+  }, 60000);
+
+  it.each([undefined, false] as const)(
+    'stops over the output of an earlier build (manifest: %s)',
+    async (manifest) => {
+      const options = { ...withSite, manifest };
+      const { outDir, read } = await buildPages(options);
+      const before = read('sitemap.xml');
+      const again = (emptyOutDir: boolean) =>
+        buildPages(options, mpa, undefined, { outDir, emptyOutDir });
+      await expect(again(false)).rejects.toThrow(/build\.emptyOutDir: true/);
+      expect(read('sitemap.xml')).toBe(before);
+      await expect(again(true)).resolves.toBeDefined();
+    },
+    60000,
+  );
+
+  it('warns when "manifest: false" hides an unusable siteUrl', async () => {
+    const { warns, exists } = await buildPages({
+      siteUrl: 'https://example.com/repo',
+      manifest: false,
+    });
+    expect(warns).toContain('"siteUrl" must be an http(s) origin');
+    expect(exists('robots.txt')).toBe(false);
+  }, 60000);
+
+  it("rejects pipeline: 'cli' with manifest: false", () => {
+    expect(() =>
+      viteSeo({ ...withSite, pipeline: 'cli', manifest: false }),
+    ).toThrow(/pipeline: "cli".*manifest: false/);
+  });
+
+  it('logs the report as errors or warnings, whatever the log level', async () => {
+    const root = site({
+      'index.html': page('Home', '<a href="/missing">Gone</a>'),
+    });
+    const logs = { warns: [] as string[], errors: [] as string[] };
+    await expect(
+      buildPages(withSite, root, ['index.html'], { logs }),
+    ).rejects.toThrow(/1 error/);
+    expect(logs.errors.join('\n')).toContain('link-broken');
+    const { warns } = await buildPages(
+      { ...withSite, check: { rules: { 'link-broken': 'warning' } } },
+      root,
+      ['index.html'],
+    );
+    expect(warns).toContain('link-broken');
   }, 60000);
 
   it('runs in "vite build", which builds after the buildApp hooks', async () => {

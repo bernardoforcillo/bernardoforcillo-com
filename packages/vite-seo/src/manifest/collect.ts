@@ -319,7 +319,7 @@ export async function readManifestInputs(
     return JSON.parse(await readFile(file, 'utf8')) as ManifestInputs;
   } catch (err) {
     throw new Error(
-      `vite-seo: cannot read ${file} (did the Vite build run with "siteUrl" set?): ${err instanceof Error ? err.message : String(err)}`,
+      `vite-seo: cannot read ${file} (it needs "siteUrl" and pipeline: "cli"; by default the plugin finishes the build itself and removes it): ${err instanceof Error ? err.message : String(err)}`,
       { cause: err },
     );
   }
