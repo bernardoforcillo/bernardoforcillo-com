@@ -19,8 +19,9 @@ export const GTM_BOOTSTRAP = [
   "ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',",
   "security_storage:'granted',wait_for_update:500});",
   // The words of a blog search stay out of the address Google's tags send.
-  "try{var u=new URL(location.href);if(u.searchParams.has('q')){",
-  "u.searchParams.delete('q');w.gtag('set',{page_location:u.href})}}catch(e){}",
+  "var s=function(k,h){try{var u=new URL(h);if(u.searchParams.has('q')){",
+  "u.searchParams.delete('q');var o={};o[k]=u.href;w.gtag('set',o)}}catch(e){}};",
+  "s('page_location',location.href);s('page_referrer',document.referrer);",
   `var c=null;try{var m=document.cookie.match(/(?:^|; )${CONSENT_COOKIE}=([^;]*)/);`,
   'if(m)c=JSON.parse(decodeURIComponent(m[1]))}catch(e){}',
   `if(!c||c.v!==${CONSENT_VERSION}||c.a!==1)return;`,

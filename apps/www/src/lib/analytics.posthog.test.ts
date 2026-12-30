@@ -39,7 +39,11 @@ const setupBrowser = (analytics: boolean) => {
     location: { href: 'https://example.test/', pathname: '/' },
   });
   vi.stubGlobal('window', fakeWindow);
-  vi.stubGlobal('document', { cookie: consentCookie(analytics), title: 'T' });
+  vi.stubGlobal('document', {
+    cookie: consentCookie(analytics),
+    title: 'T',
+    referrer: '',
+  });
 };
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -89,5 +93,32 @@ describe('initPostHog consent handling', () => {
     expect(posthogStub.init).not.toHaveBeenCalled();
     expect(posthogStub.opt_in_capturing).not.toHaveBeenCalled();
     expect(posthogStub.capture).not.toHaveBeenCalled();
+  });
+});
+
+describe('trackSearch', () => {
+  beforeEach(() => vi.resetModules());
+  afterEach(() => vi.unstubAllGlobals());
+
+  const search = { query: ' SBOM ', category: '', results: 3 };
+  const searches = () =>
+    (
+      window as { dataLayer?: { event?: string; search_term?: string }[] }
+    ).dataLayer?.filter((entry) => entry.event === 'search') ?? [];
+
+  it('keeps nothing of a search made before consent', async () => {
+    setupBrowser(false);
+    const { trackSearch } = await import('./analytics');
+    trackSearch(search);
+    expect(searches()).toHaveLength(0);
+  });
+
+  it('records a search once, and never an email address', async () => {
+    setupBrowser(true);
+    const { trackSearch } = await import('./analytics');
+    trackSearch(search);
+    trackSearch(search);
+    trackSearch({ ...search, query: 'me@example.test' });
+    expect(searches().map((entry) => entry.search_term)).toEqual(['sbom']);
   });
 });

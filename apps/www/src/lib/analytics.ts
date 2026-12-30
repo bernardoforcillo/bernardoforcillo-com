@@ -1,4 +1,4 @@
-import type { PostHog } from 'posthog-js';
+import type { CaptureResult, PostHog } from 'posthog-js';
 import { CONSENT_CHANGE_EVENT, readConsent } from './consent';
 
 /**
@@ -102,10 +102,32 @@ const SEARCH_PARAM = 'q';
 
 /** An address without the words searched for. */
 export const withoutSearch = (href: string): string => {
+  // Not an address: empty, or PostHog's "$direct".
+  if (!URL.canParse(href)) return href;
   const url = new URL(href);
   if (!url.searchParams.has(SEARCH_PARAM)) return href;
   url.searchParams.delete(SEARCH_PARAM);
   return url.href;
+};
+
+const REFERRER_KEYS = [
+  '$referrer',
+  '$initial_referrer',
+  '$session_entry_referrer',
+];
+
+/** PostHog masks the address of the page by itself, but not where it came from. */
+export const cleanReferrers = (
+  event: CaptureResult | null,
+): CaptureResult | null => {
+  for (const props of [event?.properties, event?.$set, event?.$set_once]) {
+    for (const key of REFERRER_KEYS) {
+      if (typeof props?.[key] === 'string') {
+        props[key] = withoutSearch(props[key]);
+      }
+    }
+  }
+  return event;
 };
 
 /** Builds the dataLayer entry for an event, with every known key present. */
@@ -146,7 +168,10 @@ export const track = (event: AnalyticsEvent, params: Params = {}): void => {
   const w = window as AnalyticsWindow;
   w.dataLayer = w.dataLayer || [];
   // Google's tags otherwise read the address of the page by themselves.
-  w.gtag?.('set', { page_location: withoutSearch(w.location.href) });
+  w.gtag?.('set', {
+    page_location: withoutSearch(w.location.href),
+    page_referrer: withoutSearch(document.referrer),
+  });
   w.dataLayer.push(toDataLayerEntry(event, params));
   sendToPostHog(event, params);
 };
@@ -167,13 +192,15 @@ let lastSearch = '';
 
 /**
  * Records what was searched on the blog, once in a row for the same words.
- * An email address is never recorded: it is not a search, but a slip.
+ * An email address is never recorded: it is not a search, but a slip. Nor is
+ * anything before consent: the dataLayer would hand it over once accepted.
  */
 export const trackSearch = ({
   query,
   category,
   results,
 }: { query: string; category: string; results: number }): void => {
+  if (readConsent()?.analytics !== true) return;
   const term = query.trim().toLowerCase().slice(0, 100);
   if (!term || term.includes('@') || term === lastSearch) return;
   lastSearch = term;
@@ -221,6 +248,7 @@ const loadPostHog = async (
       // Masks the words searched for in addresses, recordings included.
       mask_personal_data_properties: true,
       custom_personal_data_properties: [SEARCH_PARAM],
+      before_send: cleanReferrers,
     });
     // A visitor who withdrew once and accepts again was stored as opted out.
     if (instance.get_explicit_consent_status() !== 'granted') {

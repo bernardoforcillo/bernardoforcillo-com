@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { contentFromPath, toDataLayerEntry, withoutSearch } from './analytics';
+import {
+  cleanReferrers,
+  contentFromPath,
+  toDataLayerEntry,
+  withoutSearch,
+} from './analytics';
 
 describe('contentFromPath', () => {
   it.each([
@@ -73,7 +78,24 @@ describe('withoutSearch', () => {
       'https://example.test/?utm_source=a%20b',
       'https://example.test/?utm_source=a%20b',
     ],
+    ['$direct', '$direct'],
+    ['', ''],
   ])('cleans %s', (href, expected) => {
     expect(withoutSearch(href)).toBe(expected);
+  });
+});
+
+describe('cleanReferrers', () => {
+  it('takes the search out wherever PostHog keeps a referrer', () => {
+    const from = 'https://example.test/blog?q=secret';
+    const cleaned = cleanReferrers({
+      uuid: '1',
+      event: '$pageview',
+      properties: { $referrer: from, $session_entry_referrer: from },
+      $set: { $referrer: from },
+      $set_once: { $initial_referrer: from },
+    });
+    expect(JSON.stringify(cleaned)).not.toContain('secret');
+    expect(cleaned?.properties.$referrer).toBe('https://example.test/blog');
   });
 });
