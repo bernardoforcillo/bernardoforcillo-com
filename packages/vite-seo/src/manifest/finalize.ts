@@ -7,7 +7,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { type Page, scanPage } from '../core/page';
 import { type Site, loadSite } from '../core/site';
-import { ownLastmod, sitemapFiles } from '../generate/sitemap';
+import { type PageDates, ownLastmod, sitemapFiles } from '../generate/sitemap';
 import type { MetadataRoute } from '../types';
 import type { ManifestInputs } from './collect';
 import { decode, hostKey, notFoundFile } from './hosts';
@@ -102,9 +102,10 @@ function setLastmod(
   entries: Entry[],
   inputs: ManifestInputs,
   content: Record<string, string>,
+  pages?: PageDates,
 ): void {
   const { trailingSlash, staticLastmod } = inputs.options;
-  const sources = { explicit: inputs.lastmod, content };
+  const sources = { explicit: inputs.lastmod, content, pages };
   const ignore = trailingSlash === 'ignore';
   const routes = entries.map(({ route }) => route);
   const own = new Map(
@@ -317,10 +318,11 @@ export function manifestOf(
   inputs: ManifestInputs,
   content: Record<string, string>,
   warn: Warn,
+  pages?: PageDates,
 ): ManifestOutput {
   const notFound = notFoundFile(site.files, inputs.options.notFound);
   const entries = staticRoutes(site, inputs, notFound);
-  setLastmod(entries, inputs, content);
+  setLastmod(entries, inputs, content, pages);
   const routes = entries.map(({ route }) => route);
   checkRedirects(routes, inputs);
   warnOmitted(routes, inputs, notFound, warn);

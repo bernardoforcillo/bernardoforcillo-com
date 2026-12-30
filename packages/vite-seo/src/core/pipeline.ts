@@ -29,7 +29,12 @@ import {
   type RobotsSwitches,
   robotsTxt,
 } from '../generate/robots';
-import { ownLastmod, sitemapFiles } from '../generate/sitemap';
+import {
+  type PageDates,
+  ownLastmod,
+  pageDate,
+  sitemapFiles,
+} from '../generate/sitemap';
 import { INPUTS_FILE, type ManifestInputs } from '../manifest/collect';
 import {
   MANIFEST_FILE,
@@ -105,9 +110,10 @@ const customRobots = (robots: RobotsSwitches) =>
 function plainSitemap(
   site: Site,
   content: Record<string, string>,
+  dates: PageDates,
 ): { files: Map<string, string>; listed: Set<string> } {
   const pages = site.pages.filter((page) => completable(site, page));
-  const sources = { explicit: {}, content };
+  const sources = { explicit: {}, content, pages: dates };
   const ignoreSlash = site.trailingSlash === 'ignore';
   const urls = pages.map((page) => {
     const url = pageUrl(site, page.path);
@@ -171,7 +177,8 @@ export async function runPipeline(
   for (const message of copyNotices) notice(message);
   await writeGenerated(site, copies, options, shell, write, notice);
 
-  // Complete.
+  // Complete. A date it adds is not one the author gave the page.
+  const dates = new Map(site.pages.map((page) => [page, pageDate(page)]));
   const added: Addition[] = [];
   if (options.complete && !shell) {
     const copyOf = new Map(copies.map((copy) => [copy.path, copy.file]));
@@ -197,7 +204,13 @@ export async function runPipeline(
   // Manifest and sitemap.
   let listed: Set<string> | undefined;
   if (manifest) {
-    const result = manifestOf(site, manifest, options.contentLastmod, notice);
+    const result = manifestOf(
+      site,
+      manifest,
+      options.contentLastmod,
+      notice,
+      dates,
+    );
     for (const file of await writeManifest(site, result)) {
       site.files.add(file);
       written.add(file);
@@ -210,7 +223,7 @@ export async function runPipeline(
       .filter((route) => route.kind === 'dynamic')
       .map((route) => route.path);
   } else if (!site.files.has(SITEMAP_FILE)) {
-    const sitemap = plainSitemap(site, options.contentLastmod);
+    const sitemap = plainSitemap(site, options.contentLastmod, dates);
     refuseForeign(site, sitemap.files.keys());
     for (const [file, xml] of sitemap.files) await write(file, xml);
     listed = sitemap.listed;

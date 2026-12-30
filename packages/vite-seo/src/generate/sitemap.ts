@@ -12,7 +12,11 @@ export type LastmodSources = {
   explicit: Record<string, string>;
   /** Page path to the date of its content source. */
   content: Record<string, string>;
+  /** The `pageDate` of each page before completion, which may add one. */
+  pages?: PageDates;
 };
+
+export type PageDates = ReadonlyMap<Page, string | undefined>;
 
 /** When the page says it was last changed, else published. */
 export function pageDate(page: Page): string | undefined {
@@ -41,7 +45,7 @@ export function ownLastmod(
     paths.map((p) => dates[p]).find((date) => date !== undefined);
   return (
     dateIn(sources.explicit, ignoreSlash ? slashForms(path) : [path]) ??
-    pageDate(page) ??
+    (sources.pages?.has(page) ? sources.pages.get(page) : pageDate(page)) ??
     // An adapter does not know the site's trailing slash policy.
     dateIn(sources.content, slashForms(path))
   );

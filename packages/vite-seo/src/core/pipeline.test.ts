@@ -196,6 +196,24 @@ describe('runPipeline', { timeout: 30000 }, () => {
     expect(notices).toContain('robots.txt already in the build is kept');
   });
 
+  it('a date that completion adds does not outrank the content date', async () => {
+    const post = correctPage('/post', {
+      jsonLd: { '@type': 'BlogPosting', '@id': `${ORIGIN}/post#article` },
+      body: '<time datetime="2024-01-01">1 January 2024</time>',
+    });
+    const options = { contentLastmod: { '/post': '2026-06-06' } };
+    for (const start of [run, withoutManifest]) {
+      const dist = await dir({ 'post/index.html': post });
+      await start(dist, options);
+      expect(await read(dist, 'post/index.html')).toContain(
+        '"datePublished":"2024-01-01"',
+      );
+      expect(await read(dist, 'sitemap.xml')).toContain(
+        '<lastmod>2026-06-06</lastmod>',
+      );
+    }
+  });
+
   it('writes nothing for the outputs turned off', async () => {
     const dist = await dir(files());
     const before = await read(dist, 'index.html');
