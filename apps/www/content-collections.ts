@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { z } from 'zod';
 import { splitBlogPath } from './src/content/lib';
+import { rehypeArticle } from './src/content/rehype-article';
 import { remarkHeadingIds } from './src/content/remark-heading-ids';
 import { remarkTikz } from './src/content/remark-tikz';
 
@@ -26,7 +27,13 @@ const markdownOptions: MarkdownOptions = {
   allowDangerousHtml: true,
   rehypePlugins: [
     rehypeKatex,
-    [rehypeShiki, { theme: 'github-dark-high-contrast' }],
+    [
+      rehypeShiki,
+      {
+        themes: { light: 'github-light-default', dark: 'github-dark-default' },
+      },
+    ],
+    rehypeArticle,
   ],
 };
 

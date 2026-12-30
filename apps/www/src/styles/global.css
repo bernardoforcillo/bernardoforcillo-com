@@ -360,6 +360,77 @@
   color: var(--color-deep-blue-900);
 }
 
+/* Articles: what `rehypeArticle` wraps around tables, code and takeaways. */
+.table-scroll {
+  overflow-x: auto;
+  border-radius: 4px;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--color-azure-radiance-700);
+  outline-offset: 4px;
+}
+.takeaways {
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  background-color: var(--color-deep-blue-50);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.takeaways ul {
+  margin-top: 0.75rem;
+}
+.code-block {
+  position: relative;
+}
+/* The theme's own background would be a box in the box. */
+.code-block pre.shiki {
+  background-color: var(--color-deep-blue-50) !important;
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark) !important;
+}
+.code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background-color: var(--color-deep-blue-50);
+  color: var(--color-deep-blue-600);
+  cursor: pointer;
+}
+[data-live] .code-copy {
+  display: grid;
+}
+.code-copy:hover {
+  background-color: var(--color-deep-blue-100);
+  color: var(--color-deep-blue-900);
+}
+.code-copy:focus-visible {
+  outline: 2px solid var(--color-azure-radiance-700);
+  outline-offset: 2px;
+}
+.code-copy svg {
+  grid-area: 1 / 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.code-copy-done,
+.code-copy.copied .code-copy-idle {
+  visibility: hidden;
+}
+.code-copy.copied .code-copy-done {
+  visibility: visible;
+  color: var(--color-azure-radiance-700);
+}
+
 /* Hero illustrations. At rest each drawing is complete, so nothing is lost
    without motion; two passes of 2.4s, staggered along the sentence. */
 .inline-accent-amber svg {

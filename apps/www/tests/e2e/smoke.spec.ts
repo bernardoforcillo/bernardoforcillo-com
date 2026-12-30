@@ -544,3 +544,70 @@ test('the project demos show the right command and route', async ({ page }) => {
   await page.getByText('/users/me', { exact: true }).click();
   await expect(match).toHaveText('app.GET("/users/me", currentUser)');
 });
+
+test('an article shows its contents and follows the reader', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/blog/security/cra-engineering');
+  const outline = page.getByRole('navigation', { name: 'On this page' });
+  await expect(outline).toHaveCount(1);
+  const link = outline.getByRole('link', { name: 'AI components' });
+  await expect(link).not.toHaveAttribute('aria-current');
+  await link.click();
+  await expect(page).toHaveURL(/#/);
+  await expect(link).toHaveAttribute('aria-current', 'location');
+  await expect(outline.locator('[aria-current]')).toHaveCount(1);
+  await expect(
+    page.getByRole('heading', { name: 'AI components' }),
+  ).toBeInViewport();
+});
+
+test('an article fits a narrow screen, with its contents on request', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/blog/security/cra-engineering');
+  const link = page
+    .getByRole('navigation', { name: 'On this page' })
+    .getByRole('link', { name: 'AI components' });
+  await expect(link).toBeHidden();
+  await page.locator('summary', { hasText: 'On this page' }).click();
+  await expect(link).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+
+for (const path of ['/blog/security/cra-engineering', '/projects/ward']) {
+  test(`the code on ${path} copies on click`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(path);
+    await page
+      .getByRole('button', { name: 'Close and continue without accepting' })
+      .click();
+    const block = page.locator('.code-block').first();
+    await block.locator('.code-copy').click();
+    await expect(page.getByText('Code copied')).toBeAttached();
+    const code = (await block.locator('pre').textContent())?.trimEnd();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied.replaceAll('\r\n', '\n')).toBe(code);
+  });
+}
+
+test('an article leads to the next one in its guide', async ({ page }) => {
+  await page.goto('/blog/security/cra-engineering');
+  const next = page.getByRole('region', { name: 'Next in the guide' });
+  const title = await next.getByRole('heading', { level: 3 }).innerText();
+  await next.getByRole('heading', { level: 3 }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: title }),
+  ).toBeVisible();
+});
+
+test('a topic of an article searches the blog', async ({ page }) => {
+  await page.goto('/blog/security/cra-engineering');
+  await page.getByRole('link', { name: 'sbom', exact: true }).click();
+  await expect(page).toHaveURL(/\/blog\?q=sbom$/);
+  await expect(page.getByLabel('Search articles')).toHaveValue('sbom');
+});

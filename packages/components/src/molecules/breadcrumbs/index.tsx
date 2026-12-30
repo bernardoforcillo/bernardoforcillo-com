@@ -12,11 +12,17 @@ type Props = {
   Link: LinkComponent;
   /** The trail below Home; the last item is the current page. */
   trail: Crumb[];
+  /** Leaves the current page to screen readers, above its own title. */
+  hideCurrent?: boolean;
 };
 
 const CRUMB_CLASS = `rounded-sm text-deep-blue-600 underline-offset-4 hover:text-deep-blue-900 hover:underline ${FOCUS_RING}`;
 
-export const Breadcrumbs: FC<Props> = ({ Link, trail }) => {
+export const Breadcrumbs: FC<Props> = ({
+  Link,
+  trail,
+  hideCurrent = false,
+}) => {
   const crumbs: Crumb[] = [{ name: 'Home', path: '/' }, ...trail];
 
   return (
@@ -25,7 +31,12 @@ export const Breadcrumbs: FC<Props> = ({ Link, trail }) => {
         {crumbs.map((crumb, index) => {
           const isCurrent = index === crumbs.length - 1;
           return (
-            <li key={crumb.path} className='flex items-center gap-2'>
+            <li
+              key={crumb.path}
+              className={
+                isCurrent && hideCurrent ? 'sr-only' : 'flex items-center gap-2'
+              }
+            >
               {isCurrent ? (
                 <span aria-current='page' className='text-deep-blue-900'>
                   {crumb.name}
@@ -41,9 +52,11 @@ export const Breadcrumbs: FC<Props> = ({ Link, trail }) => {
                   >
                     {crumb.name}
                   </Link>
-                  <span aria-hidden='true' className='text-deep-blue-300'>
-                    /
-                  </span>
+                  {hideCurrent && index === crumbs.length - 2 ? null : (
+                    <span aria-hidden='true' className='text-deep-blue-300'>
+                      /
+                    </span>
+                  )}
                 </>
               )}
             </li>
