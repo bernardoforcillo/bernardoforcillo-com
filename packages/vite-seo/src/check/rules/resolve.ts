@@ -32,7 +32,10 @@ export function ownPaths(site: Site, page: SitePage, href: string): string[] {
 /** The URL that relative URLs and `@id`s of `page` are resolved against. */
 export function documentUrl(site: Site, page: SitePage): URL {
   const url = new URL(pageUrl(site, page.path));
-  return page.base ? new URL(page.base, url) : url;
+  // As browsers do, a <base href> that is no URL is ignored.
+  return page.base && URL.canParse(page.base, url)
+    ? new URL(page.base, url)
+    : url;
 }
 
 /** `id` as an absolute URL, or as written if it is none. */

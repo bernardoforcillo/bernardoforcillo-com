@@ -101,6 +101,18 @@ describe('completePage', () => {
     expect(unchanged).toEqual({ added: [], notices: [] });
   });
 
+  it('ignores a <base href> that is no URL', () => {
+    const html = BARE.replace('<head>', '<head><base href="http://">');
+    const { page, added } = complete(
+      correctSite({ '/bare': html }),
+      '/bare',
+      html,
+    );
+    expect(page.base).toBe('http://');
+    expect(page.canonical).toBe('https://example.com/bare');
+    expect(added.map((a) => a.kind)).toContain('fields');
+  });
+
   it('adds nothing the structured data rules report', () => {
     const site = correctSite({ '/bare': BARE });
     for (const page of site.pages) completePage(site, page, BARE, opts);
