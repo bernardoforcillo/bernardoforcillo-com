@@ -18,7 +18,13 @@ import { type PageDates, ownLastmod, sitemapFiles } from '../generate/sitemap';
 import type { MetadataRoute } from '../types';
 import type { ManifestInputs } from './collect';
 import { decode, hostKey, notFoundFile } from './hosts';
-import { matchPattern, normalizePath, slashForms, underBase } from './path';
+import {
+  insideBuild,
+  matchPattern,
+  normalizePath,
+  slashForms,
+  underBase,
+} from './path';
 import type { SiteManifest, SiteRedirect, SiteRoute } from './types';
 
 export const MANIFEST_FILE = 'site-manifest.json';
@@ -315,6 +321,8 @@ export async function replaceFile(
   file: string,
   body: string,
 ): Promise<void> {
+  if (!insideBuild(file))
+    throw new Error(`vite-seo: "${file}" is outside the build`);
   for (const sibling of [`${file}.br`, `${file}.gz`])
     if (site.files.delete(sibling))
       await rm(join(site.dist, sibling), { force: true });

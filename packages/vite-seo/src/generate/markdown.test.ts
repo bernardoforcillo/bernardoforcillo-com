@@ -58,6 +58,32 @@ describe('markdownCopies', () => {
     ]);
   });
 
+  it('drops a source whose file is outside the build', () => {
+    const outside = [
+      '../x.md',
+      'blog/../../x.md',
+      '..\\x.md',
+      '/x.md',
+      '\\\\host\\x.md',
+      'C:/x.md',
+    ];
+    const { copies, notices } = markdownCopies(
+      siteFixture({}),
+      [
+        ...outside.map((file, i) => ({ ...source(`/p${i}`), file })),
+        { ...source('/ok'), file: 'blog/a..b.md' },
+      ],
+      { fromHtml: false },
+    );
+    expect(copies.map((copy) => copy.file)).toEqual(['blog/a..b.md']);
+    expect(notices.slice(0, outside.length)).toEqual(
+      outside.map(
+        (file, i) =>
+          `markdown source for /p${i} from content dropped: its file "${file}" is outside the build`,
+      ),
+    );
+  });
+
   it('keeps the first of two sources for a page', () => {
     const site = siteFixture(
       { '/a/': page('A', post) },

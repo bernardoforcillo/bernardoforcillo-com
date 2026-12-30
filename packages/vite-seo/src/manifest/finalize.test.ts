@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { XMLParser } from 'fast-xml-parser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadSite } from '../core/site';
 import type { ManifestInputs } from './collect';
-import { finalizeManifest } from './finalize';
+import { finalizeManifest, replaceFile } from './finalize';
 import type { SiteRoute } from './types';
 
 const fixture = fileURLToPath(new URL('__fixtures__/dist', import.meta.url));
@@ -454,4 +455,11 @@ describe('finalizeManifest', () => {
       [['de', 'https://example.com/de/blog']],
     ]);
   });
+});
+
+it('replaceFile refuses a file outside the build', async () => {
+  const site = await loadSite(dist, { origin: 'https://example.com' });
+  await expect(replaceFile(site, '../escaped.md', 'x')).rejects.toThrow(
+    'vite-seo: "../escaped.md" is outside the build',
+  );
 });

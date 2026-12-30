@@ -4,7 +4,7 @@ import type { MarkdownSource } from '../core/adapter';
 import { markdownDocument } from '../core/markdown';
 import { type Site, type SitePage, keyPolicy } from '../core/site';
 import { decode } from '../manifest/hosts';
-import { normalizePath } from '../manifest/path';
+import { insideBuild, normalizePath } from '../manifest/path';
 
 export type MarkdownCopy = {
   /** The path of the page. */
@@ -64,11 +64,14 @@ export function markdownCopies(
     );
     const page = site.byPath.get(path);
     const first = supplied.get(path);
+    const file = source.file ?? markdownFile(path);
     const reason = (page ? page.notFound : /^\/404\/?$/.test(path))
       ? 'the 404 page'
       : !page && !source.file
         ? 'not a page of the build'
-        : first && `${first.from} already supplies it`;
+        : !insideBuild(file)
+          ? `its file "${file}" is outside the build`
+          : first && `${first.from} already supplies it`;
     if (reason) {
       notices.push(
         `markdown source for ${source.path} from ${source.from} dropped: ${reason}`,
@@ -79,7 +82,7 @@ export function markdownCopies(
     supplied.set(path, source);
     candidates.push({
       path,
-      file: source.file ?? markdownFile(path),
+      file,
       body: source.body,
       source: 'adapter',
     });

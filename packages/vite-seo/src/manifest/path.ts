@@ -73,3 +73,10 @@ export function underBase(path: string, base: string): string | undefined {
   if (path === base) return '/';
   return path.startsWith(`${base}/`) ? path.slice(base.length) : undefined;
 }
+
+/**
+ * Whether a file name stays inside the build, on every system: no `..`, no
+ * absolute path and no drive letter.
+ */
+export const insideBuild = (file: string): boolean =>
+  !/^([\\/]|[a-z]:)/i.test(file) && !file.split(/[\\/]/).includes('..');
