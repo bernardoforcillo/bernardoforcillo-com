@@ -9,10 +9,10 @@ export const ClosingCtaSection = () => (
     className='mx-6 mt-10 py-10 sm:mx-10'
   >
     <div className='mx-auto max-w-[740px] text-center'>
-      <h2 className='text-xl font-semibold tracking-tight text-balance'>
+      <h2 className='text-[clamp(1.6rem,6.4vw,2.25rem)] font-medium leading-[1.14] tracking-[-0.03em] text-balance'>
         Let’s work together.
       </h2>
-      <p className='mx-auto mt-3 max-w-[42ch] text-sm leading-6 text-deep-blue-600'>
+      <p className='mx-auto mt-3 max-w-[42ch] text-base leading-relaxed text-deep-blue-600'>
         I enjoy ambitious technical problems and conversations about what comes
         next.
       </p>

@@ -1,26 +1,19 @@
 import { FOCUS_RING } from '@monorepo/components';
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight, Box } from 'lucide-react';
-import type { ComponentType } from 'react';
 import type { projects } from '~/content';
 import { PROJECT_ROWS } from '~/templates/home/featured-work-section';
-import { AmaroDemo } from '../amaro-demo';
-import { WardDemo } from '../ward-demo';
+import { PROJECT_DEMOS } from '../demos';
 import { projectFacts } from './facts';
 
 type Project = (typeof projects)[number];
-
-const DEMOS: Record<string, ComponentType | undefined> = {
-  ward: WardDemo,
-  amaro: AmaroDemo,
-};
 
 const LINK_CLASS = `group inline-flex min-h-6 items-center gap-1 rounded-sm font-medium text-deep-blue-900 hover:text-azure-radiance-700 ${FOCUS_RING}`;
 
 export const ProjectEntry = ({ project }: { project: Project }) => {
   const row = PROJECT_ROWS[project.projectSlug];
   const Icon = row?.icon ?? Box;
-  const Demo = DEMOS[project.projectSlug];
+  const Demo = PROJECT_DEMOS[project.projectSlug];
   const name = row?.name ?? project.title;
   const titleId = `project-${project.projectSlug}`;
 

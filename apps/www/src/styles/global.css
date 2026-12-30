@@ -243,7 +243,8 @@
     transition: none;
   }
 }
-.bio {
+.bio,
+.statement {
   display: grid;
   gap: 0.9em;
   font-size: clamp(1.5rem, 6.2vw, 2rem);
@@ -301,18 +302,18 @@
   }
 }
 
-/* Blog. A guide opens in place, with the same plus as the biography. */
-.guide {
+/* A row that opens in place, with the same plus as the biography. */
+.disclosure {
   /* biome-ignore lint/correctness/noUnknownProperty: animates to height auto. */
   interpolate-size: allow-keywords;
 }
-.guide summary {
+.disclosure summary {
   list-style: none;
 }
-.guide summary::-webkit-details-marker {
+.disclosure summary::-webkit-details-marker {
   display: none;
 }
-.guide-mark {
+.disclosure-mark {
   width: 14px;
   height: 14px;
   fill: none;
@@ -320,26 +321,26 @@
   stroke-width: 1.4;
   stroke-linecap: round;
 }
-.guide-bar {
+.disclosure-bar {
   transform-origin: center;
 }
-.guide[open] .guide-mark {
+.disclosure[open] .disclosure-mark {
   rotate: 180deg;
 }
-.guide[open] .guide-bar {
+.disclosure[open] .disclosure-bar {
   transform: scaleY(0);
 }
-.guide summary:hover .guide-mark {
+.disclosure summary:hover .disclosure-mark {
   color: var(--color-deep-blue-900);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .guide-mark {
+  .disclosure-mark {
     transition: rotate 260ms var(--ease-out-quart);
   }
-  .guide-bar {
+  .disclosure-bar {
     transition: transform 260ms var(--ease-out-quart);
   }
-  .guide::details-content {
+  .disclosure::details-content {
     height: 0;
     overflow: clip;
     /* The hover of a row reaches into the gutter. */
@@ -348,7 +349,7 @@
     transition: height 320ms var(--ease-out-quart), opacity 200ms,
       content-visibility 320ms allow-discrete;
   }
-  .guide[open]::details-content {
+  .disclosure[open]::details-content {
     height: auto;
     opacity: 1;
   }

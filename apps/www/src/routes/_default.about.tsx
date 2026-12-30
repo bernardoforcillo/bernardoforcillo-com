@@ -1,35 +1,14 @@
-import { FOCUS_RING } from '@monorepo/components';
 import { createFileRoute } from '@tanstack/react-router';
 import { GraduationCap } from 'lucide-react';
-import GithubIcon from '~/assets/icons/github-mark';
-import LinkedinMark from '~/assets/icons/linkedin-mark';
-import XMark from '~/assets/icons/x-mark';
 import { buildProfilePageJsonLd, pageHead } from '~/lib/seo';
 import { TelescopicBio } from '~/templates/about/telescopic-bio';
 import { ClosingCtaSection } from '~/templates/home/closing-cta-section';
 import { ExperienceList } from '~/templates/home/experience-section';
 import { ROW_CLASS } from '~/templates/home/row-list';
+import { ProfileLinks } from '~/templates/ui/profile-links';
 
 // Kept as-is: the document description is part of the SEO parity baseline.
 const DESCRIPTION = 'About Bernardo';
-
-const PROFILES = [
-  {
-    label: 'GitHub',
-    href: 'https://github.com/bernardoforcillo',
-    icon: <GithubIcon aria-hidden='true' className='size-4.5' />,
-  },
-  {
-    label: 'LinkedIn',
-    href: 'https://linkedin.com/in/bernardoforcillo',
-    icon: <LinkedinMark aria-hidden='true' className='size-4.5' />,
-  },
-  {
-    label: 'X',
-    href: 'https://x.com/bernforcillo',
-    icon: <XMark aria-hidden='true' className='size-4' />,
-  },
-];
 
 export const Route = createFileRoute('/_default/about')({
   head: () =>
@@ -54,21 +33,7 @@ function AboutPage() {
             height={460}
             className='about-portrait size-28 rounded-[28px] object-cover sm:size-32'
           />
-          <ul className='-mr-2.5 flex' aria-label='My profiles'>
-            {PROFILES.map((profile) => (
-              <li key={profile.href}>
-                <a
-                  href={profile.href}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  aria-label={profile.label}
-                  className={`pressable inline-flex size-10 items-center justify-center rounded-full text-deep-blue-600 hover:bg-deep-blue-100 hover:text-deep-blue-900 ${FOCUS_RING}`}
-                >
-                  {profile.icon}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <ProfileLinks />
         </header>
 
         <TelescopicBio />

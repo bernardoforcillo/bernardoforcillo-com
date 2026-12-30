@@ -177,7 +177,9 @@ test('the Notes page shows whole notes', async ({ page }) => {
 
 test('a guide opens in place into its articles', async ({ page }) => {
   await page.goto('/blog');
-  const guide = page.locator('details.guide').first();
+  const guide = page
+    .locator('section[aria-labelledby="guides"] details')
+    .first();
   const article = guide.locator('ol a').first();
   await expect(article).toBeHidden();
   await guide.locator('summary').click();
@@ -433,6 +435,21 @@ test('reduced motion leaves the introduction still', async ({ page }) => {
       .locator('.accent-caret')
       .evaluate((element) => getComputedStyle(element).animationName),
   ).toBe('none');
+});
+
+test('a project on the home page opens in place, ready to try', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const ward = page
+    .getByRole('region', { name: 'Selected work' })
+    .locator('details')
+    .filter({ hasText: 'Ward' });
+  await expect(ward.locator('code')).toBeHidden();
+  await ward.locator('summary').click();
+  await expect(ward.locator('code')).toContainText('ward scan');
+  await ward.getByRole('link', { name: 'More about Ward' }).click();
+  await expect(page).toHaveURL(/\/projects\/ward$/);
 });
 
 test('the footer shows the local time in Pisa', async ({ page }) => {

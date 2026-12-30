@@ -7,7 +7,6 @@ import {
   pageHead,
 } from '~/lib/seo';
 import { ClosingCtaSection } from '~/templates/home/closing-cta-section';
-import { ExperienceSection } from '~/templates/home/experience-section';
 import { FeaturedWorkSection } from '~/templates/home/featured-work-section';
 import { HeroSection } from '~/templates/home/hero-section';
 import { LatestWritingSection } from '~/templates/home/latest-writing-section';
@@ -28,10 +27,8 @@ function HomePage() {
   return (
     <>
       <HeroSection />
-      <ExperienceSection />
       <FeaturedWorkSection projects={projects} />
       <PracticeSection />
-
       <LatestWritingSection items={latestWriting} />
       <ClosingCtaSection />
     </>

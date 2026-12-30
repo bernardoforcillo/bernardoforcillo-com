@@ -5,7 +5,7 @@ import { ROW_CLASS, RowList } from '../row-list';
 
 const LOGOS = { ganiga: GanigaMark };
 
-/** Also on the About page. */
+/** Where I work; on the home and About pages. */
 export const ExperienceList = () => (
   <RowList
     rows={EXPERIENCE.map((item) => {
@@ -36,19 +36,4 @@ export const ExperienceList = () => (
       };
     })}
   />
-);
-
-export const ExperienceSection = () => (
-  <section
-    aria-labelledby='experience-title'
-    className='px-6 py-10 sm:px-10 sm:py-12'
-  >
-    <h2
-      id='experience-title'
-      className='mb-5 text-base font-semibold tracking-tight'
-    >
-      Experience
-    </h2>
-    <ExperienceList />
-  </section>
 );

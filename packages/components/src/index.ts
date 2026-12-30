@@ -17,7 +17,6 @@ export { Introduction } from './organisms/introduction';
 export { Callout } from './organisms/callout';
 export { FeatureGrid } from './organisms/feature-grid';
 export { EditorialList } from './organisms/editorial-list';
-export { ReadingList } from './organisms/reading-list';
 export { ArticleActions } from './organisms/article-actions';
 export { PageHeader } from './molecules/page-header';
 export { PROSE_CLASS_NAME, Prose } from './molecules/prose';

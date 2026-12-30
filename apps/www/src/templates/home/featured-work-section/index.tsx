@@ -7,8 +7,9 @@ import {
   Network,
   ShieldCheck,
 } from 'lucide-react';
+import { PROJECT_DEMOS } from '~/templates/projects/demos';
+import { Disclosure } from '~/templates/ui/disclosure';
 import { featuredProjects } from '../featured';
-import { ROW_CLASS, RowList } from '../row-list';
 
 type FeaturedProject = {
   projectSlug: string;
@@ -46,7 +47,7 @@ export const FeaturedWorkSection = ({
       aria-label='Selected work'
       className='px-6 py-10 sm:px-10 sm:py-12'
     >
-      <div className='mb-5 flex items-center justify-between gap-4'>
+      <div className='mb-2 flex items-center justify-between gap-4'>
         <h2 className='text-base font-semibold tracking-tight'>
           Selected work
         </h2>
@@ -58,41 +59,44 @@ export const FeaturedWorkSection = ({
           <ArrowUpRight size={14} className='arrow-nudge' aria-hidden='true' />
         </Link>
       </div>
-      <RowList
-        rows={featuredProjects(projects).map((project) => {
+      <div className='divide-y divide-deep-blue-200'>
+        {featuredProjects(projects).map((project) => {
           const row = PROJECT_ROWS[project.projectSlug];
           const Icon = row?.icon ?? Box;
-          return {
-            key: project.projectSlug,
-            content: (
-              <Link
-                to='/projects/$projectSlug'
-                params={{ projectSlug: project.projectSlug }}
-                className={`${ROW_CLASS} ${FOCUS_RING}`}
-              >
+          const Demo = PROJECT_DEMOS[project.projectSlug];
+          const name = row?.name ?? project.title;
+          return (
+            <Disclosure
+              key={project.projectSlug}
+              title={name}
+              text={row?.summary ?? project.description}
+              icon={
                 <span
-                  className={`flex size-11 items-center justify-center rounded-xl ${row?.tile ?? 'project-icon-amaro'}`}
+                  className={`flex size-13 shrink-0 items-center justify-center rounded-2xl ${row?.tile ?? 'project-icon-amaro'}`}
                 >
-                  <Icon size={22} strokeWidth={1.7} aria-hidden='true' />
+                  <Icon size={25} strokeWidth={1.6} aria-hidden='true' />
                 </span>
-                <div className='min-w-0'>
-                  <h3 className='w-fit text-base font-medium tracking-tight'>
-                    {row?.name ?? project.title}
-                  </h3>
-                  <p className='text-[15px] leading-normal text-deep-blue-600'>
-                    {row?.summary ?? project.description}
-                  </p>
-                </div>
-                <ArrowUpRight
-                  size={16}
-                  aria-hidden='true'
-                  className='arrow-nudge shrink-0 text-deep-blue-400 group-hover:text-azure-radiance-700'
-                />
-              </Link>
-            ),
-          };
+              }
+            >
+              <div className='pt-1 pb-8'>
+                {Demo ? <Demo /> : null}
+                <Link
+                  to='/projects/$projectSlug'
+                  params={{ projectSlug: project.projectSlug }}
+                  className={`mt-5 inline-flex min-h-6 items-center gap-1 rounded-sm text-[15px] font-medium hover:text-azure-radiance-700 ${FOCUS_RING}`}
+                >
+                  More about {name}
+                  <ArrowUpRight
+                    size={15}
+                    className='arrow-nudge'
+                    aria-hidden='true'
+                  />
+                </Link>
+              </div>
+            </Disclosure>
+          );
         })}
-      />
+      </div>
     </section>
   );
 };
