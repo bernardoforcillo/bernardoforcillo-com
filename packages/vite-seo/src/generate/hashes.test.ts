@@ -52,4 +52,25 @@ describe('hashesJson', () => {
     expect(json.site).toBe('https://example.com/repo');
     expect(Object.keys(json.pages)).toEqual(['/', '/a%3Fb', '/blog/caf%C3%A9']);
   });
+
+  it('keeps the final slash of the own canonical, without a manifest', () => {
+    const canonical = (href: string) =>
+      `<html><head><link rel="canonical" href="${href}"></head><body>x</body></html>`;
+    const keys = (fromManifest: boolean) => {
+      const site = siteFixture(
+        {
+          '/': canonical('https://example.com/repo/'),
+          '/about': canonical('https://example.com/repo/about/'),
+          '/b': canonical('https://example.com/repo/b'),
+          '/copy': canonical('https://example.com/repo/about/'),
+          '/relative': canonical('/repo/relative/?x'),
+        },
+        { base: '/repo', fromManifest },
+      );
+      return Object.keys(JSON.parse(hashesJson(site, site.pages)).pages);
+    };
+    expect(keys(false)).toEqual(['/', '/about/', '/b', '/copy', '/relative/']);
+    // There `trailingSlash` says it, for the sitemap too.
+    expect(keys(true)).toEqual(['/', '/about', '/b', '/copy', '/relative']);
+  });
 });

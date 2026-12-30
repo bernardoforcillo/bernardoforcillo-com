@@ -1,6 +1,6 @@
 /** A hash of each page's text, to tell what changed between two releases. */
 import { createHash } from 'node:crypto';
-import { type Site, type SitePage, pageUrl } from '../core/site';
+import { type Site, type SitePage, pageUrl, publishedUrl } from '../core/site';
 
 export const HASHES_FILE = 'vite-seo.hashes.json';
 
@@ -15,9 +15,9 @@ export type Hashes = {
 
 export function hashesJson(site: Site, pages: SitePage[]): string {
   const url = pageUrl(site, '/').replace(/\/$/, '');
-  const entries = pages.map(({ path, mainText }): [string, string] => [
-    pageUrl(site, path).slice(url.length),
-    createHash('sha256').update(mainText).digest('hex'),
+  const entries = pages.map((page): [string, string] => [
+    publishedUrl(site, page).slice(url.length),
+    createHash('sha256').update(page.mainText).digest('hex'),
   ]);
   const hashes: Hashes = {
     version: 1,

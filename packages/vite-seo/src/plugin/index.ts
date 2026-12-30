@@ -32,6 +32,7 @@ import {
 import type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 import { MANIFEST_FILE } from '../manifest/finalize';
 import { decode } from '../manifest/hosts';
+import { normalizePath } from '../manifest/path';
 import type { PrerenderOptions as Prerender } from '../tanstack/prerender';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
 import { contentAdapterData, mergeAdapters } from './adapters';
@@ -342,9 +343,12 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         if (mode === 'build') throw err;
         degraded.push(msgOf(err));
       }
-      for (const page of routes?.pages ?? [])
-        if (!covered.has(page.url) && !pages.has(page.url))
-          pages.set(page.url, page);
+      for (const page of routes?.pages ?? []) {
+        // As the URLs of the content: "/about/" would name a file "about/.md".
+        const url = normalizePath(page.url);
+        if (!covered.has(url) && !pages.has(url))
+          pages.set(url, { ...page, url });
+      }
       for (const template of routes?.templates ?? [])
         if (!templates.has(template.path))
           templates.set(template.path, template);
@@ -754,6 +758,9 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         config.build.write !== false &&
         !config.build.watch;
       const runs = finishes && options.pipeline !== 'cli';
+      // What the pipeline needs is collected here also when finalize runs it.
+      const collects =
+        client && (runs || (ready && options.pipeline === 'cli'));
       const adapters = resolveAdapters();
       if (
         !find('sitemap') &&
@@ -764,7 +771,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         !options.content &&
         !options.manifest &&
         !adapters.some(({ routes }) => routes) &&
-        !(runs && client)
+        !collects
       ) {
         return;
       }
@@ -793,15 +800,14 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
           if (runs && /\.md$|^llms(-full)?\.txt$/.test(fileName)) continue;
           this.emitFile({ type: 'asset', fileName, source: body });
         }
-        const pipeline =
-          client && ready && (runs || options.pipeline === 'cli')
-            ? await collectPipeline(
-                adapters,
-                adapterContext(loader, 'build', warn),
-                context,
-                generated,
-              )
-            : undefined;
+        const pipeline = collects
+          ? await collectPipeline(
+              adapters,
+              adapterContext(loader, 'build', warn),
+              context,
+              generated,
+            )
+          : undefined;
         if (client && options.manifest !== false) {
           const inputs = await collectManifestInputs({
             siteUrl: options.siteUrl,

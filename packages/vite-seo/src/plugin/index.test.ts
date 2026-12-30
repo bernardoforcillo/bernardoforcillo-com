@@ -20,6 +20,7 @@ import {
 import type { Plugin, Rollup } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run as finalize } from '../bin/cli';
+import { HASHES_FILE } from '../generate/hashes';
 import { DEFAULT_ROBOTS, robotsTxt } from '../generate/robots';
 import { tanstack } from '../tanstack';
 import { prerenderRoutes } from '../tanstack/prerender';
@@ -1092,6 +1093,31 @@ export default {
     expect(exists('about.md')).toBe(true);
   }, 60000);
 
+  it('manifest: false hashes and lists slash URLs as published', async () => {
+    const slashed = page('About', '<a href="/">Home</a>').replace(
+      '</head>',
+      '<link rel="canonical" href="https://example.com/about/"></head>',
+    );
+    for (const kept of [true, false]) {
+      const urls = ['https://example.com/', 'https://example.com/about/'];
+      const { read } = await buildPages(
+        { ...withSite, manifest: false },
+        site({
+          'index.html': page('Home', '<a href="/about/">About</a>'),
+          'about/index.html': slashed,
+          ...(kept && {
+            'public/sitemap.xml': `<urlset>${urls.map((url) => `<url><loc>${url}</loc></url>`).join('')}</urlset>`,
+          }),
+        }),
+      );
+      expect(locs(read('sitemap.xml'))).toEqual(urls);
+      expect(Object.keys(JSON.parse(read(HASHES_FILE)).pages)).toEqual([
+        '/',
+        '/about/',
+      ]);
+    }
+  }, 60000);
+
   it('hands the content and llms.ts to the pipeline', async () => {
     const root = site({
       'index.html': page('Home', '<a href="/a">A</a>'),
@@ -1192,6 +1218,37 @@ export default {
       { path: '/', file: 'index.md' },
     ]);
     expect(pipeline.complete).toMatchObject({ graph: false, canonical: true });
+  }, 60000);
+
+  it("pipeline: 'cli' needs nothing but siteUrl", async () => {
+    // The sample of the readme.
+    const { outDir, read, exists } = await buildPages({
+      siteUrl: 'https://example.com',
+      pipeline: 'cli',
+    });
+    expect(exists('site-manifest.json')).toBe(false);
+    expect(await finalize(['finalize', outDir], () => undefined)).toBe(0);
+    expect(exists(INPUTS)).toBe(false);
+    expect(exists('site-manifest.json')).toBe(true);
+    expect(locs(read('sitemap.xml'))).toEqual([
+      'https://example.com/',
+      'https://example.com/about',
+    ]);
+  }, 60000);
+
+  it("pipeline: 'cli' runs an adapter that only collects", async () => {
+    const collect = async () => ({
+      markdown: [{ path: '/about', body: '# By the CMS\n', from: 'cms' }],
+      lastmod: { '/about': '2026-05-06' },
+    });
+    const { outDir, read } = await buildPages({
+      ...withSite,
+      pipeline: 'cli',
+      adapters: [{ name: 'cms', collect }],
+    });
+    expect(await finalize(['finalize', outDir], () => undefined)).toBe(0);
+    expect(read('about.md')).toBe('# By the CMS\n');
+    expect(read('sitemap.xml')).toContain('<lastmod>2026-05-06</lastmod>');
   }, 60000);
 
   describe('indexnow', () => {
@@ -1300,6 +1357,28 @@ describe('viteSeo adapters', () => {
     const { files } = await logged(site({ 'src/llms.ts': llmsTs }), {
       adapters: [{ name: 'x', routes: async () => ({ pages: [entry('/p')] }) }],
     });
+    expect(files.get('llms.txt')).toContain('(/p)');
+  }, 60000);
+
+  it('the page of an adapter may end with a slash', async () => {
+    const { files } = await logged(
+      site({
+        'src/llms.ts': llmsTs,
+        'content/a.md': '---\ntitle: A\n---\nFrom the source',
+      }),
+      {
+        content: { dir: 'content' },
+        adapters: [
+          {
+            name: 'x',
+            routes: async () => ({ pages: [entry('/p/'), entry('/a/')] }),
+          },
+        ],
+      },
+    );
+    const copies = [...files.keys()].filter((name) => name.endsWith('.md'));
+    expect(copies.sort()).toEqual(['a.md', 'p.md']);
+    expect(files.get('a.md')).toContain('From the source');
     expect(files.get('llms.txt')).toContain('(/p)');
   }, 60000);
 

@@ -51,7 +51,7 @@ import type { MetadataRoute } from '../types';
 import type { MarkdownSource } from './adapter';
 import { mapParallel } from './parallel';
 import { parseRobots } from './robots';
-import { type Site, loadSite, pageUrl } from './site';
+import { type Site, loadSite, pageUrl, publishedUrl } from './site';
 
 export type PipelineOptions = {
   site?: SiteIdentity;
@@ -119,7 +119,7 @@ function plainSitemap(
   const sources = { explicit: {}, content, pages: dates };
   const ignoreSlash = site.trailingSlash === 'ignore';
   const urls = pages.map((page) => {
-    const url = pageUrl(site, page.path);
+    const url = publishedUrl(site, page);
     const languages = pageLanguages(page, url);
     return {
       url,

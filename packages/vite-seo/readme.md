@@ -235,6 +235,8 @@ changed, which is what [`vite-seo indexnow`](#indexnow) does.
 
 `site` is the site URL with Vite's `base`, without a final slash. The keys of
 `pages` are encoded URL paths: `site` followed by a key is the URL of the page.
+With `manifest: false`, that URL ends with a slash when the canonical of the page
+does; otherwise `trailingSlash` decides.
 
 ### Adapters
 

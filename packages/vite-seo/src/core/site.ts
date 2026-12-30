@@ -137,6 +137,21 @@ export function pageUrl(site: Site, path: string): string {
 }
 
 /**
+ * The URL a page is published under. Without a manifest, whose policy decides
+ * the final slash, it has the one of the page's own canonical.
+ */
+export function publishedUrl(site: Site, page: SitePage): string {
+  const url = pageUrl(site, page.path);
+  const { canonical } = page;
+  if (site.fromManifest || canonical === undefined || url.endsWith('/'))
+    return url;
+  return ownPath(site, canonical, page.path) === page.path &&
+    new URL(canonical.trim(), url).pathname.endsWith('/')
+    ? `${url}/`
+    : url;
+}
+
+/**
  * Whether the site answers `path`: a page, a file of the build (also as
  * `path/index.html` or `path.html`) or a dynamic route.
  */
