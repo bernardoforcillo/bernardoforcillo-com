@@ -6,6 +6,7 @@ import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
 import { useEffect, useRef } from 'react';
 import { type Post, blogPosts } from '~/content';
 import { CATEGORY_HUBS } from '~/content/hubs';
+import { useSearchTracking } from '~/features/analytics/use-search-tracking';
 import {
   searchArticles,
   searchSnippet,
@@ -90,6 +91,7 @@ const BlogIndex = () => {
   const results = searchArticles(blogPosts, terms).filter(
     (post) => !category || post.categorySlug === category,
   );
+  useSearchTracking({ query, category, results: results.length });
 
   return (
     <>

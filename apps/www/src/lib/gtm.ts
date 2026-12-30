@@ -18,6 +18,9 @@ export const GTM_BOOTSTRAP = [
   "w.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',",
   "ad_user_data:'denied',ad_personalization:'denied',functionality_storage:'granted',",
   "security_storage:'granted',wait_for_update:500});",
+  // The words of a blog search stay out of the address Google's tags send.
+  "try{var u=new URL(location.href);if(u.searchParams.has('q')){",
+  "u.searchParams.delete('q');w.gtag('set',{page_location:u.href})}}catch(e){}",
   `var c=null;try{var m=document.cookie.match(/(?:^|; )${CONSENT_COOKIE}=([^;]*)/);`,
   'if(m)c=JSON.parse(decodeURIComponent(m[1]))}catch(e){}',
   `if(!c||c.v!==${CONSENT_VERSION}||c.a!==1)return;`,

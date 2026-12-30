@@ -15,6 +15,9 @@ import { CONSENT_CHANGE_EVENT, readConsent } from './consent';
  * here on every route change, so the GA4 Google tag must not send its own
  * (send_page_view=false) and enhanced measurement must not track history
  * changes, or every page counts twice.
+ *
+ * The words of a blog search are part of its address (`/blog?q=`). They are
+ * taken out of every address sent, and recorded only by the `search` event.
  */
 
 export type ContentType =
@@ -36,7 +39,11 @@ export type ContentContext = {
   content_slug?: string;
 };
 
-export type AnalyticsEvent = 'page_view' | 'article_read' | 'contact_click';
+export type AnalyticsEvent =
+  | 'page_view'
+  | 'article_read'
+  | 'contact_click'
+  | 'search';
 
 type Params = Record<string, string | number | boolean | undefined>;
 
@@ -54,6 +61,8 @@ const DATA_LAYER_KEYS = [
   'content_slug',
   'link_location',
   'engaged_seconds',
+  'search_term',
+  'results_count',
 ] as const;
 
 /** Classifies a pathname. Pure, so it can be tested without a browser. */
@@ -88,6 +97,17 @@ export const contentFromPath = (pathname: string): ContentContext => {
   }
 };
 
+/** The query parameter that holds the words of a search. */
+const SEARCH_PARAM = 'q';
+
+/** An address without the words searched for. */
+export const withoutSearch = (href: string): string => {
+  const url = new URL(href);
+  if (!url.searchParams.has(SEARCH_PARAM)) return href;
+  url.searchParams.delete(SEARCH_PARAM);
+  return url.href;
+};
+
 /** Builds the dataLayer entry for an event, with every known key present. */
 export const toDataLayerEntry = (
   event: AnalyticsEvent,
@@ -100,6 +120,7 @@ export const toDataLayerEntry = (
 
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
   __APP_CONFIG__?: { POSTHOG_KEY?: string; POSTHOG_HOST?: string };
 };
 
@@ -124,6 +145,8 @@ export const track = (event: AnalyticsEvent, params: Params = {}): void => {
   if (typeof window === 'undefined') return;
   const w = window as AnalyticsWindow;
   w.dataLayer = w.dataLayer || [];
+  // Google's tags otherwise read the address of the page by themselves.
+  w.gtag?.('set', { page_location: withoutSearch(w.location.href) });
   w.dataLayer.push(toDataLayerEntry(event, params));
   sendToPostHog(event, params);
 };
@@ -131,7 +154,7 @@ export const track = (event: AnalyticsEvent, params: Params = {}): void => {
 const pageViewParams = (): Params => {
   const { href, pathname } = window.location;
   return {
-    page_location: href,
+    page_location: withoutSearch(href),
     page_path: pathname,
     page_title: document.title,
     ...contentFromPath(pathname),
@@ -139,6 +162,29 @@ const pageViewParams = (): Params => {
 };
 
 export const trackPageView = (): void => track('page_view', pageViewParams());
+
+let lastSearch = '';
+
+/**
+ * Records what was searched on the blog, once in a row for the same words.
+ * An email address is never recorded: it is not a search, but a slip.
+ */
+export const trackSearch = ({
+  query,
+  category,
+  results,
+}: { query: string; category: string; results: number }): void => {
+  const term = query.trim().toLowerCase().slice(0, 100);
+  if (!term || term.includes('@') || term === lastSearch) return;
+  lastSearch = term;
+  track('search', {
+    search_term: term,
+    results_count: results,
+    page_path: '/blog',
+    content_type: 'blog',
+    content_category: category || undefined,
+  });
+};
 
 /**
  * Loads PostHog in its own chunk, so the main bundle does not carry it.
@@ -172,6 +218,9 @@ const loadPostHog = async (
       // After a withdrawal PostHog stops storing anything in the browser.
       opt_out_persistence_by_default: true,
       person_profiles: 'identified_only',
+      // Masks the words searched for in addresses, recordings included.
+      mask_personal_data_properties: true,
+      custom_personal_data_properties: [SEARCH_PARAM],
     });
     // A visitor who withdrew once and accepts again was stored as opted out.
     if (instance.get_explicit_consent_status() !== 'granted') {

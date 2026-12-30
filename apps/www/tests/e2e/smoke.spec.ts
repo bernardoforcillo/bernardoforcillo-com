@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 
 test('the home page is prerendered and returns 200', async ({ request }) => {
@@ -613,4 +614,67 @@ test('a topic of an article searches the blog', async ({ page }) => {
   await page.getByRole('link', { name: 'sbom', exact: true }).click();
   await expect(page).toHaveURL(/\/blog\?q=sbom$/);
   await expect(page.getByLabel('Search articles')).toHaveValue('sbom');
+});
+
+test('searched words reach analytics only as their own event', async ({
+  browser,
+}) => {
+  // PostHog sends nothing from a browser that says it is automated.
+  const context = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    Object.defineProperty(navigator, 'userAgentData', { get: () => undefined });
+  });
+  // Google is not needed here: what it would be told sits in the dataLayer.
+  await page.route('https://www.googletagmanager.com/**', (route) =>
+    route.abort(),
+  );
+  await page.route('**/config.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: 'globalThis.__APP_CONFIG__={GTM_ID:"GTM-TEST",POSTHOG_KEY:"phc_smoke",POSTHOG_HOST:"https://posthog.invalid"};',
+    }),
+  );
+  const sent: string[] = [];
+  await page.route('https://posthog.invalid/**', (route) => {
+    const body = route.request().postDataBuffer();
+    if (body) {
+      const text = body[0] === 0x1f ? gunzipSync(body) : body;
+      sent.push(decodeURIComponent(route.request().url()), text.toString());
+    }
+    return route.fulfill({
+      json: {},
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+      },
+    });
+  });
+
+  await page.goto('/blog?q=gateway');
+  await page.getByRole('button', { name: 'Accept all' }).click();
+  await page.getByLabel('Search articles').fill('sbom');
+  const entries = () =>
+    page.evaluate(() =>
+      ((window as { dataLayer?: unknown[] }).dataLayer ?? []).map((entry) =>
+        JSON.stringify(entry),
+      ),
+    );
+  const about = (list: string[], word: string) =>
+    list.filter((text) => text.includes(word));
+  await expect
+    .poll(async () => about(await entries(), '"search_term":"sbom"').length)
+    .toBe(1);
+  await expect
+    .poll(() => about(sent, '"search_term":"sbom"').length, { timeout: 15000 })
+    .toBeGreaterThan(0);
+
+  const all = [...(await entries()), ...sent].join('\n');
+  expect(all).toContain('/blog');
+  expect(all).not.toMatch(/[?&]q=(gateway|sbom)/);
+  await context.close();
 });

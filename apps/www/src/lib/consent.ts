@@ -10,8 +10,9 @@
 /**
  * Bump when the categories or the cookie policy change in a way that needs a new choice.
  * 2: PostHog added next to Google Analytics, both only with consent.
+ * 3: the words searched for on the blog are recorded.
  */
-export const CONSENT_VERSION = 2;
+export const CONSENT_VERSION = 3;
 
 export const CONSENT_COOKIE = 'cookie_consent';
 

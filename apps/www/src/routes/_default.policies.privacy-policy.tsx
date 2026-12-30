@@ -23,7 +23,7 @@ function PrivacyPolicyPage() {
       <PageHeader
         icon={<Shield className='size-7' />}
         title='Privacy policy'
-        description='Last updated 29 November 2026'
+        description='Last updated 30 December 2026'
       />
 
       <Article>
@@ -71,10 +71,10 @@ function PrivacyPolicyPage() {
                 <tr>
                   <td>
                     Usage data collected by Google Analytics and PostHog with
-                    your consent: pages viewed, clicks and scrolling,
-                    approximate location, device and browser, a pseudonymous
-                    identifier, and in PostHog a recording of the session with
-                    form inputs masked
+                    your consent: pages viewed, clicks and scrolling, the words
+                    you search for on the blog, approximate location, device and
+                    browser, a pseudonymous identifier, and in PostHog a
+                    recording of the session with form inputs masked
                   </td>
                   <td>
                     Counting visits and understanding which content is read
