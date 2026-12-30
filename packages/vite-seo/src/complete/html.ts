@@ -5,7 +5,7 @@
  * the attributes of tags), and the tags that matter.
  */
 const TOKEN =
-  /<!--[\s\S]*?(?:-->|$)|<(script|style|title|noscript)(?=[\s/>])[\s\S]*?<\/\1\s*>|<(\/?[a-z][^\s/>]*)(?:[^>=]|=(?!\s*["'])|=\s*"[^"]*"|=\s*'[^']*')*>/gi;
+  /<!--[\s\S]*?(?:-->|$)|<(script|style|title|noscript)(?=[\s/>])[\s\S]*?<\/\1\s*>|<(\/?[a-z][^\s/>]*)(?=[\s/>])(?:[^<>=]|=(?!\s*["'])|=\s*"[^"]*"|=\s*'[^']*')*>/gi;
 
 /**
  * `html` with `fragment` at the end of its head; undefined when it has no
