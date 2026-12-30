@@ -19,6 +19,7 @@ import {
 } from 'vite';
 import type { Plugin, Rollup } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { run as finalize } from '../bin/cli';
 import { DEFAULT_ROBOTS, robotsTxt } from '../generate/robots';
 import { viteSeo } from './index';
 import { PrerenderDependencyError, prerenderRoutes } from './prerender';
@@ -1012,6 +1013,75 @@ export default {
     expect(() =>
       viteSeo({ ...withSite, pipeline: 'cli', manifest: false }),
     ).toThrow(/pipeline: "cli".*manifest: false/);
+  });
+
+  describe('under a Vite base', () => {
+    const links = '<a href="/repo/">Home</a> <a href="/repo/about/">About</a>';
+    const files = {
+      'index.html': page('Home', links),
+      'about/index.html': page('About', links),
+      'src/sitemap.js':
+        'export default [{ url: "https://example.com/repo/about", priority: 0.7, lastModified: "2026-05-05" }];',
+      'src/robots.js':
+        'export default { rules: { userAgent: "*", allow: "/" } };',
+      'src/llms.js':
+        'export default { title: "T", sections: [{ title: "S", links: [{ title: "A", url: "/about" }, { title: "B", url: "/repo/about.md" }] }] };',
+    };
+    const about = 'https://example.com/repo/about';
+
+    it.each(['/repo/', 'https://example.com/repo/'])(
+      'writes the URLs of the site with base %s',
+      async (base) => {
+        const { read, warns } = await buildPages(
+          withSite,
+          site(files),
+          undefined,
+          { base },
+        );
+        const html = read('about/index.html');
+        expect(html).toContain(`rel="canonical" href="${about}"`);
+        expect(html).toContain('href="/repo/about.md"');
+        expect(locs(read('sitemap.xml'))).toEqual([
+          'https://example.com/repo/',
+          about,
+        ]);
+        expect(read('sitemap.xml')).toContain('<priority>0.7</priority>');
+        expect(warns).not.toContain('left out');
+        expect(read('robots.txt')).toContain(
+          'Sitemap: https://example.com/repo/sitemap.xml',
+        );
+        expect(read('llms.txt')).toContain(`(${about})`);
+        expect(read('llms.txt')).toContain(`(${about}.md)`);
+        const manifest = JSON.parse(read('site-manifest.json'));
+        expect(manifest.origin).toBe('https://example.com');
+        expect(manifest.routes).toMatchObject([
+          { path: '/', lastmod: '2026-05-05' },
+          { path: '/about', lastmod: '2026-05-05' },
+        ]);
+      },
+      60000,
+    );
+
+    it('a base elsewhere or relative is not that of the pages', async () => {
+      for (const base of ['https://cdn.example/x/', './']) {
+        const { read } = await buildPages(withSite, mpa, undefined, { base });
+        expect(read('about/index.html')).toContain(
+          'rel="canonical" href="https://example.com/about"',
+        );
+      }
+    }, 60000);
+
+    it('finalize knows the base too', async () => {
+      const { outDir, read } = await buildPages(
+        { ...withSite, pipeline: 'cli' },
+        site(files),
+        undefined,
+        { base: '/repo/' },
+      );
+      expect(await finalize(['finalize', outDir], () => undefined)).toBe(0);
+      expect(locs(read('sitemap.xml'))).toContain(about);
+      expect(read('about/index.html')).toContain(`href="${about}"`);
+    }, 60000);
   });
 
   it('logs the report as errors or warnings, whatever the log level', async () => {

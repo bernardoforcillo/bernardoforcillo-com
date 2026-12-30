@@ -401,6 +401,25 @@ describe('finalizeManifest', () => {
     expect(map.get('/blog/dev/first')?.lastmod).toBe('2026-03-01');
   });
 
+  it('reads canonicals and redirects under a base', async () => {
+    const at = (path: string) => `https://example.com/repo${path}`;
+    await writeFile(
+      join(dist, 'about/index.html'),
+      `<html><head><link rel="canonical" href="${at('/about')}"></head></html>`,
+    );
+    await writeFile(
+      join(dist, 'private/index.html'),
+      '<html><head><link rel="canonical" href="https://example.com/private"></head></html>',
+    );
+    const map = await routes(inputs({ base: '/repo' }));
+    expect(map.get('/about')?.canonical).toBe('/about');
+    // The site at the root of the host is another one.
+    expect(map.get('/private')).not.toHaveProperty('canonical');
+    const locs = (await sitemap()).map((u) => u.loc);
+    expect(locs).toContain(at('/about'));
+    expect(locs).not.toContain(at('/private'));
+  });
+
   it('takes hreflang alternates from the page', async () => {
     const alternates =
       '<link rel="alternate" hreflang="en" href="/about"><link rel="alternate" hreflang="it" href="https://example.com/it/about">';

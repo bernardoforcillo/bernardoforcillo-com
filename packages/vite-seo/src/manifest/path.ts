@@ -67,3 +67,9 @@ export const slashForms = (path: string): string[] =>
   path === '/'
     ? [path]
     : [path, path.endsWith('/') ? path.slice(0, -1) : `${path}/`];
+
+/** The decoded `path` as one under `base`, as "/repo"; undefined outside it. */
+export function underBase(path: string, base: string): string | undefined {
+  if (path === base) return '/';
+  return path.startsWith(`${base}/`) ? path.slice(base.length) : undefined;
+}

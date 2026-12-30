@@ -5,13 +5,20 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { completable } from '../complete/head';
 import { type Page, scanPage } from '../core/page';
-import { type Site, loadSite } from '../core/site';
+import {
+  type Site,
+  isIndexFile,
+  loadSite,
+  pageUrl,
+  redirectSource,
+} from '../core/site';
 import { type PageDates, ownLastmod, sitemapFiles } from '../generate/sitemap';
 import type { MetadataRoute } from '../types';
 import type { ManifestInputs } from './collect';
 import { decode, hostKey, notFoundFile } from './hosts';
-import { matchPattern, normalizePath, slashForms } from './path';
+import { matchPattern, normalizePath, slashForms, underBase } from './path';
 import type { SiteManifest, SiteRedirect, SiteRoute } from './types';
 
 export const MANIFEST_FILE = 'site-manifest.json';
@@ -34,7 +41,10 @@ function ownPath(url: URL, inputs: ManifestInputs): string | undefined {
   const alias = inputs.options.aliasHosts.map(hostKey);
   if (url.host !== own.host && !alias.includes(hostKey(url.hostname)))
     return undefined;
-  return normalizePath(decode(url.pathname), inputs.options.trailingSlash);
+  const path = underBase(decode(url.pathname), inputs.base ?? '');
+  return path === undefined
+    ? undefined
+    : normalizePath(path, inputs.options.trailingSlash);
 }
 
 /** A route, the page it serves, and whether the sitemap may list it. */
@@ -50,7 +60,7 @@ function staticRoutes(
   const entries: Entry[] = [];
   for (const file of site.files) {
     if (file === notFound) continue;
-    if (file !== 'index.html' && !file.endsWith('/index.html')) continue;
+    if (!isIndexFile(file)) continue;
     const dir = file.slice(0, -'index.html'.length).replace(/\/$/, '');
     const path = normalizePath(`/${dir}`, trailingSlash);
     // The site leaves out what is no HTML document; here it is still a route.
@@ -68,7 +78,7 @@ function staticRoutes(
       // A canonical on another site is not a route of this one.
       let url: URL;
       try {
-        url = new URL(page.canonical, inputs.origin + path);
+        url = new URL(page.canonical, pageUrl(site, path));
       } catch (err) {
         throw new Error(
           `vite-seo: ${file}: canonical "${page.canonical}" is not a valid URL`,
@@ -93,6 +103,21 @@ function staticRoutes(
   return entries.sort((a, b) => (a.route.path < b.route.path ? -1 : 1));
 }
 
+/** The listed pages built as "about.html", which the manifest has no route for. */
+const flatPages = (site: Site): Entry[] =>
+  site.pages
+    .filter(
+      (page) =>
+        !isIndexFile(page.file) &&
+        completable(site, page) &&
+        !redirectSource(site, page.path),
+    )
+    .map((page) => ({
+      route: { path: page.path, file: page.file, kind: 'static', index: true },
+      page,
+      listed: true,
+    }));
+
 /**
  * The page's own date (`ownLastmod`), else for a page with pages under it the
  * latest own date of the indexable ones, else `staticLastmod`, else nothing.
@@ -111,7 +136,8 @@ function setLastmod(
   const own = new Map(
     entries.map(({ route, page }) => [
       route,
-      ownLastmod(route.path, page, sources, ignore),
+      inputs.lastmod[`/${route.file}`] ??
+        ownLastmod(route.path, page, sources, ignore),
     ]),
   );
   const later = (a: string | undefined, b: string) =>
@@ -202,7 +228,11 @@ function checkRedirects(routes: SiteRoute[], inputs: ManifestInputs): void {
           (whole, name: string) =>
             `/${(found.params as Record<string, string>)[name] ?? whole.slice(1)}`,
         );
-        const back = ownPath(new URL(target, inputs.origin), inputs);
+        const own = inputs.origin + (inputs.base ?? '');
+        const back = ownPath(
+          new URL(target.startsWith('/') ? own + target : target),
+          inputs,
+        );
         if (back !== undefined && trim(back) === trim(path)) continue;
       }
       throw new Error(
@@ -233,26 +263,26 @@ export function pageLanguages(
 
 /** The pages to list, with what `sitemap.ts` says about each. */
 function sitemapOf(
+  site: Site,
   entries: Entry[],
   inputs: ManifestInputs,
   warn: Warn,
 ): MetadataRoute.Sitemap {
   const ignore = inputs.options.trailingSlash === 'ignore';
   const unused = new Map(Object.entries(inputs.sitemap));
+  const base = inputs.base ?? '';
   const absolute = (href: string) =>
     href.startsWith('/') && !href.startsWith('//')
-      ? inputs.origin + href
+      ? inputs.origin + base + (underBase(href, base) ?? href)
       : href;
 
   const out: MetadataRoute.Sitemap = [];
   for (const { route, page, listed } of entries) {
     if (!listed) continue;
-    const keys = forms(route.path, ignore);
+    const keys = [...forms(route.path, ignore), `/${route.file}`];
     const entry = keys.map((k) => inputs.sitemap[k]).find((e) => e);
     for (const key of keys) unused.delete(key);
-    const url =
-      inputs.origin +
-      encodeURI(route.path).replace(/\?/g, '%3F').replace(/#/g, '%23');
+    const url = pageUrl(site, route.path);
     const languages = entry?.alternates?.languages ?? pageLanguages(page, url);
     out.push({
       url,
@@ -322,7 +352,15 @@ export function manifestOf(
 ): ManifestOutput {
   const notFound = notFoundFile(site.files, inputs.options.notFound);
   const entries = staticRoutes(site, inputs, notFound);
-  setLastmod(entries, inputs, content, pages);
+  const flat = flatPages(site);
+  if (flat.length)
+    warn(
+      `pages not built as index.html have no route in ${MANIFEST_FILE}: ${flat.map(({ route }) => route.file).join(', ')}`,
+    );
+  const all = [...entries, ...flat].sort((a, b) =>
+    a.route.path < b.route.path ? -1 : 1,
+  );
+  setLastmod(all, inputs, content, pages);
   const routes = entries.map(({ route }) => route);
   checkRedirects(routes, inputs);
   warnOmitted(routes, inputs, notFound, warn);
@@ -338,9 +376,12 @@ export function manifestOf(
     ...(inputs.redirects.length > 0 && { redirects: inputs.redirects }),
     ...(notFound !== undefined && { notFound }),
   };
-  const sitemap = sitemapFiles(sitemapOf(entries, inputs, warn), inputs.origin);
+  const sitemap = sitemapFiles(
+    sitemapOf(site, all, inputs, warn),
+    site.origin + site.base,
+  );
   const listed = new Set(
-    entries.filter((entry) => entry.listed).map(({ route }) => route.file),
+    all.filter((entry) => entry.listed).map(({ route }) => route.file),
   );
   return { manifest, sitemap, listed };
 }
@@ -383,9 +424,10 @@ export async function finalizeManifest(
 ): Promise<SiteManifest> {
   const { trailingSlash, aliasHosts, notFound } = inputs.options;
   const site = await loadSite(dist, {
-    origin: inputs.origin,
+    origin: inputs.origin + (inputs.base ?? ''),
     trailingSlash,
     aliasHosts,
+    redirects: inputs.redirects,
     notFound,
     ignoreManifest: true, // It is replaced below.
   });

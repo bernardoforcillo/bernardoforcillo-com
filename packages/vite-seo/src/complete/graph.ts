@@ -7,6 +7,7 @@ import {
   type SitePage,
   keyPolicy,
   ownPath,
+  pageAt,
   pageUrl,
 } from '../core/site';
 import { isLastmod } from '../manifest/collect';
@@ -106,8 +107,10 @@ export function graphBlock(
     typed(types)(node) && node.props.name === name;
   const onSite = (node: JsonNode) =>
     ownPath(site, urlOf(node), page.path) !== undefined;
-  const ofPage = (node: JsonNode) =>
-    ownPath(site, urlOf(node), page.path) === page.path;
+  const ofPage = (node: JsonNode) => {
+    const path = ownPath(site, urlOf(node), page.path);
+    return path !== undefined && pageAt(site, path) === page;
+  };
 
   const website =
     identity && entity('graph', `${root}#website`, typed(['WebSite']), onSite);

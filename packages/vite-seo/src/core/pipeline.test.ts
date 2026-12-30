@@ -73,6 +73,12 @@ const manifest = (
   redirects: [],
 });
 
+/** A manifest with the given dates of `sitemap.ts`. */
+const inputs = (lastmod: Record<string, string>): ManifestInputs => ({
+  ...manifest(),
+  lastmod,
+});
+
 const run = (
   dist: string,
   options: Partial<PipelineOptions> = {},
@@ -404,6 +410,72 @@ describe('runPipeline', { timeout: 30000 }, () => {
     expect(await read(kept, 'sitemap.xml')).toBe(own);
     const hashes = JSON.parse(await read(kept, 'vite-seo.hashes.json'));
     expect(Object.keys(hashes.pages)).toEqual(['/blog']);
+  });
+
+  it('lists a page built as page.html like the others, without a route', async () => {
+    const dist = await dir(files({ 'flat.html': bare('/flat') }));
+    const { notices } = await run(dist, {
+      contentLastmod: { '/flat': '2026-03-04' },
+    });
+    expect(await read(dist, 'flat.html')).toContain(
+      '<link rel="canonical" href="https://example.com/flat">',
+    );
+    expect(await read(dist, 'sitemap.xml')).toContain(
+      '<loc>https://example.com/flat</loc>',
+    );
+    const hashes = JSON.parse(await read(dist, 'vite-seo.hashes.json'));
+    expect(Object.keys(hashes.pages)).toContain('/flat');
+    const { routes } = JSON.parse(await read(dist, 'site-manifest.json'));
+    expect(routes.map((r: { path: string }) => r.path)).not.toContain('/flat');
+    expect(notices).toContain(
+      'pages not built as index.html have no route in site-manifest.json: flat.html',
+    );
+  });
+
+  it('gives pages the site links as page.html that URL', async () => {
+    const home = correctPage('/', {
+      canonical: '',
+      markdown: '',
+      body: '<a href="/flat.html">Flat</a>',
+    });
+    const body = '<a href="/">Home</a>';
+    const own = correctPage('/own', {
+      canonical: `${ORIGIN}/own.html`,
+      body,
+    });
+    const plain = correctPage('/flat', { canonical: '', markdown: '', body });
+    const dist = () =>
+      dir({
+        'index.html': home,
+        'flat.html': plain,
+        'own.html': own,
+      });
+    const all = [`${ORIGIN}/`, `${ORIGIN}/flat.html`, `${ORIGIN}/own.html`];
+    const sitemapped = inputs({ '/flat.html': '2026-05-05' });
+    for (const start of [
+      (d: string) => run(d, {}, sitemapped),
+      (d: string) => withoutManifest(d),
+    ]) {
+      const d = await dist();
+      const { report } = await start(d);
+      const flat = await read(d, 'flat.html');
+      expect(flat).toContain(
+        'rel="canonical" href="https://example.com/flat.html"',
+      );
+      expect(flat).toContain(
+        'property="og:url" content="https://example.com/flat.html"',
+      );
+      expect(flat).toContain('href="/flat.md"');
+      expect(await read(d, 'own.html')).toContain('og:url');
+      const xml = await read(d, 'sitemap.xml');
+      expect([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])).toEqual(
+        all,
+      );
+      expect(report?.errors).toBe(0);
+    }
+    const d = await dist();
+    await run(d, {}, sitemapped);
+    expect(await read(d, 'sitemap.xml')).toContain('2026-05-05');
   });
 
   it('links and lists the pages of a site under a base', async () => {

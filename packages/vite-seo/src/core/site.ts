@@ -7,6 +7,7 @@ import {
   matchPattern,
   normalizePath,
   normalizePattern,
+  underBase,
 } from '../manifest/path';
 import { listFiles } from '../manifest/precompress';
 import type { SiteManifest, SiteRedirect } from '../manifest/types';
@@ -43,6 +44,8 @@ export type Site = {
   dynamic: string[];
   /** The parsed robots.txt, if there is one. */
   robots?: Robots;
+  /** A page built as "about.html" has the URL "/about.html", not "/about". */
+  htmlUrls?: boolean;
   fromManifest: boolean;
 };
 
@@ -85,15 +88,6 @@ function originOf(value: string): string {
 const basePath = (value: string) =>
   decode(new URL(value).pathname).replace(/\/+$/, '');
 
-/** `pathname`, decoded, as a path under the base; undefined if outside it. */
-function underBase(site: Site, pathname: string): string | undefined {
-  const path = decode(pathname);
-  if (path === site.base) return '/';
-  return path.startsWith(`${site.base}/`)
-    ? path.slice(site.base.length)
-    : undefined;
-}
-
 /**
  * The normalized path `href` leads to from the page at `base`, or undefined if
  * it is not an http(s) URL of this site. A bare fragment is no link to a page.
@@ -121,18 +115,26 @@ export function ownPath(
     !site.aliasHosts.map(hostKey).includes(hostKey(url.hostname))
   )
     return undefined;
-  const path = underBase(site, url.pathname);
+  const path = underBase(decode(url.pathname), site.base);
   return path === undefined
     ? undefined
     : normalizePath(path, keyPolicy(site.trailingSlash));
 }
 
+/** Whether the file is the index of its directory, and so its page's route. */
+export const isIndexFile = (file: string) => /(^|\/)index\.html$/.test(file);
+
 /** The absolute URL of a page key or file path of the site, encoded. */
-export const pageUrl = (site: Site, path: string): string =>
-  site.origin +
-  encodeURI(site.base + path)
-    .replace(/\?/g, '%3F')
-    .replace(/#/g, '%23');
+export function pageUrl(site: Site, path: string): string {
+  const page = site.htmlUrls ? site.byPath.get(path) : undefined;
+  const own = page && !isIndexFile(page.file) ? `/${page.file}` : path;
+  return (
+    site.origin +
+    encodeURI(site.base + own)
+      .replace(/\?/g, '%3F')
+      .replace(/#/g, '%23')
+  );
+}
 
 /**
  * Whether the site answers `path`: a page, a file of the build (also as
@@ -177,6 +179,27 @@ export function pageAt(site: Site, path: string): SitePage | undefined {
   return byFile.get(path.replace(/^\/|\/$/g, ''));
 }
 
+/**
+ * Whether the site names its "about.html" files so. Most hosts also serve them
+ * as "/about", which is taken unless the links and canonicals of the site have
+ * only the other form.
+ */
+function namesHtml(site: Site): boolean {
+  if (site.pages.every((page) => page.notFound || isIndexFile(page.file)))
+    return false;
+  let found = false;
+  for (const page of site.pages)
+    for (const href of [page.canonical, ...page.links.map((a) => a.href)]) {
+      const path = href && ownPath(site, href, page.path);
+      const target = path ? pageAt(site, path) : undefined;
+      if (!path || !target || target.notFound || isIndexFile(target.file))
+        continue;
+      if (target.path === path) return false;
+      found = true;
+    }
+  return found;
+}
+
 /** Whether a redirect of the manifest answers `path`. */
 export function redirectSource(site: Site, path: string): boolean {
   const policy = keyPolicy(site.trailingSlash);
@@ -195,11 +218,10 @@ function htmlEntries(
   notFound: string | undefined,
   policy: TrailingSlash,
 ): Entry[] {
-  const isIndex = (file: string) => /(^|\/)index\.html$/.test(file);
   // Of the files that answer one path, the first wins: the not-found page,
   // then the directory index.
   const rank = (file: string) =>
-    file === notFound ? 0 : isIndex(file) ? 1 : 2;
+    file === notFound ? 0 : isIndexFile(file) ? 1 : 2;
   return [...files]
     .filter((file) => file.endsWith('.html'))
     .sort((a, b) => rank(a) - rank(b))
@@ -335,7 +357,7 @@ async function listedUrls(
   }
   return new Set(
     locs.flatMap((url) => {
-      const path = underBase(site, url.pathname);
+      const path = underBase(decode(url.pathname), site.base);
       return path === undefined ? [] : [url.origin + normalizePath(path)];
     }),
   );
@@ -416,6 +438,7 @@ export async function loadSite(
     site.pages.push(page);
   }
   site.pages.sort((a, b) => (a.path < b.path ? -1 : 1));
+  if (namesHtml(site)) site.htmlUrls = true;
   // A sitemap may list the page by the HTML file it is served from.
   for (const url of listed) {
     if (!url.startsWith(`${site.origin}/`)) continue;

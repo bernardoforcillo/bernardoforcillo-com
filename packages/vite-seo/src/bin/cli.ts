@@ -161,7 +161,7 @@ async function finalize(dist: string, log: Log): Promise<number> {
       return await refinalize(dist, log);
     const manifest = await readManifestInputs(dist);
     const { report, added, notices } = await runPipeline(dist, {
-      origin: manifest.origin,
+      origin: manifest.origin + (manifest.base ?? ''),
       manifest,
       options: manifest.pipeline ?? defaultPipelineOptions(),
     });

@@ -11,6 +11,7 @@ import {
   pageAt,
   pageUrl,
 } from '../core/site';
+import { underBase } from '../manifest/path';
 import type { MetadataRoute } from '../types';
 import { type MarkdownCopy, markdownTwin } from './markdown';
 
@@ -66,6 +67,11 @@ function filterSource(
       return file ? [[`/${file}`, page] as const] : [];
     }),
   );
+  // Written from the root of the site, as the URLs of the content are.
+  const rebase = (url: string) =>
+    /^\/(?!\/)/.test(url) && underBase(url, site.base) === undefined
+      ? site.base + url
+      : url;
   const listed = (url: string) => {
     const path = ownPath(site, url, '/');
     if (path === undefined) return true;
@@ -78,7 +84,9 @@ function filterSource(
     sections: source.sections
       .map((section) => ({
         ...section,
-        links: section.links.filter((link) => listed(link.url)),
+        links: section.links
+          .map((link) => ({ ...link, url: rebase(link.url) }))
+          .filter((link) => listed(link.url)),
       }))
       .filter((section) => section.links.length > 0),
   };

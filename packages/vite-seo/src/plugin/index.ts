@@ -25,6 +25,7 @@ import {
 } from '../manifest/collect';
 import type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 import { MANIFEST_FILE } from '../manifest/finalize';
+import { decode } from '../manifest/hosts';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
 import { contentAdapterData, mergeAdapters } from './adapters';
 import { loadContent } from './content';
@@ -214,6 +215,19 @@ function pipelineOptions(options: ViteSeoOptions): PipelineOptions {
   };
 }
 
+/**
+ * The path the pages are served under, as "/repo", from Vite's `base`; "" at
+ * the root. A relative base, or one on another host, is that of the assets.
+ */
+function siteBase(base: string, siteUrl: string | undefined): string {
+  if (!/^(\/|https?:)/.test(base)) return '';
+  const own = siteUrl && URL.canParse(siteUrl) ? siteUrl : 'http://localhost';
+  const url = new URL(base, own);
+  return url.origin === new URL(own).origin
+    ? decode(url.pathname).replace(/\/+$/, '')
+    : '';
+}
+
 /** Fails when `dist` still holds what the pipeline wrote in an earlier build. */
 function refuseEarlierOutput(dist: string): void {
   const file = [MANIFEST_FILE, HASHES_FILE].find((name) =>
@@ -237,6 +251,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
   let alias: ResolvedConfig['resolve']['alias'] = [];
   let define: ResolvedConfig['define'] = {};
   let seoDir = resolve(root, dirOption);
+  let base = '';
 
   const find = (kind: Kind): string | undefined =>
     EXTENSIONS.map((ext) => resolve(seoDir, kind + ext)).find((f) =>
@@ -400,7 +415,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       );
       let body = robotsToTxt(robots);
       if (sitemapFile && !robots.sitemap && options.siteUrl) {
-        body = `${body.replace(/\n+$/, '')}\nSitemap: ${options.siteUrl.replace(/\/+$/, '')}/sitemap.xml\n`;
+        body = `${body.replace(/\n+$/, '')}\nSitemap: ${options.siteUrl.replace(/\/+$/, '')}${encodeURI(base)}/sitemap.xml\n`;
       }
       add('robots.txt', { type: 'text/plain', body }, 'robots');
     }
@@ -568,14 +583,14 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         }),
       });
     const { sources, lastmod } = mergeAdapters(collected);
-    const base = pipelineOptions(options);
+    const own = pipelineOptions(options);
     return {
-      ...base,
-      llms: base.llms && {
-        ...base.llms,
+      ...own,
+      llms: own.llms && {
+        ...own.llms,
         ...(generated.llms && { source: generated.llms }),
       },
-      markdown: { ...base.markdown, sources },
+      markdown: { ...own.markdown, sources },
       contentLastmod: lastmod,
     };
   }
@@ -634,6 +649,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       root = config.root;
       alias = config.resolve.alias;
       define = config.define;
+      base = siteBase(config.base, options.siteUrl);
       seoDir = resolve(root, dirOption);
       logger = config.logger;
       // Here the order of the plugins is final, but not yet used by the hooks.
@@ -787,6 +803,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         if (client && options.manifest !== false) {
           const inputs = await collectManifestInputs({
             siteUrl: options.siteUrl,
+            base,
             tree: generated.tree,
             sitemap: generated.sitemap,
             options: options.manifest,
@@ -808,7 +825,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
           state.prepared = {
             dist: resolve(root, config.build.outDir),
             inputs: {
-              origin: new URL(options.siteUrl as string).origin,
+              origin: new URL(options.siteUrl as string).origin + base,
               ...(manifestInputs && { manifest: manifestInputs }),
               options: pipeline,
             },

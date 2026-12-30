@@ -9,7 +9,7 @@ import { enumerateRoutes } from '../plugin/routes';
 import type { EnumeratedRoute } from '../plugin/routes';
 import type { MetadataRoute } from '../types';
 import { decode, hostKey } from './hosts';
-import { normalizePath, normalizePattern } from './path';
+import { normalizePath, normalizePattern, underBase } from './path';
 import type { TrailingSlash } from './path';
 import type { SiteRedirect } from './types';
 
@@ -38,6 +38,8 @@ export type SitemapEntry = Omit<
 
 export type ManifestInputs = {
   origin: string;
+  /** The path the site is served under, as "/repo". Every other is under it. */
+  base?: string;
   options: {
     trailingSlash: TrailingSlash;
     aliasHosts: string[];
@@ -130,6 +132,7 @@ function readSitemap(
   origin: string,
   aliasHosts: string[],
   policy: TrailingSlash,
+  base: string,
 ): Pick<ManifestInputs, 'lastmod' | 'sitemap'> {
   const own = new URL(origin);
   const hosts = new Set(aliasHosts.map(hostKey));
@@ -147,7 +150,15 @@ function readSitemap(
       entries.set(rest.url, entry);
       continue;
     }
-    const path = normalizePath(decode(url.pathname), policy);
+    // A URL written without the origin may also leave out the base.
+    const under =
+      underBase(decode(url.pathname), base) ??
+      (rest.url.startsWith('/') ? decode(url.pathname) : undefined);
+    if (under === undefined) {
+      entries.set(rest.url, entry);
+      continue;
+    }
+    const path = normalizePath(under, policy);
     entries.set(path + url.search, entry);
     if (!url.search && entry.lastModified !== undefined)
       lastmod.set(path, entry.lastModified);
@@ -230,6 +241,8 @@ function checkRedirect(
 
 export async function collectManifestInputs(args: {
   siteUrl?: string;
+  /** The path the site is served under, as "/repo". */
+  base?: string;
   tree?: unknown;
   sitemap?: MetadataRoute.Sitemap;
   options?: false | ManifestOptions;
@@ -297,6 +310,7 @@ export async function collectManifestInputs(args: {
 
   return {
     origin,
+    ...(args.base && { base: args.base }),
     options: {
       trailingSlash: policy,
       aliasHosts,
@@ -305,7 +319,13 @@ export async function collectManifestInputs(args: {
       ...(notFound !== undefined && { notFound }),
     },
     templates,
-    ...readSitemap(args.sitemap ?? [], origin, aliasHosts, policy),
+    ...readSitemap(
+      args.sitemap ?? [],
+      origin,
+      aliasHosts,
+      policy,
+      args.base ?? '',
+    ),
     redirects,
   };
 }
