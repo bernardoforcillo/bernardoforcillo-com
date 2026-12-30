@@ -3,6 +3,8 @@ import { scanPage } from '../core/page';
 import type { Site, SitePage } from '../core/site';
 import { normalizePath } from '../manifest/path';
 
+const ORIGIN = 'https://example.com';
+
 const fileOf = (path: string) => {
   if (path === '/404' || path === '/404/') return '404.html';
   const dir = path.replace(/^\/|\/$/g, '');
@@ -23,12 +25,19 @@ export function siteFixture(
       const path = normalizePath(key, policy);
       const file = fileOf(path);
       const notFound = file === '404.html';
-      return { ...scanPage(html), path, file, notFound, inSitemap: false };
+      const markdown = { url: path, siteUrl: ORIGIN };
+      return {
+        ...scanPage(html, { markdown }),
+        path,
+        file,
+        notFound,
+        inSitemap: false,
+      };
     })
     .sort((a, b) => (a.path < b.path ? -1 : 1));
   return {
     dist: 'dist',
-    origin: 'https://example.com',
+    origin: ORIGIN,
     base: '',
     aliasHosts: [],
     trailingSlash: 'never',
@@ -41,8 +50,6 @@ export function siteFixture(
     byPath: new Map(list.map((page) => [page.path, page])),
   };
 }
-
-const ORIGIN = 'https://example.com';
 
 /** More than 200 words. */
 const PROSE =

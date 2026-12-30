@@ -66,7 +66,7 @@ const MANIFEST_FILE = 'site-manifest.json';
  * The policy of page keys. Under "ignore" the server answers with and without
  * the slash, so both are the one key without it.
  */
-const keyPolicy = (policy: TrailingSlash): TrailingSlash =>
+export const keyPolicy = (policy: TrailingSlash): TrailingSlash =>
   policy === 'ignore' ? 'never' : policy;
 
 function originOf(value: string): string {

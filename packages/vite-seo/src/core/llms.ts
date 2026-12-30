@@ -1,5 +1,5 @@
-import { stringify } from 'yaml';
 import type { ContentEntry, MetadataRoute } from '../types';
+import { markdownDocument } from './markdown';
 
 function absolutize(url: string, siteUrl?: string): string {
   if (!siteUrl || /^[a-z][a-z0-9+.-]*:/i.test(url)) return url;
@@ -50,9 +50,5 @@ export function llmsFullToTxt(
   return chunks.join('\n---\n\n');
 }
 
-export function markdownForEntry(entry: ContentEntry): string {
-  const fm: Record<string, string> = { title: entry.title, url: entry.url };
-  if (entry.description) fm.description = entry.description;
-  if (entry.date) fm.date = entry.date;
-  return `---\n${stringify(fm, { lineWidth: 0 })}---\n\n${entry.body}`;
-}
+export const markdownForEntry = (entry: ContentEntry): string =>
+  markdownDocument(entry, entry.body);

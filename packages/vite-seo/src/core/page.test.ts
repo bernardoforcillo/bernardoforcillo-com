@@ -144,4 +144,30 @@ describe('scanPage', () => {
       { title: 'T', mainText: 'one' },
     );
   });
+
+  it('scanPage gives mainMarkdown only when asked', () => {
+    const html = doc(
+      '',
+      '<nav>menu</nav><main><h2>Hi</h2><p>Text <a href="/x">x</a></p></main>',
+    );
+    const markdown = { url: '/a', siteUrl: 'https://example.com' };
+    const page = scanPage(html, { markdown });
+    expect(page.mainMarkdown).toContain('## Hi');
+    expect(page.mainMarkdown).toContain('[x](https://example.com/x)');
+    expect(page.mainMarkdown).not.toContain('menu');
+    expect(page).not.toHaveProperty('mainTitle');
+    expect(scanPage(html).mainMarkdown).toBeUndefined();
+    expect(
+      scanPage(doc('', '<main><h1>A <i>b</i></h1></main>'), { markdown })
+        .mainTitle,
+    ).toBe('A b');
+  });
+
+  it('resolves the links of mainMarkdown against <base href>', () => {
+    const page = scanPage(
+      doc('<base href="/docs/">', '<main><a href="x">x</a></main>'),
+      { markdown: { url: '/a/b', siteUrl: 'https://example.com' } },
+    );
+    expect(page.mainMarkdown).toBe('[x](https://example.com/docs/x)');
+  });
 });

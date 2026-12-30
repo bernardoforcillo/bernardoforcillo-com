@@ -1,4 +1,5 @@
-import { parseHTML } from 'linkedom';
+import { mainContent, parseDocument } from './main';
+import { elementsToMarkdown } from './markdown';
 
 export type JsonLdBlock = { raw: string; value?: unknown; error?: string };
 export type PageLink = { href: string; rel?: string; text: string };
@@ -25,12 +26,21 @@ export type Page = {
   links: PageLink[];
   /** `<script type=application/ld+json>`. */
   jsonLd: JsonLdBlock[];
-  /** Text of main, else the top-level articles, else body; no page chrome. */
+  /** The text of the main content (`mainContent`), without page chrome. */
   mainText: string;
   /** The first `<time datetime>` of the main text: a visible date. */
   datetime?: string;
   /** Words of `mainText`; two CJK characters make a word. */
   wordCount: number;
+  /** The main content as markdown. Only with `ScanOptions.markdown`. */
+  mainMarkdown?: string;
+  /** The first `h1` of the main content. Only with `ScanOptions.markdown`. */
+  mainTitle?: string;
+};
+
+export type ScanOptions = {
+  /** Also convert the main content: the page's URL and its site's. */
+  markdown?: { url: string; siteUrl: string };
 };
 
 /** What never counts as the text of a page. */
@@ -97,10 +107,8 @@ function jsonLdBlock(raw: string): JsonLdBlock {
 }
 
 /** What a prerendered page declares about itself, and what it says. */
-export function scanPage(html: string): Page {
-  // `document.body` and `.head` are not used: linkedom makes them up, empty,
-  // when the tags are omitted, and throws on an empty input.
-  const { document } = parseHTML(html);
+export function scanPage(html: string, opts: ScanOptions = {}): Page {
+  const { document } = parseDocument(html);
   // What is inside <template> or <svg> is not the page's.
   const all = (selector: string): Element[] =>
     [...document.querySelectorAll(selector)].filter(
@@ -176,21 +184,25 @@ export function scanPage(html: string): Page {
       page.jsonLd.push(jsonLdBlock(script.textContent ?? ''));
   }
 
-  let content = all('main').slice(0, 1);
-  // A listing is its cards; a nested article is already in its parent's text.
-  if (!content.length)
-    content = all('article').filter(
-      (el) => !el.parentElement?.closest('article'),
-    );
-  if (!content.length) content = all('body').slice(0, 1);
-  page.mainText = collapse(
-    (content.length ? content : [document]).map(textOf).join(' '),
-  );
+  const content = mainContent(document);
+  page.mainText = collapse(content.map(textOf).join(' '));
   page.wordCount = countWords(page.mainText);
   const time = content
     .flatMap((el) => [...el.querySelectorAll('time[datetime]')])
     .find((el) => !el.closest('template, svg'));
   const datetime = time && attr(time, 'datetime');
   if (datetime) page.datetime = datetime;
+
+  if (opts.markdown) {
+    let { url, siteUrl } = opts.markdown;
+    if (page.base && URL.canParse(url, siteUrl)) {
+      const from = new URL(url, siteUrl);
+      if (URL.canParse(page.base, from)) url = new URL(page.base, from).href;
+    }
+    // Last: the conversion takes the page chrome out of the document.
+    const { title, markdown } = elementsToMarkdown(content, { url, siteUrl });
+    page.mainMarkdown = markdown;
+    if (title) page.mainTitle = title;
+  }
   return page;
 }
