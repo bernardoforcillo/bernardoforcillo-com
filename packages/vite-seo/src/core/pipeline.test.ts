@@ -176,6 +176,20 @@ describe('runPipeline', { timeout: 30000 }, () => {
     expect((await run(await dir(files(own)))).notices).not.toContain(notice);
   });
 
+  it('writes a markdown source into a directory not in the build', async () => {
+    const dist = await dir({ 'about.html': bare('/about') });
+    const source = {
+      path: '/about',
+      file: 'about/index.md',
+      body: '# About',
+      from: 'content',
+    };
+    await withoutManifest(dist, {
+      markdown: { fromHtml: true, sources: [source] },
+    });
+    expect(await read(dist, 'about/index.md')).toContain('# About');
+  });
+
   it('writes nothing for the outputs turned off', async () => {
     const dist = await dir(files());
     const before = await read(dist, 'index.html');

@@ -3,8 +3,8 @@
  * `site-manifest.json` and `sitemap.xml`.
  */
 import { readFileSync } from 'node:fs';
-import { readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { type Page, scanPage } from '../core/page';
 import { type Site, loadSite } from '../core/site';
 import { ownLastmod, sitemapFiles } from '../generate/sitemap';
@@ -287,7 +287,9 @@ export async function replaceFile(
   for (const sibling of [`${file}.br`, `${file}.gz`])
     if (site.files.delete(sibling))
       await rm(join(site.dist, sibling), { force: true });
-  await writeFile(join(site.dist, file), body);
+  const target = join(site.dist, file);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, body);
 }
 
 /** The time of the build, or that of `SOURCE_DATE_EPOCH` when it is set. */
