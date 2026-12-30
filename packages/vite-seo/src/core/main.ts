@@ -20,6 +20,7 @@ const density = (block: Element) =>
   [...block.children]
     .filter((child) => child.localName === 'p')
     .map((p) => (p.textContent ?? '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
     .join(' ').length;
 
 /**

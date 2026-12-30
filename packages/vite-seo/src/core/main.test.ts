@@ -44,6 +44,19 @@ describe('mainContent', () => {
     expect(ids(page('<div><p> </p></div>'))).toEqual(['body']);
   });
 
+  it('gives no score to empty paragraphs, however many', () => {
+    expect(
+      ids(page('<ul><li>All the content</li></ul><div><p></p><p></p></div>')),
+    ).toEqual(['body']);
+    expect(
+      ids(
+        page(
+          '<h1>Gallery</h1><div><p><img src="a.png"></p><p><img src="b.png"></p></div>',
+        ),
+      ),
+    ).toEqual(['body']);
+  });
+
   it('takes the whole document without a body', () => {
     expect(ids('<title>T</title><p>one')).toEqual(['html']);
     expect(ids('')).toEqual(['html']);
