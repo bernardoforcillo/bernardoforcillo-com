@@ -998,9 +998,9 @@ example `headline: 5`). The schema.org types are there for autocompletion.
   `/page.md`, ...) are served at their direct URL. There is no `Accept`
   negotiation and no hot reload of content files:
   restart the dev server after editing them.
-- **No user aliases or plugins in the build-time loader.** Convention files, the
-  route tree and the `createRouter` module are loaded with a minimal Vite SSR
-  loader that does **not** apply your aliases or plugins. Use relative imports.
+- **No user plugins in the build-time loader.** Convention files, the route tree
+  and the `createRouter` module are loaded with a minimal Vite SSR loader. It
+  applies your `resolve.alias` and `define`, but **not** your plugins.
 - **`siteUrl` must be an origin** (`https://example.com`), not a URL with a path:
   that goes in Vite's `base`.
 - **Vite `base`.** The [pipeline](#build-pipeline) knows it. The dev middleware,
