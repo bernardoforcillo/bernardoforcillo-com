@@ -1468,10 +1468,14 @@ describe('viteSeo adapters', () => {
     expect(deprecations(warns)).toEqual([]);
   }, 60000);
 
-  it('prerender without a route tree only warns', async () => {
+  it('prerender without a route tree is said to have no effect', async () => {
     const { warns } = await logged(join(fixturesDir, 'none'), {
-      markdown: { prerender: true },
+      markdown: { prerender: false },
     });
-    expect(deprecations(warns)).toHaveLength(1);
+    expect(warns).toContain(
+      'vite-seo: "markdown.prerender" has no effect without a route tree: remove it',
+    );
+    // tanstack() would fail this build.
+    expect(warns.join('\n')).not.toContain('tanstack()');
   }, 60000);
 });

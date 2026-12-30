@@ -36,7 +36,7 @@ These still work, with a warning, and go away in 0.4:
 
 - `defineSeo` from the root, and its types `SeoInput`, `Metadata`, `OpenGraph`, `Twitter` and `Head`: import them from `@bernardoforcillo/vite-seo/tanstack`. `PrerenderOptions` moves there from `/vite`.
 - The `routeTree` option: use `tanstack({ routeTree })`.
-- The `markdown.prerender` option: use `tanstack({ prerender })`.
+- The `markdown.prerender` option: use `tanstack({ prerender })`. Without a route tree it has no effect: remove it.
 - A route tree without an adapter, that is `src/routeTree.gen.ts` found by itself: add `adapters: [tanstack()]`.
 
 The warning is in the terminal for the options and `defineSeo`, and in the editor for the types.

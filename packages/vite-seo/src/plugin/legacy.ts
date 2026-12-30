@@ -9,6 +9,8 @@ export const DEPRECATED =
   'vite-seo: route trees without an adapter are deprecated and stop working in 0.4: use adapters: [tanstack()] from "@bernardoforcillo/vite-seo/tanstack", which takes "routeTree" and "prerender"';
 const IGNORED =
   'vite-seo: "routeTree" and "markdown.prerender" are ignored: tanstack() takes its own options';
+const NO_EFFECT =
+  'vite-seo: "markdown.prerender" has no effect without a route tree: remove it';
 
 /** The adapter the 0.2 options stand for, if any, and what to say of them. */
 export function legacyAdapter(
@@ -26,5 +28,5 @@ export function legacyAdapter(
       adapter: tanstack({ routeTree, prerender }),
       warning: DEPRECATED,
     };
-  return prerender !== undefined ? { warning: DEPRECATED } : {};
+  return prerender !== undefined ? { warning: NO_EFFECT } : {};
 }
