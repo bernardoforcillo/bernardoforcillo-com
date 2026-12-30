@@ -176,20 +176,6 @@ describe('runPipeline', { timeout: 30000 }, () => {
     expect((await run(await dir(files(own)))).notices).not.toContain(notice);
   });
 
-  it('writes a markdown source into a directory not in the build', async () => {
-    const dist = await dir({ 'about.html': bare('/about') });
-    const source = {
-      path: '/about',
-      file: 'about/index.md',
-      body: '# About',
-      from: 'content',
-    };
-    await withoutManifest(dist, {
-      markdown: { fromHtml: true, sources: [source] },
-    });
-    expect(await read(dist, 'about/index.md')).toContain('# About');
-  });
-
   it('says so for robots set by the user, whatever its switches', async () => {
     const dist = await dir(files({ 'robots.txt': 'User-agent: GPTBot\n' }));
     const { notices } = await run(dist, { robotsSet: true });
@@ -212,6 +198,20 @@ describe('runPipeline', { timeout: 30000 }, () => {
         '<lastmod>2026-06-06</lastmod>',
       );
     }
+  });
+
+  it('writes a markdown source into a directory not in the build', async () => {
+    const dist = await dir({ 'about.html': bare('/about') });
+    const source = {
+      path: '/about',
+      file: 'about/index.md',
+      body: '# About',
+      from: 'content',
+    };
+    await withoutManifest(dist, {
+      markdown: { fromHtml: true, sources: [source] },
+    });
+    expect(await read(dist, 'about/index.md')).toContain('# About');
   });
 
   it('writes nothing for the outputs turned off', async () => {
@@ -291,10 +291,10 @@ describe('runPipeline', { timeout: 30000 }, () => {
     );
   });
 
-  // Retried: most of the time is the disk's, which other work can slow down.
+  // CPU time: the rest is the disk's, which other work can slow down.
   it(
-    'stays under 5 s for 1,000 pages',
-    { retry: 2, timeout: 60000 },
+    'stays under 5 s of CPU time for 1,000 pages',
+    { timeout: 120000 },
     async () => {
       const pages = Object.fromEntries(
         Array.from({ length: 1000 }, (_, i) => [
@@ -303,9 +303,10 @@ describe('runPipeline', { timeout: 30000 }, () => {
         ]),
       );
       const dist = await dir(files(pages));
-      const start = performance.now();
+      const start = process.cpuUsage();
       await run(dist, {}, manifest({ precompress: false }));
-      expect(performance.now() - start).toBeLessThan(5000);
+      const { user, system } = process.cpuUsage(start);
+      expect((user + system) / 1000).toBeLessThan(5000);
     },
   );
 
