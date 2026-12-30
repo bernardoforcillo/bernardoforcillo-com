@@ -12,6 +12,7 @@
  *  - `route.parentRoute` walks up the chain to the root (included), from which
  *    the ancestor -> leaf chain is derived.
  */
+import type { RouteTemplate } from '../core/adapter';
 import type { Head } from '../types';
 
 type MetaEntry = Head['meta'][number];
@@ -80,27 +81,45 @@ type AnyRoute = {
   };
 };
 
-export type EnumeratedRoute = {
-  path: string;
-  /** Follows the staticity rules: `$` in the path, loader/beforeLoad in the chain, or a head that throws. */
-  dynamic: boolean;
-  /** Merged head of the chain (static routes only). */
-  head?: Head;
-};
+export const ROUTER = '@tanstack/react-router';
 
-/** Enumerates all routes with a path and decides whether each is static (a single rule for manifest and prerender). */
+/** Thrown when a peer dependency cannot be imported: `pkg` says which. */
+export class PrerenderDependencyError extends Error {
+  constructor(
+    readonly pkg: string,
+    cause: unknown,
+    specifier: string = pkg,
+  ) {
+    super(
+      `vite-seo: ${pkg === ROUTER ? 'tanstack()' : 'prerender'} requires "${specifier}" but it cannot be imported: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause },
+    );
+    this.name = 'PrerenderDependencyError';
+  }
+}
+
+export async function importRouter() {
+  try {
+    return await import('@tanstack/react-router');
+  } catch (err) {
+    throw new PrerenderDependencyError(ROUTER, err);
+  }
+}
+
+/**
+ * Enumerates all routes with a path and decides whether each is static, one rule for manifest and
+ * prerender: dynamic are `$` in the path, loader/beforeLoad in the chain, or a head that throws.
+ */
 export async function enumerateRoutes(
   routeTree: unknown,
-): Promise<EnumeratedRoute[]> {
-  const { createRouter, createMemoryHistory } = await import(
-    '@tanstack/react-router'
-  );
+): Promise<RouteTemplate[]> {
+  const { createRouter, createMemoryHistory } = await importRouter();
   const router = createRouter({
     routeTree,
     history: createMemoryHistory(),
   } as never) as unknown as { routesByPath: Record<string, AnyRoute> };
 
-  const out: EnumeratedRoute[] = [];
+  const out: RouteTemplate[] = [];
   for (const route of Object.values(router.routesByPath)) {
     const path = route.fullPath;
     const chain: AnyRoute[] = [];

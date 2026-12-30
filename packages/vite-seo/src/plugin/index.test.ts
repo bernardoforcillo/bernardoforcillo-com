@@ -21,11 +21,14 @@ import type { Plugin, Rollup } from 'vite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { run as finalize } from '../bin/cli';
 import { DEFAULT_ROBOTS, robotsTxt } from '../generate/robots';
+import { tanstack } from '../tanstack';
+import { prerenderRoutes } from '../tanstack/prerender';
+import type { ContentEntry } from '../types';
 import { viteSeo } from './index';
-import { PrerenderDependencyError, prerenderRoutes } from './prerender';
+import { DEPRECATED } from './legacy';
 
-vi.mock('./prerender', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./prerender')>();
+vi.mock('../tanstack/prerender', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../tanstack/prerender')>();
   return { ...actual, prerenderRoutes: vi.fn(actual.prerenderRoutes) };
 });
 
@@ -647,7 +650,9 @@ describe('viteSeo dev regressions', () => {
       for (const url of ['/sitemap.xml', '/robots.txt', '/sitemap.xml']) {
         expect(((await call(url)) as { status: number }).status).toBe(200);
       }
-      expect(warns.filter((w) => /routeTree/.test(w))).toHaveLength(1);
+      expect(warns.filter((w) => /no "routeTree" export/.test(w))).toHaveLength(
+        1,
+      );
     } finally {
       await server.close();
     }
@@ -738,22 +743,9 @@ describe('viteSeo degraded dev context', () => {
       await server.close();
     }
   }, 60000);
-
-  it('reports react-dom (not react-dom/server) as the missing package', async () => {
-    const real =
-      await vi.importActual<typeof import('./prerender')>('./prerender');
-    expect(
-      new real.PrerenderDependencyError('react-dom', new Error('x')).pkg,
-    ).toBe('react-dom');
-  });
 });
 
-describe('viteSeo prerender dependencies and warnings', () => {
-  const missing = () =>
-    vi.mocked(prerenderRoutes).mockImplementationOnce(async () => {
-      throw new PrerenderDependencyError('react', new Error('not installed'));
-    });
-
+describe('viteSeo prerender warnings', () => {
   async function runWarn(root: string, options: Parameters<typeof viteSeo>[0]) {
     const warns: string[] = [];
     const result = (await build({
@@ -766,38 +758,6 @@ describe('viteSeo prerender dependencies and warnings', () => {
     const out = Array.isArray(result) ? result[0] : result;
     return { warns, names: out.output.map((o) => o.fileName) };
   }
-
-  it('default prerender: a missing react warns once and skips the pages', async () => {
-    missing();
-    const { warns, names } = await runWarn(contentSite, {
-      content: { dir: 'content' },
-    });
-    expect(
-      warns.filter((w) => /react/.test(w) && /prerender/i.test(w)),
-    ).toHaveLength(1);
-    expect(names).not.toContain('about.md');
-    expect(names).toContain('blog/ciao.md');
-  }, 60000);
-
-  it('explicit prerender: true keeps the missing dependency an error', async () => {
-    missing();
-    await expect(
-      runWarn(contentSite, {
-        content: { dir: 'content' },
-        markdown: { prerender: true },
-      }),
-    ).rejects.toThrow(/react/);
-  }, 60000);
-
-  it('explicit prerender options object keeps it an error', async () => {
-    missing();
-    await expect(
-      runWarn(contentSite, {
-        content: { dir: 'content' },
-        markdown: { prerender: {} },
-      }),
-    ).rejects.toThrow(/react/);
-  }, 60000);
 
   it('forwards prerender warnings of a throwing route and still builds', async () => {
     const treePath = join(
@@ -1249,5 +1209,150 @@ export default {
       'serve',
     );
     expect(dev.plugins.map((p) => p.name)).not.toContain('vite-seo:pipeline');
+  }, 60000);
+});
+
+describe('viteSeo adapters', () => {
+  const entry = (url: string, title = url): ContentEntry => ({
+    slug: url.slice(1),
+    url,
+    title,
+    tags: [],
+    body: 'Body',
+    file: `x:${url}`,
+  });
+  const llmsTs = `export default (ctx) => ({ title: 'S', sections: [{ title: 'P', links: ctx.pages.map((p) => ({ title: p.title, url: p.url })) }] });`;
+
+  async function logged(root: string, options: Parameters<typeof viteSeo>[0]) {
+    const warns: string[] = [];
+    const { output } = (await build({
+      root,
+      configFile: false,
+      customLogger: captureLogger(warns),
+      plugins: [viteSeo(options)],
+      build: { write: false, outDir: join(root, 'dist') },
+    })) as Rollup.RollupOutput;
+    const files = new Map(
+      output.map((o) => [
+        o.fileName,
+        o.type === 'asset' ? String(o.source) : o.code,
+      ]),
+    );
+    return { warns, files };
+  }
+  const deprecations = (warns: string[]) =>
+    warns.filter((w) => w.includes(DEPRECATED));
+
+  it('the 0.2 config gives the same files as tanstack()', async () => {
+    const options = { ...withSite, content: { dir: 'content' } };
+    const old = await logged(contentSite, options);
+    const now = await logged(contentSite, {
+      ...options,
+      adapters: [tanstack()],
+    });
+    expect(old.files.get('about.md')).toContain('ABOUT-ROUTE-TEXT');
+    expect(now.files).toEqual(old.files);
+    expect(deprecations(old.warns)).toHaveLength(1);
+    expect(now.warns.join('\n')).not.toContain('deprecated');
+  }, 60000);
+
+  it('pages of an adapter reach the convention files', async () => {
+    const { files } = await logged(site({ 'src/llms.ts': llmsTs }), {
+      adapters: [{ name: 'x', routes: async () => ({ pages: [entry('/p')] }) }],
+    });
+    expect(files.get('llms.txt')).toContain('(/p)');
+  }, 60000);
+
+  it('the first adapter wins a page and a template', async () => {
+    const adapter = (name: string) => ({
+      name,
+      routes: async () => ({
+        pages: [entry('/p', `by ${name}`)],
+        templates: [{ path: '/t/$id', dynamic: true }],
+      }),
+    });
+    const { files } = await logged(site({ 'src/llms.ts': llmsTs }), {
+      ...withSite,
+      adapters: [adapter('one'), adapter('two')],
+    });
+    expect(files.get('llms.txt')).toContain('by one');
+    expect(files.get('llms.txt')).not.toContain('by two');
+    expect(JSON.parse(files.get(INPUTS)!).templates).toEqual([
+      { path: '/t/$id', dynamic: true },
+    ]);
+  }, 60000);
+
+  it('an adapter that fails breaks the build, not dev', async () => {
+    const root = site({ 'src/sitemap.js': sitemapTs });
+    const routes = async () => {
+      throw new Error('boom');
+    };
+    const options = { adapters: [{ name: 'x', routes }] };
+    await expect(logged(root, options)).rejects.toThrow('boom');
+    const warns: string[] = [];
+    const { server, call } = await dev(options, root, warns);
+    try {
+      expect(await call('/sitemap.xml')).toMatchObject({ status: 200 });
+      expect(warns.join('\n')).toContain('boom');
+    } finally {
+      await server.close();
+    }
+  }, 60000);
+
+  it('an adapter runs once per hook', async () => {
+    const root = site({
+      'src/sitemap.js': sitemapTs,
+      'src/server.js': 'export default 1;',
+    });
+    const collect = vi.fn(async () => ({}));
+    const builder = await createBuilder({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [
+        viteSeo({
+          ...withSite,
+          pipeline: 'cli',
+          adapters: [{ name: 'x', collect }],
+        }),
+      ],
+      environments: {
+        client: { build: { outDir: join(root, 'dist/client') } },
+        ssr: {
+          build: {
+            outDir: join(root, 'dist/server'),
+            rollupOptions: { input: join(root, 'src/server.js') },
+          },
+        },
+      },
+    });
+    await builder.build(builder.environments.client!);
+    await builder.build(builder.environments.ssr!);
+    expect(collect).toHaveBeenCalledTimes(1);
+    expect(collect).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'build', warn: expect.any(Function) }),
+    );
+  }, 60000);
+
+  it('old options beside tanstack() are ignored with a warning', async () => {
+    const { warns } = await logged(contentSite, {
+      adapters: [tanstack()],
+      routeTree: 'src/none.ts',
+    });
+    expect(
+      warns.filter((w) =>
+        w.includes(
+          'vite-seo: "routeTree" and "markdown.prerender" are ignored: tanstack() takes its own options',
+        ),
+      ),
+    ).toHaveLength(1);
+    expect(deprecations(warns)).toEqual([]);
+  }, 60000);
+
+  it('prerender without a route tree only warns', async () => {
+    const { warns } = await logged(join(fixturesDir, 'none'), {
+      markdown: { prerender: true },
+    });
+    expect(deprecations(warns)).toHaveLength(1);
   }, 60000);
 });

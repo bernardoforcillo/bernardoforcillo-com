@@ -2,11 +2,16 @@
  * Prerender of static TanStack Router routes to markdown.
  *
  * This module imports `turndown`, `linkedom` and (dynamically) `react` /
- * `react-dom/server`: it is reached ONLY from the `./vite` entry, never from `src/index.ts`.
+ * `react-dom/server`: it is loaded only when the `tanstack()` adapter runs.
  */
 import { htmlToMarkdown } from '../core/markdown';
 import type { ContentEntry } from '../types';
-import { enumerateRoutes, stripPathless } from './routes';
+import {
+  PrerenderDependencyError,
+  enumerateRoutes,
+  importRouter,
+  stripPathless,
+} from './routes';
 
 /**
  * Options for prerendering static routes.
@@ -21,21 +26,6 @@ export type PrerenderOptions = {
   /** If true, the first route that fails rejects the promise instead of producing a warning. */
   strict?: boolean;
 };
-
-/** Thrown when `react` / `react-dom/server` cannot be imported, so the plugin can degrade when prerender is only on by default. */
-export class PrerenderDependencyError extends Error {
-  constructor(
-    readonly pkg: string,
-    cause: unknown,
-    specifier: string = pkg,
-  ) {
-    super(
-      `vite-seo: prerender requires "${specifier}" but it cannot be imported: ${cause instanceof Error ? cause.message : String(cause)}`,
-      { cause },
-    );
-    this.name = 'PrerenderDependencyError';
-  }
-}
 
 type RouterLike = {
   load(): Promise<unknown>;
@@ -72,7 +62,7 @@ export async function prerenderRoutes(
     throw new PrerenderDependencyError('react-dom', err, 'react-dom/server');
   }
   {
-    const tsr = await import('@tanstack/react-router');
+    const tsr = await importRouter();
     RouterProvider = tsr.RouterProvider;
     createMemoryHistory = tsr.createMemoryHistory as never;
     createRouter = tsr.createRouter as never;
