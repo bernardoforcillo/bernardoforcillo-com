@@ -96,7 +96,9 @@ export function graphBlock(
     matches: (node: JsonNode) => boolean,
     ours: (node: JsonNode) => boolean = () => true,
   ): { id?: string; add: boolean } => {
-    const is = (node: JsonNode) => idOf(node) && urlOf(node) === wanted;
+    // `wanted` may be a canonical as the author wrote it.
+    const target = absolute(wanted, base);
+    const is = (node: JsonNode) => idOf(node) && urlOf(node) === target;
     const found = nodes.filter((node) => is(node) || matches(node));
     if (!found.length) return { id: wanted, add: kinds[kind] };
     const known = found.filter((node) => idOf(node) !== undefined);

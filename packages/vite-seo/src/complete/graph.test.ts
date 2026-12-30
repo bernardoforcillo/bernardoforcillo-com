@@ -181,6 +181,18 @@ describe('graphBlock', () => {
     expect(link({ '@id': `${ORIGIN}/a` })).toBeUndefined();
   });
 
+  it('knows the page by an @id in the form the canonical is written', () => {
+    for (const [path, url] of [
+      ['/', ORIGIN],
+      ['/café', `${ORIGIN}/café`],
+    ] as const) {
+      const jsonLd = { '@type': 'Blog', '@id': url };
+      const html = correctPage(path, { canonical: url, jsonLd });
+      const { graph } = run(siteFixture({ [path]: html }), path, options());
+      expect(graph).toBeUndefined();
+    }
+  });
+
   it('adds only the WebPage without a site identity', () => {
     const site = siteFixture({ '/a': correctPage('/a', { jsonLd: '' }) });
     const { graph } = run(site, '/a', options());
