@@ -31,7 +31,7 @@ import {
 import type { ManifestInputs, ManifestOptions } from '../manifest/collect';
 import { MANIFEST_FILE } from '../manifest/finalize';
 import { decode } from '../manifest/hosts';
-import type { PrerenderOptions } from '../tanstack/prerender';
+import type { PrerenderOptions as Prerender } from '../tanstack/prerender';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
 import { contentAdapterData, mergeAdapters } from './adapters';
 import { loadContent } from './content';
@@ -71,7 +71,7 @@ export type { SiteRedirect } from '../manifest/types';
 export type { ContentOptions } from './content';
 export type { MetadataRoute } from '../types';
 /** @deprecated Import it from `@bernardoforcillo/vite-seo/tanstack`. */
-export type { PrerenderOptions } from '../tanstack/prerender';
+export type PrerenderOptions = Prerender;
 
 export interface ViteSeoOptions {
   /** Directory (relative to the Vite root) holding sitemap/robots/manifest/feed/llms files. Default `src`. */
@@ -97,7 +97,7 @@ export interface ViteSeoOptions {
      * Markdown from prerendered static routes (on by default when a route tree exists).
      * @deprecated Use `adapters: [tanstack({ prerender })]`.
      */
-    prerender?: boolean | PrerenderOptions;
+    prerender?: boolean | Prerender;
     /** Convert the HTML of the pages with no better source. Default `true`. */
     fromHtml?: boolean;
   };

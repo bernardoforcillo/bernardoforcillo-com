@@ -195,8 +195,8 @@ document.title = defineSeo({ title: 'T' }).rootHead().meta[0].title;`,
 });
 
 /**
- * The type errors of `code` in a site with no peer at all, and which files its
- * types come from.
+ * What the editor says about `code` in a site with no peer at all, and which
+ * files its types come from.
  */
 async function checkTypes(t, code) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'vite-seo-types-')));
@@ -241,6 +241,10 @@ async function checkTypes(t, code) {
       .getSourceFiles()
       .filter(({ fileName }) => fileName.startsWith(dist))
       .map(({ fileName }) => fileName.slice(dist.length)),
+    deprecated: service
+      .getSuggestionDiagnostics(file)
+      .filter(({ reportsDeprecated }) => reportsDeprecated)
+      .map((d) => code.slice(d.start, d.start + d.length)),
   };
 }
 
@@ -253,4 +257,17 @@ export const post = article({ headline: 'x' });`,
   assert.ok(files.includes('index.d.ts'), files.join());
   assert.ok(!files.includes('vite.d.ts'), files.join());
   assert.deepEqual(errors, []);
+});
+
+test('the types that moved to /tanstack are marked deprecated', async (t) => {
+  const { deprecated } = await checkTypes(
+    t,
+    `import type { Head } from '@bernardoforcillo/vite-seo';
+import type { PrerenderOptions } from '@bernardoforcillo/vite-seo/vite';
+export type Used = [Head, PrerenderOptions];`,
+  );
+  assert.deepEqual([...new Set(deprecated)].sort(), [
+    'Head',
+    'PrerenderOptions',
+  ]);
 });
