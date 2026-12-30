@@ -298,6 +298,9 @@ describe('vite-seo indexnow', () => {
       [dist, ...previous, '--endpoint', 'ftp://127.0.0.1/indexnow'],
       [dist, ...previous, '--endpoint', 'indexnow'],
       [dist, dist, ...previous],
+      [dist, '--previous', 's3://bucket/h.json'],
+      [dist, '--previous', 'htps://example.com/h.json'],
+      [dist, '--previous', 'file:///h.json'],
     ]) {
       messages = [];
       expect(await call(args), args.join(' ')).toBe(2);

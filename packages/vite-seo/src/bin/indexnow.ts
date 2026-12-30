@@ -45,6 +45,8 @@ function parse(args: string[]): IndexnowArgs | undefined {
     // An empty `--previous` is a variable that is not set, not a first release.
     if (!dist || rest.length > 0 || !previous || !isHttpUrl(endpoint))
       return undefined;
+    // Read as a file it would be missing, and each release the first one.
+    if (previous.includes('://') && !isHttpUrl(previous)) return undefined;
     return { dist, previous, endpoint, dryRun };
   } catch {
     return undefined;
