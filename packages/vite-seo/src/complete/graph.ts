@@ -1,5 +1,5 @@
 /** The JSON-LD a page lacks, linked by `@id` to what it has. */
-import { ARTICLE_TYPES } from '../check/rich-results';
+import { ARTICLE_TYPES, PAGE_TYPES } from '../check/rich-results';
 import { type JsonNode, present, readGraph } from '../check/rules/nodes';
 import { absolute, documentUrl } from '../check/rules/resolve';
 import {
@@ -16,17 +16,6 @@ import { stripSiteName } from './html';
 import type { Addition, CompleteKind, CompleteOptions } from './types';
 
 type JsonLdNode = Record<string, unknown>;
-
-const PAGE_TYPES = [
-  'WebPage',
-  'AboutPage',
-  'CollectionPage',
-  'ContactPage',
-  'FAQPage',
-  'ItemPage',
-  'ProfilePage',
-  'SearchResultsPage',
-];
 
 /** `node` without the properties that have no value. */
 const compact = (node: JsonLdNode): JsonLdNode =>

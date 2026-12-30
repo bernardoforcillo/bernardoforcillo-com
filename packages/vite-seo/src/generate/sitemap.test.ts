@@ -62,6 +62,24 @@ describe('pageDate', () => {
       ),
     ).toBeUndefined();
   });
+
+  it('takes no date of one article for a page of several', () => {
+    const post = (dateModified: string) => ({
+      '@type': 'BlogPosting',
+      dateModified,
+    });
+    const graph = [post('2020-01-01'), post('2026-01-01')];
+    expect(
+      pageDate(dated({ '@type': undefined, '@graph': graph })),
+    ).toBeUndefined();
+  });
+
+  it("reads the dates of the page's own WebPage node, after its article's", () => {
+    const webpage = { '@type': 'AboutPage', dateModified: '2026-03-03' };
+    expect(pageDate(dated(webpage))).toBe('2026-03-03');
+    const mainEntity = { '@type': 'Article', dateModified: '2026-04-04' };
+    expect(pageDate(dated({ ...webpage, mainEntity }))).toBe('2026-04-04');
+  });
 });
 
 describe('ownLastmod', () => {

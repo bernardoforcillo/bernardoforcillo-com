@@ -1,5 +1,5 @@
 /** The sitemap: each page's date, and the files it is written to. */
-import { ARTICLE_TYPES } from '../check/rich-results';
+import { ARTICLE_TYPES, PAGE_TYPES } from '../check/rich-results';
 import { list, readGraph } from '../check/rules/nodes';
 import type { Page } from '../core/page';
 import { sitemapIndexToXml, sitemapToXml } from '../core/serialize';
@@ -20,13 +20,18 @@ export type PageDates = ReadonlyMap<Page, string | undefined>;
 
 /** When the page says it was last changed, else published. */
 export function pageDate(page: Page): string | undefined {
-  const article = readGraph(page).nodes.find(
-    (node) => node.primary && node.types.some((t) => ARTICLE_TYPES.includes(t)),
-  );
+  // Of several nodes, as in a listing, none has the date of the page.
+  const only = (types: string[]) => {
+    const nodes = readGraph(page).nodes.filter(
+      (node) => node.primary && node.types.some((t) => types.includes(t)),
+    );
+    return nodes.length === 1 ? nodes[0]?.props : undefined;
+  };
+  const own = [only(ARTICLE_TYPES), only(PAGE_TYPES)];
   return [
-    ...list(article?.props.dateModified),
+    ...own.flatMap((props) => list(props?.dateModified)),
     page.og['article:modified_time'],
-    ...list(article?.props.datePublished),
+    ...own.flatMap((props) => list(props?.datePublished)),
     page.og['article:published_time'],
   ].find((date): date is string => typeof date === 'string' && isLastmod(date));
 }
