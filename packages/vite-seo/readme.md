@@ -562,6 +562,7 @@ the site is a client-only SPA: page rules are skipped and one
 | `description-duplicate` | warning | the description is also on another indexable page |
 | `h1-missing` | warning | the page has no `<h1>` |
 | `h1-multiple` | warning | the page has more than one `<h1>` |
+| `og-url-mismatch` | warning | `og:url` and the canonical are different pages of the site |
 | `canonical-missing` | warning | an indexable page has no canonical |
 | `canonical-foreign-host` | warning | the canonical's host is neither the origin nor an alias host |
 | `canonical-not-found` | error | the canonical is not a page of the build, or is a redirect source |

@@ -12,6 +12,7 @@ import {
   readGraph,
   resolve,
 } from './nodes';
+import { absolute, documentUrl } from './resolve';
 import { indexable } from './subjects';
 
 const INTRO =
@@ -125,20 +126,6 @@ function recommendedIssues(graph: Graph): Issue[] {
         .filter((property) => !(undated && property.startsWith('date')))
         .map((property) => missing(type, property, type));
     });
-}
-
-/** The URL that relative `@id`s of `page` are resolved against. */
-function documentUrl(site: Site, page: SitePage): URL {
-  const url = new URL(site.origin + encodeURI(site.base + page.path));
-  return page.base ? new URL(page.base, url) : url;
-}
-
-function absolute(id: string, base: URL): string {
-  try {
-    return new URL(id, base).href;
-  } catch {
-    return id;
-  }
 }
 
 /** Every `@id` a node of the site has, on whichever page. */

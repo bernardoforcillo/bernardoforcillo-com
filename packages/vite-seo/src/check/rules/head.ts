@@ -1,6 +1,7 @@
 /** Titles, descriptions and headings. */
 import type { Site, SitePage } from '../../core/site';
 import type { Rule } from '../types';
+import { ownPaths } from './resolve';
 import { canonicalized, indexable } from './subjects';
 
 const TITLE = 'https://developers.google.com/search/docs/appearance/title-link';
@@ -80,4 +81,21 @@ export const headRules: Rule[] = [
   perPage('h1-multiple', STARTER, ({ h1Count }) =>
     h1Count > 1 ? `the page has ${h1Count} h1 elements` : undefined,
   ),
+  {
+    id: 'og-url-mismatch',
+    severity: 'warning',
+    docs: 'https://ogp.me/#metadata',
+    check: (site) =>
+      indexable(site).flatMap((page) => {
+        const { canonical } = page;
+        const ogUrl = page.og['og:url'];
+        if (!canonical || !ogUrl) return [];
+        const own = ownPaths(site, page, canonical);
+        const og = ownPaths(site, page, ogUrl);
+        if (!own.length || !og.length || og.some((path) => own.includes(path)))
+          return [];
+        const message = `og:url is ${ogUrl} but the canonical is ${canonical}`;
+        return [{ page: page.path, message }];
+      }),
+  },
 ];
