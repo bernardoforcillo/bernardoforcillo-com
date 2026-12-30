@@ -114,13 +114,35 @@ test('article search filters by full text and category', async ({ page }) => {
     .getByRole('group', { name: 'Category' })
     .getByText('Engineering', { exact: true })
     .click();
-  const results = page.getByRole('region', { name: 'Results' });
+  const results = page.getByRole('region', { name: 'All articles' });
   await expect(
     results.locator('a[href^="/blog/engineering/"]').first(),
   ).toBeVisible();
   await expect(
     results.locator('a:not([href^="/blog/engineering/"])'),
   ).toHaveCount(0);
+});
+
+test('article search shows the passage that matched', async ({ page }) => {
+  await page.goto('/blog');
+  await page.getByLabel('Search articles').fill('hash-chained tamper');
+  const results = page.getByRole('region', { name: 'Results' });
+  await expect(results.locator('mark').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Guides' })).toHaveCount(0);
+});
+
+test('a guide opens in place into its articles', async ({ page }) => {
+  await page.goto('/blog');
+  const guide = page.locator('details.guide').first();
+  const article = guide.locator('ol a').first();
+  await expect(article).toBeHidden();
+  await guide.locator('summary').click();
+  await expect(article).toBeVisible();
+  const title = await article.locator('span').nth(1).innerText();
+  await article.click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: title }),
+  ).toBeVisible();
 });
 
 test('navigation fits a narrow mobile viewport', async ({ page }) => {

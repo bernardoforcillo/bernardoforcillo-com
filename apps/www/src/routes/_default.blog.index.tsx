@@ -1,27 +1,43 @@
 import { FOCUS_RING, PageHeader } from '@monorepo/components';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { ArrowUpRight, BookOpen, Search } from 'lucide-react';
+import { BookOpen, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { blogPosts } from '~/content';
+import { type Post, blogPosts } from '~/content';
 import { CATEGORY_HUBS } from '~/content/hubs';
-import { formatDay, groupByMonth } from '~/lib/group-by-month';
+import {
+  searchArticles,
+  searchSnippet,
+  searchTerms,
+  splitAtTerms,
+} from '~/lib/article-search';
+import { formatDay, groupByDay } from '~/lib/group-by-day';
 import { buildBreadcrumbJsonLd, pageHead } from '~/lib/seo';
 import { titleTransition } from '~/lib/title-transition';
+import { ArticleRow, ReadingTime } from '~/templates/blog/article-row';
+import { GuideOutline } from '~/templates/blog/guide-outline';
+import { RowList } from '~/templates/home/row-list';
 import { PillRadios } from '~/templates/ui/pill-radios';
 
 const DESCRIPTION =
   'Thoughts, ideas, and insights about technology and development.';
 
-const FIELD_CLASS = `h-12 w-full rounded-2xl border border-deep-blue-400 bg-white text-base text-deep-blue-900 sm:text-sm ${FOCUS_RING}`;
+const categorySlugs = [
+  ...new Set(blogPosts.map((post) => post.categorySlug)),
+].sort();
 
-const GUIDES = Object.entries(CATEGORY_HUBS)
-  .map(([slug, { heading, lede }]) => ({
-    slug,
-    heading,
-    lede,
-    count: blogPosts.filter((post) => post.categorySlug === slug).length,
-  }))
-  .filter((guide) => guide.count > 0);
+const CATEGORIES = [
+  { value: '', label: 'All' },
+  ...categorySlugs.map((slug) => ({
+    value: slug,
+    label: slug.charAt(0).toUpperCase() + slug.slice(1),
+  })),
+];
+
+const GUIDES = Object.entries(CATEGORY_HUBS).filter(([slug]) =>
+  categorySlugs.includes(slug),
+);
+
+const newest = blogPosts[0];
 
 export const Route = createFileRoute('/_default/blog/')({
   head: () =>
@@ -47,40 +63,25 @@ function BlogIndexPage() {
   useEffect(() => {
     if (search.current?.value) setQuery(search.current.value);
   }, []);
-  const categories = [
-    ...new Set(blogPosts.map((post) => post.categorySlug)),
-  ].sort();
-  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const results = blogPosts.filter((post) => {
-    const searchable = [
-      post.title,
-      post.description,
-      ...post.tags,
-      post.content,
-    ]
-      .join(' ')
-      .toLowerCase();
-    return (
-      (!category || post.categorySlug === category) &&
-      terms.every((term) => searchable.includes(term))
-    );
-  });
-  const filtering = Boolean(query.trim() || category);
+
+  const terms = searchTerms(query);
+  const searching = terms.length > 0;
+  const results = searchArticles(blogPosts, terms).filter(
+    (post) => !category || post.categorySlug === category,
+  );
 
   return (
-    <div className='relative'>
+    <>
       <PageHeader
         icon={<BookOpen className='size-7' />}
         title='Blog'
         description='Ideas and practical explorations in software engineering, infrastructure, and building products.'
-      />
-
-      <section className='mx-6 mt-8 md:mx-10' aria-label='Explore articles'>
+      >
         <div className='relative'>
           <Search
             size={17}
             aria-hidden='true'
-            className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-deep-blue-600'
+            className='pointer-events-none absolute left-4.5 top-1/2 -translate-y-1/2 text-deep-blue-600'
           />
           <input
             ref={search}
@@ -89,137 +90,158 @@ function BlogIndexPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder='Search titles, topics, or text'
-            className={`${FIELD_CLASS} pl-11 pr-4 placeholder:text-deep-blue-600`}
+            className={`h-12 w-full rounded-full bg-deep-blue-100 pl-11.5 pr-5 text-base text-deep-blue-900 placeholder:text-deep-blue-600 ${FOCUS_RING}`}
           />
         </div>
-        <PillRadios
-          legend='Category'
-          options={[
-            { value: '', label: 'All' },
-            ...categories.map((slug) => ({
-              value: slug,
-              label: slug.charAt(0).toUpperCase() + slug.slice(1),
-            })),
-          ]}
-          value={category}
-          onChange={setCategory}
-          className='mt-3'
-        />
-        <div className='mt-3 flex min-h-6 items-center gap-3 text-sm text-deep-blue-600'>
-          <output>
-            {results.length} {results.length === 1 ? 'article' : 'articles'}
-          </output>
-          {filtering ? (
-            <button
-              type='button'
-              onClick={() => {
-                setQuery('');
-                setCategory('');
-              }}
-              className={`min-h-6 rounded-sm font-medium text-azure-radiance-700 underline underline-offset-4 ${FOCUS_RING}`}
-            >
-              Clear filters
-            </button>
-          ) : null}
-        </div>
-      </section>
+      </PageHeader>
 
-      {filtering ? null : (
-        <section aria-labelledby='guides' className='mx-6 mt-10 md:mx-10'>
-          <h2 id='guides' className='text-base font-semibold tracking-tight'>
-            Guides
-          </h2>
-          <ul className='mt-2'>
-            {GUIDES.map(({ slug, heading, lede, count }) => (
-              <li key={slug}>
-                <Link
-                  to='/blog/$categorySlug'
-                  params={{ categorySlug: slug }}
-                  className={`group surface-hover flex items-center justify-between gap-6 py-3.5 ${FOCUS_RING}`}
-                >
-                  <div className='min-w-0'>
-                    <h3 className='text-[15px] font-medium tracking-tight'>
-                      {heading}
-                    </h3>
-                    <p className='mt-0.5 text-sm leading-normal text-deep-blue-600'>
-                      {lede}
-                    </p>
-                  </div>
-                  <span className='flex shrink-0 items-center gap-2 text-[13px] text-deep-blue-600'>
-                    <span>
-                      {count}
-                      <span className='sr-only sm:not-sr-only'> articles</span>
-                    </span>
-                    <ArrowUpRight
-                      size={15}
-                      className='arrow-nudge'
-                      aria-hidden='true'
-                    />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {results.length > 0 ? (
-        <section
-          aria-label={filtering ? 'Results' : 'All articles'}
-          className='mx-6 mt-12 grid gap-10 md:mx-10'
-        >
-          {groupByMonth(results).map((month) => (
-            <div key={month.key}>
-              <h2 className='text-base font-semibold tracking-tight'>
-                {month.label}
+      <div className='grid gap-20 px-6 pt-12 pb-20 md:px-10'>
+        {searching ? null : (
+          <>
+            {newest ? <NewestArticle post={newest} /> : null}
+            <section aria-labelledby='guides'>
+              <h2
+                id='guides'
+                className='text-base font-semibold tracking-tight'
+              >
+                Guides
               </h2>
-              <ul className='mt-2'>
-                {month.items.map((post) => (
-                  <li key={`${post.categorySlug}/${post.postSlug}`}>
-                    <Link
-                      to='/blog/$categorySlug/$postSlug'
-                      params={{
-                        categorySlug: post.categorySlug,
-                        postSlug: post.postSlug,
-                      }}
-                      className={`surface-hover flex items-baseline justify-between gap-6 py-2.5 ${FOCUS_RING}`}
-                    >
-                      <div className='min-w-0'>
-                        <h3
-                          style={titleTransition(post.postSlug)}
-                          className='text-[15px] font-medium leading-snug tracking-tight text-pretty'
-                        >
-                          {post.title}
-                        </h3>
-                        {query.trim() ? (
-                          <p className='mt-1 line-clamp-2 text-sm leading-normal text-deep-blue-600'>
-                            {post.description}
-                          </p>
-                        ) : null}
-                      </div>
-                      <p className='flex shrink-0 gap-4 text-[13px] text-deep-blue-600'>
-                        <span className='hidden lowercase sm:inline'>
-                          {post.categorySlug}
-                        </span>
-                        <time
-                          dateTime={post.date}
-                          className='min-w-12 text-right'
-                        >
-                          {formatDay(post.date)}
-                        </time>
-                      </p>
-                    </Link>
-                  </li>
+              <div className='mt-2 divide-y divide-deep-blue-200'>
+                {GUIDES.map(([slug, hub]) => (
+                  <GuideOutline key={slug} slug={slug} hub={hub} />
                 ))}
-              </ul>
+              </div>
+            </section>
+          </>
+        )}
+
+        <section aria-labelledby='articles'>
+          <div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
+            <h2
+              id='articles'
+              className='text-base font-semibold tracking-tight'
+            >
+              {searching ? 'Results' : 'All articles'}
+            </h2>
+            <PillRadios
+              legend='Category'
+              options={CATEGORIES}
+              value={category}
+              onChange={setCategory}
+              className='-ml-2.5 sm:-mr-3.5 sm:ml-0'
+            />
+          </div>
+          <div className='mt-1 flex min-h-6 items-center gap-3 text-sm text-deep-blue-600'>
+            <output>
+              {results.length} {results.length === 1 ? 'article' : 'articles'}
+            </output>
+            {searching || category ? (
+              <button
+                type='button'
+                onClick={() => {
+                  setQuery('');
+                  setCategory('');
+                }}
+                className={`min-h-6 rounded-sm font-medium text-azure-radiance-700 underline underline-offset-4 ${FOCUS_RING}`}
+              >
+                Clear filters
+              </button>
+            ) : null}
+          </div>
+
+          {results.length === 0 ? (
+            <p className='mt-8 text-deep-blue-600'>
+              No articles match. Try fewer words or another category.
+            </p>
+          ) : searching ? (
+            <div className='mt-4'>
+              <RowList
+                rows={results.map((post) => ({
+                  key: post._meta.path,
+                  content: (
+                    <ArticleRow
+                      post={post}
+                      title={<Marked text={post.title} terms={terms} />}
+                      description={
+                        <Marked
+                          text={searchSnippet(post, terms)}
+                          terms={terms}
+                        />
+                      }
+                    />
+                  ),
+                }))}
+              />
             </div>
-          ))}
+          ) : (
+            <div className='mt-8 grid gap-9'>
+              {groupByDay(results).map((day) => (
+                <div key={day.date} className='relative'>
+                  {/* On a wide screen the date hangs in the margin and stays
+                      in view until its last article. */}
+                  <div className='lg:absolute lg:inset-y-0 lg:right-full lg:mr-8'>
+                    <h3 className='mb-1 text-[13px] text-deep-blue-600 lg:sticky lg:top-24 lg:mb-0 lg:py-3 lg:text-right lg:whitespace-nowrap'>
+                      <time dateTime={day.date}>{formatDay(day.date)}</time>
+                    </h3>
+                  </div>
+                  <RowList
+                    rows={day.items.map((post) => ({
+                      key: post._meta.path,
+                      content: (
+                        <ArticleRow post={post} morph={post !== newest} />
+                      ),
+                    }))}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </section>
-      ) : (
-        <p className='mx-6 my-12 text-deep-blue-600 md:mx-10'>
-          No articles match. Try fewer words or another category.
-        </p>
-      )}
-    </div>
+      </div>
+    </>
   );
 }
+
+const NewestArticle = ({ post }: { post: Post }) => (
+  <section aria-label='Newest article'>
+    <Link
+      to='/blog/$categorySlug/$postSlug'
+      params={{ categorySlug: post.categorySlug, postSlug: post.postSlug }}
+      className={`group block rounded-2xl ${FOCUS_RING}`}
+    >
+      <p className='flex justify-between text-[13px] text-deep-blue-600'>
+        <span>
+          Newest, <time dateTime={post.date}>{formatDay(post.date)}</time>
+        </span>
+        <ReadingTime post={post} />
+      </p>
+      <h2
+        style={titleTransition(post.postSlug)}
+        className='mt-3 text-[clamp(1.6rem,6.4vw,2.25rem)] font-medium leading-[1.14] tracking-[-0.03em] text-balance transition-colors group-hover:text-azure-radiance-700'
+      >
+        {post.title}
+      </h2>
+      <p className='mt-3 max-w-xl text-base leading-relaxed text-deep-blue-600'>
+        {post.description}
+      </p>
+    </Link>
+  </section>
+);
+
+const Marked = ({
+  text,
+  terms,
+}: {
+  text: string;
+  terms: readonly string[];
+}) =>
+  splitAtTerms(text, terms).map((part, index) =>
+    index % 2 ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: parts have no identity.
+      <mark key={index} className='search-mark'>
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );

@@ -39,7 +39,7 @@ export const PillRadios = <T extends string>({
           return (
             <label
               key={option.value}
-              className={`relative inline-flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-sm font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-azure-radiance-700 ${selected ? 'text-deep-blue-900' : 'text-deep-blue-600 hover:text-deep-blue-900'}`}
+              className={`relative inline-flex min-h-9 cursor-pointer items-center rounded-full px-2.5 text-sm sm:px-3.5 font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-azure-radiance-700 ${selected ? 'text-deep-blue-900' : 'text-deep-blue-600 hover:text-deep-blue-900'}`}
             >
               <input
                 type='radio'

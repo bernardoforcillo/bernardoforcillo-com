@@ -301,6 +301,64 @@
   }
 }
 
+/* Blog. A guide opens in place, with the same plus as the biography. */
+.guide {
+  /* biome-ignore lint/correctness/noUnknownProperty: animates to height auto. */
+  interpolate-size: allow-keywords;
+}
+.guide summary {
+  list-style: none;
+}
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+.guide-mark {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.guide-bar {
+  transform-origin: center;
+}
+.guide[open] .guide-mark {
+  rotate: 180deg;
+}
+.guide[open] .guide-bar {
+  transform: scaleY(0);
+}
+.guide summary:hover .guide-mark {
+  color: var(--color-deep-blue-900);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-mark {
+    transition: rotate 260ms var(--ease-out-quart);
+  }
+  .guide-bar {
+    transition: transform 260ms var(--ease-out-quart);
+  }
+  .guide::details-content {
+    height: 0;
+    overflow: clip;
+    /* The hover of a row reaches into the gutter. */
+    overflow-clip-margin: 16px;
+    opacity: 0;
+    transition: height 320ms var(--ease-out-quart), opacity 200ms,
+      content-visibility 320ms allow-discrete;
+  }
+  .guide[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+.search-mark {
+  border-radius: 4px;
+  background-color: var(--color-azure-radiance-100);
+  color: var(--color-deep-blue-900);
+}
+
 /* Hero illustrations. At rest each drawing is complete, so nothing is lost
    without motion; two passes of 2.4s, staggered along the sentence. */
 .inline-accent-amber svg {
