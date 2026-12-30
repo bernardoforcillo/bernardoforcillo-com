@@ -155,6 +155,22 @@ test('a search is kept in the address', async ({ page }) => {
   await expect(page).toHaveURL(/[?&]q=sbom(\+|%20)gateway/);
   await results.locator('a').first().click();
   await expect(page).toHaveURL(/\/blog\/compliance\//);
+  // Going back halfway through a page transition skips it, with an error.
+  await expect(page.locator('h1')).not.toHaveText('Blog.');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter((animation) =>
+              (
+                animation.effect as KeyframeEffect | null
+              )?.pseudoElement?.startsWith('::view-transition'),
+            ).length,
+      ),
+    )
+    .toBe(0);
   await page.goBack();
   await expect(field).toHaveValue('sbom gateway');
   await expect(page.getByLabel('Compliance')).toBeChecked();
