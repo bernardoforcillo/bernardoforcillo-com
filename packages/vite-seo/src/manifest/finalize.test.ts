@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { XMLParser } from 'fast-xml-parser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadSite } from '../core/site';
 import type { ManifestInputs } from './collect';
-import { finalizeManifest } from './finalize';
+import { finalizeManifest, replaceFile } from './finalize';
 import type { SiteRoute } from './types';
 
 const fixture = fileURLToPath(new URL('__fixtures__/dist', import.meta.url));
@@ -282,6 +283,32 @@ describe('finalizeManifest', () => {
     await expect(stat(join(dist, 'site-manifest.json'))).rejects.toThrow();
   });
 
+  it.each([
+    [
+      'names a missing file',
+      JSON.stringify({
+        version: 2,
+        origin: 'https://old.test',
+        trailingSlash: 'always',
+        generatedAt: '2026-01-01T00:00:00.000Z',
+        routes: [
+          {
+            path: '/old/',
+            kind: 'static',
+            file: 'old/index.html',
+            status: 200,
+          },
+        ],
+      }),
+    ],
+    ['is not JSON', '{'],
+  ])('replaces an old manifest that %s', async (_, old) => {
+    const { generatedAt: _clean, ...clean } = await finalize();
+    await rm(join(dist, 'sitemap.xml'));
+    await writeFile(join(dist, 'site-manifest.json'), old);
+    expect(await finalize()).toMatchObject(clean);
+  });
+
   it('drops a stale sidecar of the sitemap it rewrites', async () => {
     await writeFile(join(dist, 'sitemap.xml.br'), 'stale');
     await finalize();
@@ -336,4 +363,103 @@ describe('finalizeManifest', () => {
       finalize(inputs({}, { notFound: '404.html' })),
     ).rejects.toThrow('404.html');
   });
+
+  const page = (name: string, head: string) =>
+    writeFile(
+      join(dist, name, 'index.html'),
+      `<html><head>${head}</head><body></body></html>`,
+    );
+
+  it('lists only self-canonical indexable pages', async () => {
+    await page(
+      'blog/dev/first',
+      '<link rel="canonical" href="https://example.com/about">',
+    );
+    await page(
+      'blog/dev/second',
+      '<link rel="canonical" href="https://other.example/second">',
+    );
+    await page(
+      'private',
+      '<meta http-equiv="refresh" content="0; url=/about"><meta name="robots" content="noindex">',
+    );
+    await page('blog', '<meta http-equiv="refresh" content="0; url=/about">');
+    await finalize();
+    expect((await sitemap()).map((u) => u.loc)).toEqual([
+      'https://example.com/',
+      'https://example.com/about',
+    ]);
+  });
+
+  it('dates a page from its own dateModified before staticLastmod', async () => {
+    const article = { '@type': 'Article', dateModified: '2026-06-06' };
+    const script = `<script type="application/ld+json">${JSON.stringify(article)}</script>`;
+    await page('about', script);
+    await page('blog/dev/first', script);
+    const map = await routes();
+    expect(map.get('/about')?.lastmod).toBe('2026-06-06');
+    // `sitemap.ts` still comes first.
+    expect(map.get('/blog/dev/first')?.lastmod).toBe('2026-03-01');
+  });
+
+  it('reads canonicals and redirects under a base', async () => {
+    const at = (path: string) => `https://example.com/repo${path}`;
+    await writeFile(
+      join(dist, 'about/index.html'),
+      `<html><head><link rel="canonical" href="${at('/about')}"></head></html>`,
+    );
+    await writeFile(
+      join(dist, 'private/index.html'),
+      '<html><head><link rel="canonical" href="https://example.com/private"></head></html>',
+    );
+    const map = await routes(inputs({ base: '/repo' }));
+    expect(map.get('/about')?.canonical).toBe('/about');
+    // The site at the root of the host is another one.
+    expect(map.get('/private')).not.toHaveProperty('canonical');
+    const locs = (await sitemap()).map((u) => u.loc);
+    expect(locs).toContain(at('/about'));
+    expect(locs).not.toContain(at('/private'));
+  });
+
+  it('takes hreflang alternates from the page', async () => {
+    const alternates =
+      '<link rel="alternate" hreflang="en" href="/about"><link rel="alternate" hreflang="it" href="https://example.com/it/about">';
+    await page('about', alternates);
+    await page('blog', alternates);
+    await finalize(
+      inputs({
+        sitemap: {
+          '/blog': {
+            url: '/blog',
+            alternates: { languages: { de: '/de/blog' } },
+          },
+        },
+      }),
+    );
+    const links = (await sitemap()).map((u) => [
+      u.loc,
+      [u['xhtml:link'] ?? []].flat().map((l) => {
+        const link = l as Record<string, string>;
+        return [link['@_hreflang'], link['@_href']];
+      }),
+    ]);
+    expect(links).toContainEqual([
+      'https://example.com/about',
+      [
+        ['en', 'https://example.com/about'],
+        ['it', 'https://example.com/it/about'],
+      ],
+    ]);
+    expect(links).toContainEqual([
+      'https://example.com/blog',
+      [['de', 'https://example.com/de/blog']],
+    ]);
+  });
+});
+
+it('replaceFile refuses a file outside the build', async () => {
+  const site = await loadSite(dist, { origin: 'https://example.com' });
+  await expect(replaceFile(site, '../escaped.md', 'x')).rejects.toThrow(
+    'vite-seo: "../escaped.md" is outside the build',
+  );
 });

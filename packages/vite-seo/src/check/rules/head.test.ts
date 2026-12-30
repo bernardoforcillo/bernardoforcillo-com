@@ -84,4 +84,27 @@ describe('head rules', () => {
       }),
     ).toEqual([]);
   });
+
+  it('og-url-mismatch fires on a different og:url and passes on a correct page', () => {
+    const og = (url: string) =>
+      checkSite(
+        correctSite({
+          '/blog/post': correctPage('/blog/post', {
+            head: `<meta property="og:url" content="${url}">`,
+          }),
+        }),
+        headRules,
+      ).findings.map((f) => [f.rule, f.page, f.message]);
+    expect(og('https://example.com/')).toEqual([
+      [
+        'og-url-mismatch',
+        '/blog/post',
+        'og:url is https://example.com/ but the canonical is https://example.com/blog/post',
+      ],
+    ]);
+    for (const url of ['https://example.com/blog/post', '/blog/post/'])
+      expect(og(url)).toEqual([]);
+    // Another site's URL is not this rule's to judge.
+    expect(og('https://other.example/post')).toEqual([]);
+  });
 });

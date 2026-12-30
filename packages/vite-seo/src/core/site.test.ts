@@ -2,12 +2,14 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { siteFixture } from '../check/test-helpers';
 import { normalizePath } from '../manifest/path';
 import {
   type Site,
   isSitePath,
   loadSite,
   ownPath,
+  pageUrl,
   redirectSource,
 } from './site';
 
@@ -48,6 +50,14 @@ const manifest = (extra: object) =>
 const paths = (site: Site) => site.pages.map((p) => p.path);
 
 describe('loadSite', () => {
+  it('loadSite gives mainMarkdown only with markdown: true', async () => {
+    const dist = await fixture({ 'index.html': html('Home') });
+    const plain = await loadSite(dist, { origin: ORIGIN });
+    expect(plain.byPath.get('/')?.mainMarkdown).toBeUndefined();
+    const site = await loadSite(dist, { origin: ORIGIN, markdown: true });
+    expect(site.byPath.get('/')?.mainMarkdown).toBe('Home');
+  });
+
   it('takes HTML with no document tag for no page', async () => {
     const dist = await fixture({
       'index.html': html('Home'),
@@ -108,6 +118,51 @@ describe('loadSite', () => {
     expect(site.robots?.groups).toEqual([
       { agents: ['*'], allow: [], disallow: ['/b'] },
     ]);
+  });
+
+  it('loadSite takes build options without a manifest', async () => {
+    const files = {
+      'index.html': html('Home'),
+      'a/index.html': html('A'),
+      '404.html': html('Not this one'),
+      'missing.html': html('Missing'),
+      'sitemap.xml': sitemap(`${ORIGIN}/a/`),
+    };
+    const opts: Parameters<typeof loadSite>[1] = {
+      origin: ORIGIN,
+      trailingSlash: 'always',
+      aliasHosts: ['www.example.com'],
+      redirects: [{ from: '/old', to: '/a/', status: 308 }],
+      notFound: './missing.html',
+    };
+    const site = await loadSite(await fixture(files), opts);
+    expect(site.pages.map((p) => [p.path, p.notFound, p.inSitemap])).toEqual([
+      ['/', false, false],
+      ['/404/', false, false],
+      ['/a/', false, true],
+      ['/missing/', true, false],
+    ]);
+    expect(site).toMatchObject({
+      trailingSlash: 'always',
+      aliasHosts: ['www.example.com'],
+      redirects: [{ from: '/old', to: '/a/' }],
+      fromManifest: false,
+    });
+    await expect(
+      loadSite(await fixture({}), { origin: ORIGIN, notFound: 'x.html' }),
+    ).rejects.toThrow('"x.html" is not in the build');
+
+    // A manifest has the last word.
+    const built = await loadSite(
+      await fixture({ ...files, 'site-manifest.json': manifest({}) }),
+      opts,
+    );
+    expect(built).toMatchObject({
+      trailingSlash: 'never',
+      aliasHosts: [],
+      redirects: [],
+      pages: [],
+    });
   });
 
   it('takes 404/index.html as the not-found page', async () => {
@@ -443,5 +498,16 @@ describe('ownPath', () => {
     ['%E0%A4%A', '/', '/%E0%A4%A'],
   ])('%s against %s', (href, base, expected) => {
     expect(ownPath(site, href, base)).toBe(expected);
+  });
+});
+
+describe('pageUrl', () => {
+  it('pageUrl encodes like a sitemap loc', () => {
+    const site = siteFixture({});
+    expect(pageUrl(site, '/blog/café/')).toBe(`${ORIGIN}/blog/caf%C3%A9/`);
+    expect(pageUrl(site, '/a?b#c')).toBe(`${ORIGIN}/a%3Fb%23c`);
+    expect(pageUrl(siteFixture({}, { base: '/docs' }), '/x')).toBe(
+      `${ORIGIN}/docs/x`,
+    );
   });
 });

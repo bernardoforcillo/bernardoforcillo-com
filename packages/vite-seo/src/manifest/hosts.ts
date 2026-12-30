@@ -1,7 +1,21 @@
 /** What reading a built site and writing its manifest must agree on. */
 
 /** The 404 file of a build is the first of these that exists. */
-export const NOT_FOUND = ['404.html', '404/index.html'];
+const NOT_FOUND = ['404.html', '404/index.html'];
+
+/** The 404 file: the one the option names, which must exist, or the default. */
+export function notFoundFile(
+  files: Set<string>,
+  option: string | undefined,
+): string | undefined {
+  if (option === undefined) return NOT_FOUND.find((f) => files.has(f));
+  const name = option.replace(/^\.?\//, '');
+  if (!files.has(name))
+    throw new Error(
+      `vite-seo: "manifest.notFound" file "${option}" is not in the build`,
+    );
+  return name;
+}
 
 /** `path` without percent escapes, or as written if one is broken. */
 export function decode(path: string): string {

@@ -163,7 +163,7 @@ test('the Dockerfile asserts the build output instead of repairing it', () => {
   );
   assert.ok(
     !dockerfile.includes('rm -f apps/www/dist/client/pages.json'),
-    'deleting pages.json here would mask a regression in clean-dist.mjs',
+    'deleting pages.json here would mask a regression in the build',
   );
 });
 

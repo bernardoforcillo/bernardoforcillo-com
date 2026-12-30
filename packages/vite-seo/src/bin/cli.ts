@@ -2,15 +2,24 @@
  * `vite-seo finalize <dist>`: run after the whole build of the app.
  * `vite-seo check <dist>`: report what is wrong with the built site.
  */
-import { rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { formatJson, formatSarif, formatText, summary } from '../check/format';
 import { ALL_RULES, RULE_IDS, checkSite } from '../check/run';
 import type { CheckConfig, Severity } from '../check/types';
+import { formatAdded } from '../complete';
+import {
+  ALREADY_FINALIZED,
+  defaultPipelineOptions,
+  runPipeline,
+} from '../core/pipeline';
 import { loadSite } from '../core/site';
 import { INPUTS_FILE, readManifestInputs } from '../manifest/collect';
-import { finalizeManifest } from '../manifest/finalize';
-import { precompress } from '../manifest/precompress';
+import { MANIFEST_FILE } from '../manifest/finalize';
+import { notFoundFile } from '../manifest/hosts';
+import { listFiles, refreshCompressed } from '../manifest/precompress';
+import type { SiteManifest } from '../manifest/types';
 
 const USAGE = [
   'usage: vite-seo finalize <dist>',
@@ -121,17 +130,45 @@ async function check(
   return report.errors > 0 ? 1 : 0;
 }
 
+/** A build the plugin already finished: nothing is left to do but this. */
+async function refinalize(dist: string, log: Log): Promise<number> {
+  log(`vite-seo: ${dist} ${ALREADY_FINALIZED}`);
+  const manifest = JSON.parse(
+    await readFile(join(dist, MANIFEST_FILE), 'utf8'),
+  ) as SiteManifest;
+  const known = new Set(manifest.routes.map((route) => route.file));
+  const files = await listFiles(dist);
+  const notFound = manifest.notFound ?? notFoundFile(new Set(files), undefined);
+  const late = files.filter(
+    (file) =>
+      /(^|\/)index\.html$/.test(file) && file !== notFound && !known.has(file),
+  );
+  for (const file of late)
+    log(
+      `vite-seo: ${file} was added after the build and is not in the manifest`,
+    );
+  if (late.length > 0) return 1;
+  await refreshCompressed(dist);
+  return 0;
+}
+
 async function finalize(dist: string, log: Log): Promise<number> {
   try {
-    const inputs = await readManifestInputs(dist);
-    await finalizeManifest(dist, inputs, (m) => log(`vite-seo: ${m}`));
-    // The inputs are not part of the site: they must never be deployed.
-    await rm(join(dist, dirname(INPUTS_FILE)), {
-      recursive: true,
-      force: true,
+    if (
+      !existsSync(join(dist, INPUTS_FILE)) &&
+      existsSync(join(dist, MANIFEST_FILE))
+    )
+      return await refinalize(dist, log);
+    const manifest = await readManifestInputs(dist);
+    const { report, added, notices } = await runPipeline(dist, {
+      origin: manifest.origin + (manifest.base ?? ''),
+      manifest,
+      options: manifest.pipeline ?? defaultPipelineOptions(),
     });
-    if (inputs.options.precompress) await precompress(dist);
-    return 0;
+    log(formatAdded(added));
+    for (const notice of notices) log(`vite-seo: ${notice}`);
+    if (report?.findings.length) log(formatText(report));
+    return report && report.errors > 0 ? 1 : 0;
   } catch (err) {
     log(err instanceof Error ? err.message : String(err));
     return 1;

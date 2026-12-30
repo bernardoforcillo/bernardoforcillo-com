@@ -1,22 +1,52 @@
 import { existsSync } from 'node:fs';
-import { basename, isAbsolute, resolve } from 'node:path';
+import { basename, isAbsolute, join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
+import { formatText } from '../check/format';
+import type { CheckConfig } from '../check/types';
+import { formatAdded } from '../complete';
+import type { CompleteKind, SiteIdentity } from '../complete/types';
+import type { Adapter } from '../core/adapter';
+import { atomToXml, jsonFeedToJson, rssToXml } from '../core/feed';
+import { llmsFullToTxt, llmsToTxt, markdownForEntry } from '../core/llms';
+import {
+  type PipelineInputs,
+  type PipelineOptions,
+  defaultPipelineOptions,
+  runPipeline,
+} from '../core/pipeline';
+import { manifestToJson, robotsToTxt, sitemapToXml } from '../core/serialize';
+import { HASHES_FILE } from '../generate/hashes';
+import type { RobotsSwitches } from '../generate/robots';
 import {
   INPUTS_FILE,
   collectManifestInputs,
   manifestSkipReason,
 } from '../manifest/collect';
 import type { ManifestInputs, ManifestOptions } from '../manifest/collect';
+import { MANIFEST_FILE } from '../manifest/finalize';
+import { decode } from '../manifest/hosts';
 import type { ContentEntry, ConventionContext, MetadataRoute } from '../types';
+import { contentAdapterData, mergeAdapters } from './adapters';
 import { loadContent } from './content';
 import type { ContentOptions } from './content';
-import { atomToXml, jsonFeedToJson, rssToXml } from './feed';
-import { llmsFullToTxt, llmsToTxt, markdownForEntry } from './llms';
 import { PrerenderDependencyError, prerenderRoutes } from './prerender';
 import type { PrerenderOptions } from './prerender';
-import { manifestToJson, robotsToTxt, sitemapToXml } from './serialize';
 
+export { defaultPipelineOptions, runPipeline } from '../core/pipeline';
+export type {
+  PipelineInputs,
+  PipelineOptions,
+  PipelineResult,
+} from '../core/pipeline';
+export type {
+  Adapter,
+  AdapterContext,
+  AdapterData,
+  MarkdownSource,
+} from '../core/adapter';
+export type { CompleteKind, SiteIdentity } from '../complete/types';
+export type { RobotsSwitches } from '../generate/robots';
 export { loadSite } from '../core/site';
 export type { Site, SitePage } from '../core/site';
 export { formatJson, formatSarif, formatText } from '../check/format';
@@ -45,15 +75,34 @@ export interface ViteSeoOptions {
    */
   routeTree?: string;
   /**
-   * Inputs of `site-manifest.json` (needs `siteUrl`). Unless `false`, the build
-   * writes them to `.vite-seo/manifest-inputs.json` and leaves `sitemap.xml` to
-   * the finalize step.
+   * `site-manifest.json` and the sitemap made with it (needs `siteUrl`). With
+   * `false`, `sitemap.xml` is what `sitemap.ts` returns, if it exists.
    */
   manifest?: false | ManifestOptions;
   /** Folder of markdown files (frontmatter + body): entries for feed, llms.txt and per-page `.md`. */
   content?: ContentOptions;
   /** Markdown generation from prerendered static routes (on by default when a route tree exists). */
-  markdown?: { prerender?: boolean | PrerenderOptions };
+  markdown?: {
+    prerender?: boolean | PrerenderOptions;
+    /** Convert the HTML of the pages with no better source. Default `true`. */
+    fromHtml?: boolean;
+  };
+  /** Who the site is, for the JSON-LD and `og:site_name` of its pages. */
+  site?: SiteIdentity;
+  /** The crawlers a generated `robots.txt` allows. Default: all of them. */
+  robots?: false | Partial<RobotsSwitches>;
+  /** `exclude`: path prefixes to leave out of `llms.txt` and `llms-full.txt`. */
+  llms?: false | { exclude?: string[] };
+  /** What may be added to pages that lack it. Default: every kind. */
+  complete?: false | Partial<Record<CompleteKind, boolean>>;
+  /** The check at the end of the build, which fails it on errors. */
+  check?: false | CheckConfig;
+  /** Write `vite-seo.hashes.json`. Default `true`. */
+  hashes?: boolean;
+  /** Sources of markdown and dates the built HTML does not hold. */
+  adapters?: Adapter[];
+  /** 'build' (default): the plugin runs the pipeline. 'cli': `vite-seo finalize` does. */
+  pipeline?: 'build' | 'cli';
 }
 
 type Loader = Pick<ViteDevServer, 'ssrLoadModule'>;
@@ -69,6 +118,10 @@ type Generated = {
   tree?: unknown;
   /** What `sitemap.ts` returned. */
   sitemap?: MetadataRoute.Sitemap;
+  /** What `llms.ts` returned. */
+  llms?: MetadataRoute.Llms;
+  /** The `.md` files, by name, with the path of their page. */
+  markdown: Map<string, { path: string; body: string }>;
 };
 
 /** How long a degraded dev context (tree/prerender failure) is reused before retrying. */
@@ -138,7 +191,59 @@ async function resolveDefault<T>(
   return (typeof def === 'function' ? await def(ctx) : def) as T;
 }
 
+/** The options of the pipeline that the build itself does not have to find. */
+function pipelineOptions(options: ViteSeoOptions): PipelineOptions {
+  const defaults = defaultPipelineOptions();
+  const { site, robots, llms, complete, check } = options;
+  const over = <T extends object>(
+    value: false | Partial<T> | undefined,
+    by: T,
+  ) => (value === false ? (false as const) : { ...by, ...value });
+  return {
+    ...defaults,
+    ...(site && { site }),
+    robots: over(robots, defaults.robots as RobotsSwitches),
+    ...(robots && { robotsSet: true }),
+    llms: llms === false ? false : { exclude: llms?.exclude ?? [] },
+    markdown: { fromHtml: options.markdown?.fromHtml ?? true, sources: [] },
+    complete: over(
+      complete,
+      defaults.complete as Record<CompleteKind, boolean>,
+    ),
+    check: check ?? defaults.check,
+    hashes: options.hashes ?? true,
+  };
+}
+
+/**
+ * The path the pages are served under, as "/repo", from Vite's `base`; "" at
+ * the root. A relative base, or one on another host, is that of the assets.
+ */
+function siteBase(base: string, siteUrl: string | undefined): string {
+  if (!/^(\/|https?:)/.test(base)) return '';
+  const own = siteUrl && URL.canParse(siteUrl) ? siteUrl : 'http://localhost';
+  const url = new URL(base, own);
+  return url.origin === new URL(own).origin
+    ? decode(url.pathname).replace(/\/+$/, '')
+    : '';
+}
+
+/** Fails when `dist` still holds what the pipeline wrote in an earlier build. */
+function refuseEarlierOutput(dist: string): void {
+  const file = [MANIFEST_FILE, HASHES_FILE].find((name) =>
+    existsSync(join(dist, name)),
+  );
+  if (file)
+    throw new Error(
+      `vite-seo: ${dist} holds ${file} of an earlier build, whose files would be taken for yours: set build.emptyOutDir: true (Vite does not empty an outDir outside its root by itself), or delete the folder before the build`,
+    );
+}
+
 export function viteSeo(options: ViteSeoOptions = {}): Plugin {
+  if (options.pipeline === 'cli' && options.manifest === false)
+    throw new Error(
+      'vite-seo: pipeline: "cli" does not work with manifest: false: "vite-seo finalize" reads its options from the manifest inputs. Remove one of the two',
+    );
   const dirOption = options.dir ?? 'src';
   let root = process.cwd();
   // The build-time loader runs with configFile:false, so it must inherit the app's aliases
@@ -146,6 +251,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
   let alias: ResolvedConfig['resolve']['alias'] = [];
   let define: ResolvedConfig['define'] = {};
   let seoDir = resolve(root, dirOption);
+  let base = '';
 
   const find = (kind: Kind): string | undefined =>
     EXTENSIONS.map((ext) => resolve(seoDir, kind + ext)).find((f) =>
@@ -167,6 +273,11 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     if (value === false) return undefined;
     return typeof value === 'object' ? value : {};
   };
+
+  const loadModule = (loader: Loader, id: string) =>
+    loader.ssrLoadModule(
+      id.startsWith('.') || id.startsWith('/') ? resolve(root, id) : id,
+    );
 
   async function loadTree(loader: Loader, file: string): Promise<unknown> {
     let tree: unknown;
@@ -224,10 +335,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       }
     }
     if (tree && prerender) {
-      const load = (id: string) =>
-        loader.ssrLoadModule(
-          id.startsWith('.') || id.startsWith('/') ? resolve(root, id) : id,
-        );
+      const load = (id: string) => loadModule(loader, id);
       try {
         const result = await prerenderRoutes(tree, {
           ...prerender,
@@ -307,7 +415,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       );
       let body = robotsToTxt(robots);
       if (sitemapFile && !robots.sitemap && options.siteUrl) {
-        body = `${body.replace(/\n+$/, '')}\nSitemap: ${options.siteUrl.replace(/\/+$/, '')}/sitemap.xml\n`;
+        body = `${body.replace(/\n+$/, '')}\nSitemap: ${options.siteUrl.replace(/\/+$/, '')}${encodeURI(base)}/sitemap.xml\n`;
       }
       add('robots.txt', { type: 'text/plain', body }, 'robots');
     }
@@ -349,12 +457,9 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
     }
 
     const all = [...content, ...pages];
+    let llms: MetadataRoute.Llms | undefined;
     if (llmsFile && wants('llms')) {
-      const llms = await resolveDefault<MetadataRoute.Llms>(
-        loader,
-        llmsFile,
-        ctx,
-      );
+      llms = await resolveDefault<MetadataRoute.Llms>(loader, llmsFile, ctx);
       add(
         'llms.txt',
         { type: TEXT_TYPE, body: llmsToTxt(llms, options.siteUrl) },
@@ -369,15 +474,23 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       }
     }
 
+    const markdown: Generated['markdown'] = new Map();
     for (const entry of wants('md') ? all : []) {
-      add(
-        markdownFileName(entry),
-        { type: MD_TYPE, body: markdownForEntry(entry) },
-        `entry:${entry.file}`,
-      );
+      const file = markdownFileName(entry);
+      const body = markdownForEntry(entry);
+      add(file, { type: MD_TYPE, body }, `entry:${entry.file}`);
+      markdown.set(file, { path: entry.url, body });
     }
 
-    return { files: out, warnings, feed: feedInfo, tree, sitemap };
+    return {
+      files: out,
+      warnings,
+      feed: feedInfo,
+      tree,
+      sitemap,
+      llms,
+      markdown,
+    };
   }
 
   let devServer: ViteDevServer | undefined;
@@ -388,6 +501,99 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
   /** Result of the build run, read by transformIndexHtml (our generateBundle runs before Vite's HTML one). */
   let built: Generated | undefined;
   let manifestInputs: ManifestInputs | undefined;
+  let logger: ResolvedConfig['logger'] | undefined;
+  const state: {
+    /** Whether the `buildApp` hooks are running, ours last. */
+    app: boolean;
+    /** What to run the pipeline on, once the bundle is written. */
+    prepared?: { dist: string; inputs: PipelineInputs };
+    /** The same, for when all pages are on disk. */
+    pending?: { dist: string; inputs: PipelineInputs };
+  } = { app: false };
+
+  async function runPending(): Promise<void> {
+    const { pending } = state;
+    if (!pending) return;
+    state.pending = undefined;
+    const { report, added, notices } = await runPipeline(
+      pending.dist,
+      pending.inputs,
+    );
+    logger?.info(formatAdded(added));
+    for (const notice of notices) logger?.info(`vite-seo: ${notice}`);
+    if (report?.findings.length)
+      logger?.[report.errors > 0 ? 'error' : 'warn'](formatText(report));
+    if (report && report.errors > 0)
+      throw new Error(
+        `vite-seo check: ${report.errors} error(s); see the report above`,
+      );
+  }
+
+  /**
+   * Frameworks such as TanStack Start write their pages in a post-order
+   * `buildApp` hook of an `enforce: 'post'` plugin. Hooks of one order run in
+   * the order of the plugins, so only the last of them runs after every page.
+   */
+  const pipelinePlugin: Plugin = {
+    name: 'vite-seo:pipeline',
+    buildApp: {
+      order: 'post',
+      async handler() {
+        // Without a `builder.buildApp`, as in a plain `vite build`, Vite builds
+        // only now, after the last hook: that is left to `closeBundle`.
+        state.app = false;
+        await runPending();
+      },
+    },
+    // Other plugins may write pages in this hook. Vite 6 and 7 run it in
+    // parallel, but for those that ask to come after all others.
+    closeBundle: {
+      order: 'post',
+      sequential: true,
+      async handler(error) {
+        const client =
+          (this.environment?.config.consumer ?? 'client') === 'client';
+        if (client && !error && !state.app) await runPending();
+      },
+    },
+  };
+
+  /** The options with what the build found, for the pipeline. */
+  async function collectPipeline(
+    loader: Loader,
+    context: Context,
+    generated: Generated,
+  ): Promise<PipelineOptions> {
+    const collected = [
+      {
+        name: 'content',
+        data: contentAdapterData(generated.markdown, [
+          ...context.content,
+          ...context.pages,
+        ]),
+      },
+    ];
+    for (const { name, collect } of options.adapters ?? [])
+      collected.push({
+        name,
+        data: await collect({
+          root,
+          siteUrl: options.siteUrl,
+          load: (id) => loadModule(loader, id),
+        }),
+      });
+    const { sources, lastmod } = mergeAdapters(collected);
+    const own = pipelineOptions(options);
+    return {
+      ...own,
+      llms: own.llms && {
+        ...own.llms,
+        ...(generated.llms && { source: generated.llms }),
+      },
+      markdown: { ...own.markdown, sources },
+      contentLastmod: lastmod,
+    };
+  }
 
   const logDev = (message: string) => {
     if (loggedDev.has(message)) return;
@@ -434,13 +640,22 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
 
   return {
     name: 'vite-seo',
+    // One object for all environments: what the client build leaves in `state`
+    // is for the pipeline plugin, which only runs in the config of the builder.
+    sharedDuringBuild: true,
     /** For other plugins; the finalize step reads the written file instead. */
     api: { manifestInputs: () => manifestInputs },
     configResolved(config) {
       root = config.root;
       alias = config.resolve.alias;
       define = config.define;
+      base = siteBase(config.base, options.siteUrl);
       seoDir = resolve(root, dirOption);
+      logger = config.logger;
+      // Here the order of the plugins is final, but not yet used by the hooks.
+      const plugins = config.plugins as Plugin[];
+      if (config.command === 'build' && !plugins.includes(pipelinePlugin))
+        plugins.push(pipelinePlugin);
     },
     configureServer(server) {
       devServer = server;
@@ -514,9 +729,34 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
       }
       return tags.length > 0 ? tags : undefined;
     },
+    buildApp: {
+      order: 'pre',
+      async handler() {
+        state.app = true;
+      },
+    },
     async generateBundle() {
-      built = undefined;
-      manifestInputs = undefined;
+      // Once per build: only the client output is what gets finalized.
+      const config = this.environment?.config;
+      const client = (config?.consumer ?? 'client') === 'client';
+      if (client) {
+        built = undefined;
+        manifestInputs = undefined;
+        state.prepared = undefined;
+        state.pending = undefined;
+      }
+      const unusable = manifestSkipReason(options.siteUrl, {});
+      const ready = unusable === undefined;
+      // Otherwise said with the manifest.
+      if (client && options.siteUrl && unusable && options.manifest === false)
+        this.warn(`vite-seo: ${unusable.replace('site manifest', 'pipeline')}`);
+      // A watched build is never finished: each change would need a clean dist.
+      const finishes =
+        ready &&
+        !!config &&
+        config.build.write !== false &&
+        !config.build.watch;
+      const runs = finishes && options.pipeline !== 'cli';
       const treeFile = routeTreeFile();
       if (
         !find('sitemap') &&
@@ -526,10 +766,14 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         !find('llms') &&
         !options.content &&
         !options.manifest &&
-        !treeFile
+        !treeFile &&
+        !(runs && client)
       ) {
         return;
       }
+      // Vite has emptied the folder by now, if it does.
+      if (client && finishes)
+        refuseEarlierOutput(resolve(root, config.build.outDir));
       const loader = await createServer({
         root,
         configFile: false,
@@ -544,19 +788,22 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
         const context = await loadContext(loader, 'build');
         const generated = await produce(loader, context);
         for (const warning of generated.warnings) this.warn(warning);
-        // The finalize step writes sitemap.xml from the manifest routes.
+        // The pipeline writes sitemap.xml from the manifest routes.
         const finalized =
           manifestSkipReason(options.siteUrl, options.manifest) === undefined;
         for (const [fileName, { body }] of generated.files) {
           if (finalized && fileName === 'sitemap.xml') continue;
+          if (runs && /\.md$|^llms(-full)?\.txt$/.test(fileName)) continue;
           this.emitFile({ type: 'asset', fileName, source: body });
         }
-        // Once per build: only the client output is what gets finalized.
-        const client =
-          (this.environment?.config.consumer ?? 'client') === 'client';
+        const pipeline =
+          client && ready && (runs || options.pipeline === 'cli')
+            ? await collectPipeline(loader, context, generated)
+            : undefined;
         if (client && options.manifest !== false) {
           const inputs = await collectManifestInputs({
             siteUrl: options.siteUrl,
+            base,
             tree: generated.tree,
             sitemap: generated.sitemap,
             options: options.manifest,
@@ -564,6 +811,7 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
           if ('skipped' in inputs) {
             this.warn(`vite-seo: ${inputs.skipped}`);
           } else {
+            if (pipeline) inputs.pipeline = pipeline;
             manifestInputs = inputs;
             this.emitFile({
               type: 'asset',
@@ -572,10 +820,27 @@ export function viteSeo(options: ViteSeoOptions = {}): Plugin {
             });
           }
         }
-        built = generated;
+        if (client) built = generated;
+        if (runs && pipeline)
+          state.prepared = {
+            dist: resolve(root, config.build.outDir),
+            inputs: {
+              origin: new URL(options.siteUrl as string).origin + base,
+              ...(manifestInputs && { manifest: manifestInputs }),
+              options: pipeline,
+            },
+          };
       } finally {
         await loader.close();
       }
+    },
+    // Not reached when the build of another plugin fails.
+    writeBundle() {
+      const client =
+        (this.environment?.config.consumer ?? 'client') === 'client';
+      if (!client) return;
+      state.pending = state.prepared;
+      state.prepared = undefined;
     },
   };
 }

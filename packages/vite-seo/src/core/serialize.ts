@@ -45,6 +45,23 @@ export function sitemapToXml(sitemap: MetadataRoute.Sitemap): string {
   return lines.join('\n');
 }
 
+export function sitemapIndexToXml(
+  sitemaps: { url: string; lastModified?: string }[],
+): string {
+  const lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ];
+  for (const { url, lastModified } of sitemaps) {
+    lines.push('  <sitemap>', `    <loc>${esc(url)}</loc>`);
+    if (lastModified !== undefined)
+      lines.push(`    <lastmod>${esc(lastModified)}</lastmod>`);
+    lines.push('  </sitemap>');
+  }
+  lines.push('</sitemapindex>', '');
+  return lines.join('\n');
+}
+
 export function robotsToTxt(robots: MetadataRoute.Robots): string {
   const blocks = toArray(robots.rules).map((rule) => {
     const lines: string[] = [];

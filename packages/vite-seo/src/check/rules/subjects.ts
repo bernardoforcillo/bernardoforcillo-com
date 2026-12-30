@@ -1,5 +1,5 @@
 /** Which pages the rules judge. */
-import type { Site, SitePage } from '../../core/site';
+import { type Site, type SitePage, pageAt } from '../../core/site';
 import { normalizePath } from '../../manifest/path';
 import { ownPaths } from './resolve';
 
@@ -11,7 +11,9 @@ export const indexable = (site: Site): SitePage[] =>
 export const canonicalized = (site: Site, page: SitePage): boolean =>
   page.canonical !== undefined &&
   !page.canonical.startsWith('#') &&
-  !ownPaths(site, page, page.canonical).includes(page.path);
+  !ownPaths(site, page, page.canonical).some(
+    (path) => pageAt(site, path) === page,
+  );
 
 /** Whether `path` is, or is under, one of the configured prefixes. */
 export const ignored = (path: string, prefixes: string[]): boolean =>

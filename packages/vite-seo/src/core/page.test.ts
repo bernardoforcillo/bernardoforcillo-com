@@ -17,6 +17,28 @@ describe('scanPage', () => {
     expect(page.refresh).toBe('/en/');
   });
 
+  it('ignores a meta refresh for visitors without JavaScript', () => {
+    const page = scanPage(
+      doc(
+        '<noscript><meta http-equiv="refresh" content="0;url=/nojs"></noscript>',
+      ),
+    );
+    expect(page.refresh).toBeUndefined();
+  });
+
+  it('reads Open Graph tags written with name', () => {
+    const page = scanPage(
+      doc(
+        '<meta name="og:url" content="/a"><meta name="article:modified_time" content="2026-01-02"><meta property="og:title" name="x" content="T">',
+      ),
+    );
+    expect(page.og).toEqual({
+      'og:url': '/a',
+      'article:modified_time': '2026-01-02',
+      'og:title': 'T',
+    });
+  });
+
   it('counts words of scripts written without spaces', () => {
     const thai = 'ภาษาไทยเขียนติดกันโดยไม่เว้นวรรคระหว่างคำ'.repeat(20);
     const page = scanPage(doc('', `<main>${thai}</main>`));
@@ -143,5 +165,31 @@ describe('scanPage', () => {
     expect(scanPage('<!DOCTYPE html><title>T</title><p>one</p>')).toMatchObject(
       { title: 'T', mainText: 'one' },
     );
+  });
+
+  it('scanPage gives mainMarkdown only when asked', () => {
+    const html = doc(
+      '',
+      '<nav>menu</nav><main><h2>Hi</h2><p>Text <a href="/x">x</a></p></main>',
+    );
+    const markdown = { url: '/a', siteUrl: 'https://example.com' };
+    const page = scanPage(html, { markdown });
+    expect(page.mainMarkdown).toContain('## Hi');
+    expect(page.mainMarkdown).toContain('[x](https://example.com/x)');
+    expect(page.mainMarkdown).not.toContain('menu');
+    expect(page).not.toHaveProperty('mainTitle');
+    expect(scanPage(html).mainMarkdown).toBeUndefined();
+    expect(
+      scanPage(doc('', '<main><h1>A <i>b</i></h1></main>'), { markdown })
+        .mainTitle,
+    ).toBe('A b');
+  });
+
+  it('resolves the links of mainMarkdown against <base href>', () => {
+    const page = scanPage(
+      doc('<base href="/docs/">', '<main><a href="x">x</a></main>'),
+      { markdown: { url: '/a/b', siteUrl: 'https://example.com' } },
+    );
+    expect(page.mainMarkdown).toBe('[x](https://example.com/docs/x)');
   });
 });

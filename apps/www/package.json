@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && node scripts/clean-dist.mjs && node scripts/og-images.mjs && vite-seo finalize dist/client && vite-seo check dist/client && node scripts/assert-sitemap.mjs",
+    "build": "vite build && node scripts/og-images.mjs && node scripts/assert-sitemap.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "parity": "node scripts/parity-diff.mjs",

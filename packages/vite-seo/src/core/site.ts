@@ -1,16 +1,18 @@
 /** A built site as the checks see it: its pages, files and routing. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { NOT_FOUND, decode, hostKey } from '../manifest/hosts';
+import { decode, hostKey, notFoundFile } from '../manifest/hosts';
 import {
   type TrailingSlash,
   matchPattern,
   normalizePath,
   normalizePattern,
+  underBase,
 } from '../manifest/path';
 import { listFiles } from '../manifest/precompress';
-import type { SiteManifest } from '../manifest/types';
+import type { SiteManifest, SiteRedirect } from '../manifest/types';
 import { type Page, scanPage } from './page';
+import { mapParallel } from './parallel';
 import { type Robots, parseRobots } from './robots';
 
 export type SitePage = Page & {
@@ -42,6 +44,8 @@ export type Site = {
   dynamic: string[];
   /** The parsed robots.txt, if there is one. */
   robots?: Robots;
+  /** A page built as "about.html" has the URL "/about.html", not "/about". */
+  htmlUrls?: boolean;
   fromManifest: boolean;
 };
 
@@ -66,7 +70,7 @@ const MANIFEST_FILE = 'site-manifest.json';
  * The policy of page keys. Under "ignore" the server answers with and without
  * the slash, so both are the one key without it.
  */
-const keyPolicy = (policy: TrailingSlash): TrailingSlash =>
+export const keyPolicy = (policy: TrailingSlash): TrailingSlash =>
   policy === 'ignore' ? 'never' : policy;
 
 function originOf(value: string): string {
@@ -83,15 +87,6 @@ function originOf(value: string): string {
 /** The path part of the site URL, without a final slash. */
 const basePath = (value: string) =>
   decode(new URL(value).pathname).replace(/\/+$/, '');
-
-/** `pathname`, decoded, as a path under the base; undefined if outside it. */
-function underBase(site: Site, pathname: string): string | undefined {
-  const path = decode(pathname);
-  if (path === site.base) return '/';
-  return path.startsWith(`${site.base}/`)
-    ? path.slice(site.base.length)
-    : undefined;
-}
 
 /**
  * The normalized path `href` leads to from the page at `base`, or undefined if
@@ -120,10 +115,25 @@ export function ownPath(
     !site.aliasHosts.map(hostKey).includes(hostKey(url.hostname))
   )
     return undefined;
-  const path = underBase(site, url.pathname);
+  const path = underBase(decode(url.pathname), site.base);
   return path === undefined
     ? undefined
     : normalizePath(path, keyPolicy(site.trailingSlash));
+}
+
+/** Whether the file is the index of its directory, and so its page's route. */
+export const isIndexFile = (file: string) => /(^|\/)index\.html$/.test(file);
+
+/** The absolute URL of a page key or file path of the site, encoded. */
+export function pageUrl(site: Site, path: string): string {
+  const page = site.htmlUrls ? site.byPath.get(path) : undefined;
+  const own = page && !isIndexFile(page.file) ? `/${page.file}` : path;
+  return (
+    site.origin +
+    encodeURI(site.base + own)
+      .replace(/\?/g, '%3F')
+      .replace(/#/g, '%23')
+  );
 }
 
 /**
@@ -169,6 +179,27 @@ export function pageAt(site: Site, path: string): SitePage | undefined {
   return byFile.get(path.replace(/^\/|\/$/g, ''));
 }
 
+/**
+ * Whether the site names its "about.html" files so. Most hosts also serve them
+ * as "/about", which is taken unless the links and canonicals of the site have
+ * only the other form.
+ */
+function namesHtml(site: Site): boolean {
+  if (site.pages.every((page) => page.notFound || isIndexFile(page.file)))
+    return false;
+  let found = false;
+  for (const page of site.pages)
+    for (const href of [page.canonical, ...page.links.map((a) => a.href)]) {
+      const path = href && ownPath(site, href, page.path);
+      const target = path ? pageAt(site, path) : undefined;
+      if (!path || !target || target.notFound || isIndexFile(target.file))
+        continue;
+      if (target.path === path) return false;
+      found = true;
+    }
+  return found;
+}
+
 /** Whether a redirect of the manifest answers `path`. */
 export function redirectSource(site: Site, path: string): boolean {
   const policy = keyPolicy(site.trailingSlash);
@@ -182,18 +213,20 @@ export function redirectSource(site: Site, path: string): boolean {
 const pathOfFile = (file: string, policy: TrailingSlash) =>
   normalizePath(`/${file.replace(/(^|\/)index\.html$|\.html$/, '')}`, policy);
 
-function htmlEntries(files: Set<string>): Entry[] {
-  const notFound = NOT_FOUND.find((f) => files.has(f));
-  const isIndex = (file: string) => /(^|\/)index\.html$/.test(file);
+function htmlEntries(
+  files: Set<string>,
+  notFound: string | undefined,
+  policy: TrailingSlash,
+): Entry[] {
   // Of the files that answer one path, the first wins: the not-found page,
   // then the directory index.
   const rank = (file: string) =>
-    file === notFound ? 0 : isIndex(file) ? 1 : 2;
+    file === notFound ? 0 : isIndexFile(file) ? 1 : 2;
   return [...files]
     .filter((file) => file.endsWith('.html'))
     .sort((a, b) => rank(a) - rank(b))
     .map((file) => ({
-      path: pathOfFile(file, 'never'),
+      path: pathOfFile(file, policy),
       file,
       notFound: file === notFound,
     }));
@@ -324,39 +357,53 @@ async function listedUrls(
   }
   return new Set(
     locs.flatMap((url) => {
-      const path = underBase(site, url.pathname);
+      const path = underBase(decode(url.pathname), site.base);
       return path === undefined ? [] : [url.origin + normalizePath(path)];
     }),
   );
 }
 
+/** How the site is built. Without effect when the build has a manifest. */
+type BuildOptions = {
+  trailingSlash?: TrailingSlash;
+  aliasHosts?: string[];
+  redirects?: SiteRedirect[];
+  /** The 404 file, when not `404.html` or `404/index.html`. */
+  notFound?: string;
+};
+
 export async function loadSite(
   dist: string,
-  opts: { origin?: string } = {},
+  opts: {
+    origin?: string;
+    /** Take the build as it is, whatever manifest an earlier one left. */
+    ignoreManifest?: boolean;
+    /** Also convert the main content of each page to markdown. */
+    markdown?: boolean;
+  } & BuildOptions = {},
 ): Promise<Site> {
   const files = new Set(await listFiles(dist));
   const read = (file: string) => readFile(join(dist, file), 'utf8');
 
-  const manifest = files.has(MANIFEST_FILE)
-    ? await readManifest(dist)
-    : undefined;
+  const manifest =
+    files.has(MANIFEST_FILE) && !opts.ignoreManifest
+      ? await readManifest(dist)
+      : undefined;
   const origin = manifest?.origin ?? opts.origin;
   if (!origin)
     throw new Error(`vite-seo: no ${MANIFEST_FILE} in ${dist}; pass --origin`);
+  const build: BuildOptions = manifest ?? opts;
   const site: Site = {
     dist,
     origin: originOf(origin),
     // A manifest's origin has no path: then that of the given URL counts.
     base: basePath(origin) || (opts.origin ? basePath(opts.origin) : ''),
-    aliasHosts: manifest?.aliasHosts ?? [],
-    trailingSlash: manifest?.trailingSlash ?? 'never',
+    aliasHosts: build.aliasHosts ?? [],
+    trailingSlash: build.trailingSlash ?? 'never',
     pages: [],
     byPath: new Map(),
     files,
-    redirects: (manifest?.redirects ?? []).map(({ from, to }) => ({
-      from,
-      to,
-    })),
+    redirects: (build.redirects ?? []).map(({ from, to }) => ({ from, to })),
     dynamic: (manifest?.routes ?? [])
       .filter((route) => route.kind === 'dynamic')
       .map((route) => route.path),
@@ -366,23 +413,32 @@ export async function loadSite(
     site.robots = parseRobots(await read('robots.txt'));
 
   const listed = await listedUrls(site, read);
+  const policy = keyPolicy(site.trailingSlash);
   const entries = manifest
-    ? manifestEntries(manifest, files, keyPolicy(site.trailingSlash))
-    : htmlEntries(files);
-  for (const entry of entries) {
-    if (site.byPath.has(entry.path)) continue;
+    ? manifestEntries(manifest, files, policy)
+    : htmlEntries(files, notFoundFile(files, opts.notFound), policy);
+  const scanned = await mapParallel(entries, async (entry) => {
     const html = await read(entry.file);
     // A route of the manifest is a page whatever it holds.
-    if (!manifest && !isDocument(html)) continue;
+    if (!manifest && !isDocument(html)) return undefined;
+    const markdown = {
+      url: pageUrl(site, entry.path),
+      siteUrl: site.origin + site.base,
+    };
     const page: SitePage = {
-      ...scanPage(html),
+      ...scanPage(html, opts.markdown ? { markdown } : {}),
       ...entry,
       inSitemap: listed.has(site.origin + normalizePath(entry.path)),
     };
+    return page;
+  });
+  for (const page of scanned) {
+    if (!page || site.byPath.has(page.path)) continue;
     site.byPath.set(page.path, page);
     site.pages.push(page);
   }
   site.pages.sort((a, b) => (a.path < b.path ? -1 : 1));
+  if (namesHtml(site)) site.htmlUrls = true;
   // A sitemap may list the page by the HTML file it is served from.
   for (const url of listed) {
     if (!url.startsWith(`${site.origin}/`)) continue;

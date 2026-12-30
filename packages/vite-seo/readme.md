@@ -4,9 +4,10 @@ Next.js-style Metadata API for TanStack Router and Vite: describe the title,
 Open Graph, Twitter, canonical and JSON-LD of a page and get the `head` for your
 route. A Vite plugin generates `sitemap.xml`, `robots.txt`,
 `manifest.webmanifest`, RSS/Atom/JSON feeds, `llms.txt` / `llms-full.txt` and a
-markdown version of every page. After the build, `vite-seo finalize` writes a
-[site manifest](#site-manifest) (`site-manifest.json`) and `sitemap.xml` for the
-Go server [`amaro/addons/site`](https://github.com/bernardoforcillo/amaro/tree/v0.6.0/addons/site).
+markdown version of every page. At the end of the build it also
+[completes](#complete) the pages, [checks](#check) them, and writes a
+[site manifest](#site-manifest) (`site-manifest.json`) for the Go server
+[`amaro/addons/site`](https://github.com/bernardoforcillo/amaro/tree/v0.6.0/addons/site).
 
 ## Installation
 
@@ -184,14 +185,215 @@ Options:
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `dir` | `"src"` | Folder (relative to the Vite root) holding the convention files. |
-| `siteUrl` | none | Site origin, for example `https://example.com`. Used for the automatic `Sitemap:` line in `robots.txt` and to absolutise URLs in feeds, `llms.txt` and prerendered links. It must be an origin (no path). `metadataBase` is not read at build time. |
+| `siteUrl` | none | Site origin, for example `https://example.com`. Used for the automatic `Sitemap:` line in `robots.txt` and to absolutise URLs in feeds, `llms.txt` and prerendered links. It must be an origin: a path goes in Vite's `base`. `metadataBase` is not read at build time. |
 | `routeTree` | `src/routeTree.gen.ts` if it exists | Module exporting `routeTree`, relative to the Vite root or absolute. |
 | `content` | none | `{ dir, baseUrl? }`: folder of markdown files, see [Content](#content). |
 | `manifest` | on when `siteUrl` is set | `false` or the options of the [site manifest](#site-manifest). Not to be confused with `manifest.ts`, the web app manifest. |
 | `markdown.prerender` | on when a route tree exists | `false`, `true` or `{ createRouter?, strict? }`, see [Markdown prerender](#markdown-prerender). |
+| `markdown.fromHtml` | `true` | Make a [markdown copy](#markdown-copies) of each page from its HTML. |
+| `site` | none | Who the site is: `{ name, type?, logo?, sameAs?, author? }`, see [Complete](#complete). |
+| `robots` | everything allowed | `false`, or the [crawler switches](#robotstxt) of the generated `robots.txt`. |
+| `llms` | on | `false`, or `{ exclude }`: see [`llms.txt` from the pages](#llmstxt-from-the-pages). |
+| `complete` | every kind | `false`, or the [kinds](#complete) to turn off, as `{ breadcrumbs: false }`. |
+| `check` | on | `false`, or the options of [`checkSite`](#check). |
+| `hashes` | `true` | Write `vite-seo.hashes.json`, see [Page hashes](#page-hashes). |
+| `adapters` | `[]` | Better sources of markdown and dates, see [Adapters](#adapters). |
+| `pipeline` | `"build"` | `"cli"` leaves the [pipeline](#build-pipeline) to `vite-seo finalize`. |
 
-In dev, generated files are served by a middleware; in a build they are emitted
-as assets.
+In dev, the files of the convention files and of the content are served by a
+middleware. What is made from the built HTML exists only in a build.
+
+## Build pipeline
+
+With `siteUrl` set, the plugin works on the finished build, whatever framework
+made its HTML:
+
+1. **Scan** every HTML file, once.
+2. **[Generate](#generate)** the markdown copies, `robots.txt` and `llms.txt`.
+3. **[Complete](#complete)** the pages with the head tags and JSON-LD they lack.
+4. Write the **[site manifest](#site-manifest)**, `sitemap.xml` and the page
+   hashes.
+5. **[Check](#check)** the result. Errors fail the build, warnings do not.
+6. **Precompress** text files to `.br` and `.gz`.
+
+The build log lists what was added to each page and what was kept.
+
+It runs after every page is written: after the last `buildApp` hook where the
+framework builds through Vite's `buildApp`, as TanStack Start does, else after
+the `closeBundle` hooks of the client build. Plugins have a `buildApp` hook from **Vite 7**
+on: a framework that prerenders in it needs at least that. The pipeline does not
+run without `siteUrl`, with `build.write: false`, or in a watched build
+(`vite build --watch`); the build then emits only what the convention files and
+the content give.
+
+The output folder must be empty when the build starts. Vite does not empty one
+outside its root, as with `root: "src"` and `outDir: "../dist"`: set
+`build.emptyOutDir: true`. Else the second build stops, as it cannot tell its
+own old files from yours.
+
+With Vite's `base` at a path, as `/repo/`, that is where the site is: canonicals,
+`sitemap.xml` and markdown links have it, while the paths in
+`site-manifest.json` stay relative to it. A relative `base`, or one on another
+host, counts for assets only.
+
+If something writes or changes HTML **after** `vite build`, let the command line
+run the pipeline instead, as the last step:
+
+```ts
+viteSeo({ siteUrl: "https://example.com", pipeline: "cli" });
+```
+
+```json
+{
+  "scripts": {
+    "build": "vite build && node scripts/more-pages.mjs && vite-seo finalize dist/client"
+  }
+}
+```
+
+`finalize` exits 1 when the check finds errors. On a build the plugin already
+finished it changes nothing but outdated `.br` and `.gz` files, and says that it
+can go; it exits 1 if an `index.html` was added since. It needs the manifest:
+`pipeline: "cli"` with `manifest: false` is an error. With `pipeline: "cli"`,
+never deploy a build on which `finalize` did not run: `.vite-seo/` would still be
+in it.
+
+The output is the same for the same input. The one clock reading is
+`generatedAt` in `site-manifest.json`; set `SOURCE_DATE_EPOCH` to fix it.
+
+## Generate
+
+A file already in the build is kept as it is: a `public/robots.txt`, a
+`public/llms.txt` or a hand-written `about.md` stays yours.
+
+When no page has text, as in a client-only SPA, there is nothing to make copies
+or an `llms.txt` from, and nothing is completed.
+
+### `robots.txt`
+
+Without a `robots.txt` in `public` and without `robots.ts`, one is written from
+three switches, all `true` by default, with the `Sitemap:` line:
+
+```ts
+viteSeo({
+  siteUrl: "https://example.com",
+  robots: { search: true, aiSearch: true, aiTraining: false },
+});
+```
+
+| Switch | Crawlers |
+| --- | --- |
+| `search` | Every crawler not named (`*`), such as Googlebot, Bingbot, DuckDuckBot and Applebot |
+| `aiSearch` | OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User |
+| `aiTraining` | GPTBot, Google-Extended, ClaudeBot, CCBot, Applebot-Extended, meta-externalagent |
+
+The agents of `aiSearch` and `aiTraining` are named only when their switch
+differs from `search`. The list was last checked on 2026-12-29; each entry
+carries its source in
+[`src/core/crawlers.ts`](https://github.com/bernardoforcillo/bernardoforcillo-com/blob/main/packages/vite-seo/src/core/crawlers.ts).
+
+### Sitemap
+
+`sitemap.xml` lists the indexable pages of the build: not the 404, no `noindex`,
+no meta refresh, and a canonical that is absent or the page itself. A page built
+as `about.html` has the URL `/about`, or `/about.html` when the links and
+canonicals of the site have only that form. Each has:
+
+- `lastmod`, the first of: `lastModified` in `sitemap.ts`; the page's own (of
+  its one article, or of its `WebPage` node)
+  `dateModified` or `article:modified_time`, then `datePublished` or
+  `article:published_time`; the date of its content entry or adapter; the newest
+  date of the indexable pages under it; `staticLastmod`. It is never the build
+  date. The last two need the [site manifest](#site-manifest).
+- its `hreflang` alternates, from `sitemap.ts` or else from the page.
+
+Above 50,000 URLs or 50 MB, `sitemap.xml` is an index of `sitemap-1.xml`,
+`sitemap-2.xml` and so on.
+
+### Markdown copies
+
+Every page of the sitemap gets a markdown file: `/` is `index.md`, `/about` is
+`about.md`. It is the page's content entry or prerendered route if there is one,
+else what an adapter gives, else the main content of its HTML (`<main>`, then
+`<article>`, then the largest block of text). `markdown: { fromHtml: false }`
+turns off the last. There is no copy for the 404 page. A content entry with no
+page in the build, as on a client-only site, still gets its file.
+
+### `llms.txt` from the pages
+
+Without [`llms.ts`](#llmstxt), `llms.txt` lists the same pages by their
+first path segment, with titles, descriptions and links to the markdown copies.
+`llms-full.txt` holds the text of those copies. With `llms.ts`, its links to the
+404, to noindex pages and to excluded paths are left out; not so with
+`pipeline: "cli"`, where `vite build` already emits what `llms.ts` returns.
+
+```ts
+viteSeo({
+  siteUrl: "https://example.com",
+  llms: { exclude: ["/admin", "/policies"] },
+});
+```
+
+`exclude` takes path prefixes, matched by whole segments.
+
+### Page hashes
+
+`vite-seo.hashes.json` holds a SHA-256 of the main text of each page in the
+sitemap. Comparing it with that of the live site tells which pages changed.
+
+### Adapters
+
+An adapter supplies what the HTML cannot tell. Content entries and prerendered
+routes come first, then the adapters in order; the first to supply a page wins.
+
+```ts
+import type { Adapter } from "@bernardoforcillo/vite-seo/vite";
+
+const cms: Adapter = {
+  name: "cms",
+  // `load` imports a module of the site through Vite.
+  async collect({ root, siteUrl, load }) {
+    return {
+      markdown: [{ path: "/about", body: "# About\n", from: "cms" }],
+      lastmod: { "/about": "2026-01-31" },
+    };
+  },
+};
+```
+
+## Complete
+
+The pipeline adds to each indexable page what it lacks and the build knows.
+**It never overwrites**: a tag or JSON-LD node you wrote is not edited, and is
+reused by its `@id` where the new nodes refer to it. Additions are new tags and
+one new JSON-LD block at the end of `<head>`.
+
+| Kind | Adds |
+| --- | --- |
+| `canonical` | `<link rel="canonical">` with the page's own URL, in the form `trailingSlash` asks for |
+| `ogUrl` | `og:url`, the canonical |
+| `ogSiteName` | `og:site_name`, from `site.name` |
+| `markdownLink` | `<link rel="alternate" type="text/markdown">` to the markdown copy |
+| `graph` | The `WebPage` and, with `site`, the `WebSite`, its `Organization` or `Person`, and the author, linked by `@id` |
+| `fields` | What the page's article lacks: `headline`, `description`, `image`, dates, `mainEntityOfPage`, `author` |
+| `breadcrumbs` | A `BreadcrumbList` from the path, when every page above it exists |
+
+```ts
+viteSeo({
+  siteUrl: "https://example.com",
+  site: {
+    name: "Example",
+    type: "Organization", // or "Person"
+    logo: "/logo.png",
+    sameAs: ["https://github.com/example"],
+    author: { name: "Ada Example", url: "https://example.com/ada" },
+  },
+  complete: { breadcrumbs: false },
+});
+```
+
+Left alone: the 404, noindex pages, pages with a meta refresh, pages whose
+canonical is another page, and files that are not UTF-8 or have no `</head>`.
 
 ## Convention files
 
@@ -233,10 +435,10 @@ export default (): MetadataRoute.Manifest => ({
 });
 ```
 
-With `siteUrl` set and `manifest` not `false`, the build does not emit
-`sitemap.xml`: [`vite-seo finalize`](#site-manifest) writes it, and `sitemap.ts`
-only adds details to the pages found in the build. In `vite dev`, and with
-`manifest: false`, `sitemap.xml` is what `sitemap.ts` returns.
+With `siteUrl` set and `manifest` not `false`, `sitemap.xml` is
+[made from the pages](#sitemap) of the build, and `sitemap.ts` only adds details
+to them. In `vite dev`, and with `manifest: false`, `sitemap.xml` is what
+`sitemap.ts` returns.
 
 With `siteUrl` set, a `lastModified` must be a `Date`, `YYYY-MM-DD` or an
 RFC 3339 date-time (`2026-01-31T10:00:00Z`); anything else fails the build.
@@ -339,9 +541,11 @@ Output: `# title`, a `> summary` blockquote, optional `details` paragraphs, then
 `optional` are merged into a final `## Optional` section. URLs are made
 absolute with `siteUrl`.
 
-`llms-full.txt` is emitted when `llms.ts` exists **and** there is at least one
-content entry or prerendered page. It contains, for each entry, `# title`, the
-absolute URL and the markdown body, separated by `---`: content entries first
+`llms-full.txt` contains, for each page with a markdown copy, `# title`, the
+absolute URL and the markdown body, separated by `---`. The
+[pipeline](#build-pipeline) writes it, in the order of `llms.txt`. In dev, and
+where the pipeline does not run in the build, it is emitted when `llms.ts`
+exists **and** there is a content entry or prerendered page: content first
 (non-draft, date descending), then prerendered pages not covered by content.
 
 ### The context argument
@@ -402,13 +606,13 @@ viteSeo({
 
 ### Per-page `.md` files
 
-For every content entry and prerendered page the plugin emits a markdown file in
-the build output: `/` is `index.md`, `/about` is `about.md`, and an entry
-coming from an `index.md` source is `<url>/index.md`. Each file starts with
-generated frontmatter (`title`, `url`, and `description` / `date` when present)
-followed by the body. A `.md` that would overwrite a generated file (`feed.xml`,
-`llms.txt`, `sitemap.xml`, ...) fails the build; so does two
-entries mapping to the same file.
+Every content entry and prerendered page gives the [markdown
+copy](#markdown-copies) of its page: `/` is `index.md`, `/about` is `about.md`,
+and an entry coming from an `index.md` source is `<url>/index.md`. Each file
+starts with generated frontmatter (`title`, `url`, and `description` / `date`
+when present) followed by the body. A `.md` that would overwrite a generated file
+(`feed.xml`, `llms.txt`, `sitemap.xml`, ...) fails the build; so do two entries
+mapping to the same file. An entry for the 404 is dropped with a notice.
 
 `amaro/addons/site` serves them at their direct URL (`/blog/hello.md`), with a
 `Link: <...>; rel="canonical"` header pointing back to the page. It does not
@@ -419,27 +623,11 @@ negotiate them through `Accept: text/markdown`.
 `site-manifest.json` (version 2) lists every page of the build with its file,
 whether it is indexable, its canonical URL, `lastmod` and markdown alternate,
 plus the redirects. [`amaro/addons/site`](https://github.com/bernardoforcillo/amaro/tree/v0.6.0/addons/site)
-serves a build from it. It needs `siteUrl` and is written in two steps:
+serves a build from it. It needs `siteUrl`. The [pipeline](#build-pipeline)
+writes it, in the build or, with `pipeline: "cli"`, in `vite-seo finalize`.
 
-1. `vite build` saves what only the build knows (routes, `sitemap.ts`,
-   redirects) to `.vite-seo/manifest-inputs.json` in the client output.
-2. `vite-seo finalize <dist>` reads the finished files, writes
-   `site-manifest.json` and `sitemap.xml`, precompresses text files to `.br` and
-   `.gz`, and removes `.vite-seo/`.
-
-Run `finalize` **last**, after everything that writes or changes files in the
-client output (prerender, image generation, cleanup):
-
-```json
-{
-  "scripts": {
-    "build": "vite build && vite-seo finalize dist/client"
-  }
-}
-```
-
-Only `finalize` may write `sitemap.xml`: it fails if the file is already there.
-With TanStack Start, set `sitemap.enabled` to `false`, and remove any
+Nothing else may write `sitemap.xml`: the build fails if the file is already
+there. With TanStack Start, set `sitemap.enabled` to `false`, and remove any
 `public/sitemap.xml` or script that generates one:
 
 ```ts
@@ -448,9 +636,6 @@ tanstackStart({
   sitemap: { enabled: false },
 });
 ```
-
-Never deploy a build on which `finalize` did not run: `.vite-seo/` would still be
-in it.
 
 ### Options
 
@@ -475,17 +660,16 @@ viteSeo({
 | `notFound` | `404.html`, else `404/index.html` | File served for unknown URLs. |
 | `precompress` | `true` | Write `.br` and `.gz` files. |
 
-`manifest: false` turns the manifest off; the build then emits `sitemap.xml`
-itself.
+`manifest: false` turns the manifest off. `sitemap.xml` is then what is in the
+build or what `sitemap.ts` returns, else it is made from the pages.
 
 ### What ends up in it
 
 - The pages are the `index.html` files of the build, so every page must be
-  prerendered. Route templates with no page are left out, with a warning.
+  prerendered. Route templates with no page are left out, with a warning, and so
+  are pages built as `about.html`, which are still in `sitemap.xml`.
 - A page with `noindex` is `index: false` and stays out of `sitemap.xml`.
-- `lastmod` comes from `sitemap.ts`; else, for a page with pages under it, the
-  latest of their dates; else `staticLastmod`; else there is none. It is never
-  the build date.
+- `lastmod` is that of the [sitemap](#sitemap).
 - `sitemap.ts` entries that are not an indexable page of the build are left out
   of `sitemap.xml`, with a warning.
 
@@ -520,10 +704,12 @@ Leave `--previous` out on the first release.
 ## Check
 
 `vite-seo check` reads a built site and reports what is wrong with its SEO and
-its readiness for AI search. Run it after `finalize`:
+its readiness for AI search. The [pipeline](#build-pipeline) runs the same rules
+at the end of the build, with the `check` option; the command is for any other
+`dist`, and for its report formats:
 
 ```sh
-vite-seo finalize dist/client && vite-seo check dist/client
+vite-seo check dist/client --format sarif --output seo.sarif
 ```
 
 ```text
@@ -562,6 +748,7 @@ the site is a client-only SPA: page rules are skipped and one
 | `description-duplicate` | warning | the description is also on another indexable page |
 | `h1-missing` | warning | the page has no `<h1>` |
 | `h1-multiple` | warning | the page has more than one `<h1>` |
+| `og-url-mismatch` | warning | `og:url` and the canonical are different pages of the site |
 | `canonical-missing` | warning | an indexable page has no canonical |
 | `canonical-foreign-host` | warning | the canonical's host is neither the origin nor an alias host |
 | `canonical-not-found` | error | the canonical is not a page of the build, or is a redirect source |
@@ -640,9 +827,9 @@ instances.
 - **No user aliases or plugins in the build-time loader.** Convention files, the
   route tree and the `createRouter` module are loaded with a minimal Vite SSR
   loader that does **not** apply your aliases or plugins. Use relative imports.
-- **`siteUrl` must be an origin** (`https://example.com`), not a URL with a path.
-- **Vite `base`.** The dev middleware and the links injected into the HTML
-  ignore Vite's `base` option: paths are always at the root (`/sitemap.xml`,
+- **`siteUrl` must be an origin** (`https://example.com`), not a URL with a path:
+  that goes in Vite's `base`.
+- **Vite `base`.** The [pipeline](#build-pipeline) knows it. The dev middleware,
+  the links injected into the HTML and the URLs in feeds and prerendered
+  markdown do not: paths are always at the root (`/sitemap.xml`,
   `/robots.txt`, `/manifest.webmanifest`, `/feed.xml`, ...).
-- **Content collisions.** The plugin does not check collisions between `.md`
-  outputs and other files already in `dist`.

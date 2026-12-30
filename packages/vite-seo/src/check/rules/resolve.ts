@@ -1,5 +1,5 @@
 /** Where the URLs a page writes lead. */
-import { type Site, type SitePage, ownPath } from '../../core/site';
+import { type Site, type SitePage, ownPath, pageUrl } from '../../core/site';
 
 /**
  * The paths of the site `href` may lead to from `page`; none if it is not a URL
@@ -28,3 +28,16 @@ export function ownPaths(site: Site, page: SitePage, href: string): string[] {
   });
   return [...new Set(paths)];
 }
+
+/** The URL that relative URLs and `@id`s of `page` are resolved against. */
+export function documentUrl(site: Site, page: SitePage): URL {
+  const url = new URL(pageUrl(site, page.path));
+  // As browsers do, a <base href> that is no URL is ignored.
+  return page.base && URL.canParse(page.base, url)
+    ? new URL(page.base, url)
+    : url;
+}
+
+/** `id` as an absolute URL, or as written if it is none. */
+export const absolute = (id: string, base: URL): string =>
+  URL.canParse(id, base) ? new URL(id, base).href : id;

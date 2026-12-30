@@ -9,6 +9,17 @@ export const ARTICLE_TYPES = [
   'Report',
 ];
 
+export const PAGE_TYPES = [
+  'WebPage',
+  'AboutPage',
+  'CollectionPage',
+  'ContactPage',
+  'FAQPage',
+  'ItemPage',
+  'ProfilePage',
+  'SearchResultsPage',
+];
+
 export type RichResult = {
   required: string[];
   /** `a|b` is one of `a` and `b`. */
