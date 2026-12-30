@@ -1,7 +1,7 @@
 {
   "name": "@bernardoforcillo/vite-seo",
   "version": "0.2.1",
-  "description": "Next.js-style Metadata API for TanStack Router and Vite",
+  "description": "SEO and GEO for any Vite site: generate, complete and check the built pages",
   "type": "module",
   "license": "MIT",
   "author": {

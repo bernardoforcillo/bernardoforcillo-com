@@ -3,13 +3,36 @@
 ## `@bernardoforcillo/vite-seo`
 
 The [`release-vite-seo`](../.github/workflows/release-vite-seo.yaml) workflow
-publishes to npm, with provenance, when a `vite-seo@v*` tag is pushed. It tests,
-builds and type-checks the built package. It stops if the tagged commit is not on
-`main`, or if the tag does not match the version in `package.json`.
+publishes to npm, with provenance, when a `vite-seo@v*` tag is pushed. It runs
+the tests, builds the package, and checks the result with `test:dist-types` (its
+types) and `test:dist` (its entries and command, without the TanStack and React
+peers). It stops if the tagged commit is not on `main`, or if the tag does not
+match the version in `package.json`.
+
+### Before a release
+
+| Condition | How | Who |
+| --- | --- | --- |
+| Tests, types and the packed package pass | The scripts `test`, `typecheck`, `build`, `test:dist-types` and `test:dist` of the package | agent |
+| The tarball holds `bin`, `dist` with `tanstack.js`, `tanstack.browser.js` and `tanstack.d.ts`, `schema`, the readme, the changelog and the license, and no `src` | In `packages/vite-seo`: `pnpm pack --pack-destination <tmp>`, then `tar -tf` on the file | agent |
+| The manifest schema is Amaro's, byte for byte | The command below | agent |
+| `verify` is green | It runs only on pull requests to `main` and on `main` | owner opens the pull request |
+| `## Unreleased` in the changelog becomes the version, and `package.json` gets it | In one commit | owner approves |
+| The [trusted publisher](#trusted-publisher) and the `npm` environment are set up; [staged publishing](#staged-publishing) is approved after the tag | npmjs.com and the GitHub settings | owner |
+
+To compare the schema, with a checkout of Amaro beside this repository:
+
+```sh
+git -C ../amaro show v0.6.0:addons/site/schema/site-manifest.v2.schema.json \
+  | cmp - packages/vite-seo/schema/site-manifest.v2.schema.json
+```
+
+### Steps
 
 1. Bump `version` in `packages/vite-seo/package.json`.
-2. Add the matching entry to `packages/vite-seo/changelog.md`.
-3. Commit and merge into `main`.
+2. In the same commit, rename `## Unreleased` in `packages/vite-seo/changelog.md`
+   to that version.
+3. Merge into `main`.
 4. Tag that commit and push the tag:
 
    ```sh
