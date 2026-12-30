@@ -6,6 +6,7 @@ const DETAILS = [
   'bernalda',
   'pisa',
   'products',
+  'tools',
   'ambition',
   'decades',
   'fast',
@@ -52,17 +53,17 @@ export const TelescopicBio = () => {
         <div>
           <h1 className='inline'>Hi, I’m Bernardo.</h1>{' '}
           <p className='inline'>
-            I’m a software engineer from{' '}
+            I’m a builder from{' '}
             {more(
               'bernalda',
               'Bernalda',
-              ', a small town in southern Italy where I grew up fascinated by what was happening in Silicon Valley',
+              ', a small town in southern Italy where I grew up fascinated by Silicon Valley',
             )}
             , now based in{' '}
             {more(
               'pisa',
               'Pisa',
-              '. Moving was a natural next step: I’m competitive by nature, and I like working alongside people who challenge the way I think',
+              '. Moving was a natural next step: I’m competitive, and I like being around people who challenge the way I think',
             )}
             .
           </p>
@@ -71,8 +72,8 @@ export const TelescopicBio = () => {
           I build{' '}
           {more(
             'products',
-            'infrastructure and products',
-            ', from an open question to the interface someone will actually use,',
+            'connected products',
+            ', from the board to the interface, with AI running on the device itself,',
           )}{' '}
           at{' '}
           <a
@@ -89,11 +90,20 @@ export const TelescopicBio = () => {
           .
         </p>
         <p>
-          My ambition is to build companies that take on{' '}
+          On my own I make{' '}
+          {more(
+            'tools',
+            'open-source tools',
+            ': Ward, which finds known vulnerabilities in the software you depend on, and Amaro, a web framework for Go',
+          )}
+          .
+        </p>
+        <p>
+          Next, I want to build companies around{' '}
           {more(
             'ambition',
             'problems worth solving',
-            ', like the people I looked up to as a child, who started with an idea and changed entire industries',
+            ', the kind that start as one idea and end up changing an industry',
           )}
           .
         </p>
@@ -102,13 +112,13 @@ export const TelescopicBio = () => {
           {more(
             'decades',
             'decades',
-            ', a habit I take from Charlie Munger and Warren Buffett along with mental models and independent judgment',
+            ', a habit I take from Charlie Munger and Warren Buffett',
           )}
           , and I ship{' '}
           {more(
             'fast',
             'fast',
-            ', with the relentlessness I admire in Elon Musk for taking on unusually difficult problems and seeing them through',
+            ', with the relentlessness I admire in Elon Musk',
           )}
           .
         </p>

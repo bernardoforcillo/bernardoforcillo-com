@@ -26,20 +26,20 @@ export const HeroSection = () => (
           Bernardo Forcillo
         </h1>
         <p className='mt-0.5 text-[15px] text-deep-blue-600'>
-          Software engineer in Pisa, Italy
+          Builder in Pisa, Italy
         </p>
       </div>
     </div>
     <div className='statement mt-9 sm:mt-10'>
       <p className='animate-rise [--rise-step:1]'>
-        Engineering for the real world. I build across{' '}
+        I build the whole thing:{' '}
         <Accent kind='systems'>distributed systems</Accent>,{' '}
         <Accent kind='infrastructure'>AI infrastructure</Accent>,{' '}
         <Accent kind='tools'>developer tools</Accent>, and{' '}
         <Accent kind='products'>connected products</Accent>.
       </p>
       <p className='animate-rise text-deep-blue-600 [--rise-step:2]'>
-        I care about the details that make a system useful over time.
+        I start from an open question and keep going until it works.
       </p>
     </div>
     <div className='animate-rise mt-9 flex items-center justify-between gap-4 [--rise-step:3]'>
@@ -47,7 +47,7 @@ export const HeroSection = () => (
         to='/projects'
         className={`surface-control pressable inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-medium ${FOCUS_RING}`}
       >
-        Explore my work{' '}
+        See what I’ve built{' '}
         <ArrowUpRight size={15} className='arrow-nudge' aria-hidden='true' />
       </Link>
       <ProfileLinks />

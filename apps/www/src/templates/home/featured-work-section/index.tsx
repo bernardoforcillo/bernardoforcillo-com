@@ -44,12 +44,12 @@ export const FeaturedWorkSection = ({
   if (projects.length === 0) return null;
   return (
     <section
-      aria-label='Selected work'
+      aria-label='What I’ve built'
       className='px-6 py-10 sm:px-10 sm:py-12'
     >
       <div className='mb-2 flex items-center justify-between gap-4'>
         <h2 className='text-base font-semibold tracking-tight'>
-          Selected work
+          What I’ve built
         </h2>
         <Link
           to='/projects'

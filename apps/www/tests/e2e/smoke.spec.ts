@@ -249,7 +249,7 @@ test('redesigned homepage supports both themes and compact screens', async ({
     .getByRole('button', { name: 'Switch between light and dark theme' })
     .click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
-  await page.getByRole('link', { name: 'Explore my work' }).click();
+  await page.getByRole('link', { name: 'See what I’ve built' }).click();
   await expect(page.getByRole('heading', { name: 'Projects.' })).toBeVisible();
 });
 
@@ -262,6 +262,9 @@ test('the About biography opens the move from Bernalda to Pisa on request', asyn
     'Moving was a natural next step',
   );
   await page.goto('/about');
+  await expect(
+    page.getByRole('button', { name: 'connected products', exact: true }),
+  ).toBeVisible();
   const story = page.getByText('Moving was a natural next step');
   await expect(story).toBeHidden();
   const pisa = page.getByRole('button', { name: 'Pisa', exact: true });
@@ -459,7 +462,7 @@ test('a project on the home page opens in place, ready to try', async ({
 }) => {
   await page.goto('/');
   const ward = page
-    .getByRole('region', { name: 'Selected work' })
+    .getByRole('region', { name: 'What I’ve built' })
     .locator('details')
     .filter({ hasText: 'Ward' });
   await expect(ward.locator('code')).toBeHidden();

@@ -15,20 +15,20 @@ export const PRACTICE: {
   text: string;
 }[] = [
   {
-    title: 'Turn open questions into prototypes',
-    text: 'Research and experimentation make ideas tangible.',
+    title: 'Start with a prototype',
+    text: 'People give better answers about something they can try.',
   },
   {
-    title: 'Build the systems behind the product',
-    text: 'Distributed systems and AI infrastructure designed for real-world use.',
+    title: 'Build every layer',
+    text: 'The board in the device, the servers behind it and the interface people touch.',
   },
   {
-    title: 'Connect the interface to the hardware',
-    text: 'Product engineering from the interface people touch to the board under it.',
+    title: 'Make the tools I need',
+    text: 'Ward checks what software is made of. Amaro runs web apps in Go. Both are open source.',
   },
   {
-    title: 'Take on the difficult problems',
-    text: 'Independent thinking and deep engineering for ambitious technical challenges.',
+    title: 'Pick the hard problems',
+    text: 'They teach me the most.',
   },
 ];
 
