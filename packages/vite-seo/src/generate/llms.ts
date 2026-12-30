@@ -1,5 +1,6 @@
 /** `llms.txt` and `llms-full.txt`: https://llmstxt.org/ */
-import { ignored, indexable } from '../check/rules/subjects';
+import { ignored } from '../check/rules/subjects';
+import { completable } from '../complete/head';
 import { stripSiteName } from '../complete/html';
 import { llmsFullToTxt, llmsToTxt } from '../core/llms';
 import { splitFrontmatter } from '../core/markdown';
@@ -96,7 +97,9 @@ export function llmsOutputs(
   const titleOf = (page: SitePage) =>
     page.title ? line(stripSiteName(page.title, siteName)) : page.path;
 
-  const pages = indexable(site).filter((page) => !ignored(page.path, exclude));
+  const pages = site.pages.filter(
+    (page) => completable(site, page) && !ignored(page.path, exclude),
+  );
   const sections = sectionsOf(site, pages, titleOf);
   const home = site.byPath.get('/');
 
@@ -119,16 +122,22 @@ export function llmsOutputs(
       };
   const out = new Map([['llms.txt', llmsToTxt(llms, site.origin)]]);
 
+  const entryOf = (copy: MarkdownCopy, fallback: string) => {
+    const { front, body } = splitFrontmatter(copy.body);
+    const title = front.title ? String(front.title) : fallback;
+    return { title, url: pageUrl(site, copy.path), body };
+  };
   const entries = [
     ...pages.filter((page) => page === home),
     ...sections.flatMap((section) => section.pages),
   ].flatMap((page) => {
     const copy = byPath.get(page.path);
-    if (!copy) return [];
-    const { front, body } = splitFrontmatter(copy.body);
-    const title = front.title ? String(front.title) : titleOf(page);
-    return [{ title, url: pageUrl(site, page.path), body }];
+    return copy ? entryOf(copy, titleOf(page)) : [];
   });
+  // Content without a page, as on a client-only site.
+  for (const copy of copies)
+    if (!site.byPath.has(copy.path) && !ignored(copy.path, exclude))
+      entries.push(entryOf(copy, copy.path));
   if (entries.length) out.set('llms-full.txt', llmsFullToTxt(entries));
   return out;
 }

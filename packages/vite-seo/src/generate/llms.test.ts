@@ -96,6 +96,40 @@ describe('llmsOutputs', () => {
     expect(out.size).toBe(2);
   });
 
+  it('leaves out redirect stubs and copies of another page', () => {
+    const out = outputs(
+      siteFixture({
+        '/old': page(
+          'Redirecting',
+          '',
+          '<meta http-equiv="refresh" content="0;url=/new">',
+        ),
+        '/dup': page('Dup', '', '<link rel="canonical" href="/new">'),
+        '/new': page('New'),
+      }),
+    );
+    for (const text of out.values()) expect(text).not.toMatch(/old|dup/);
+  });
+
+  it('llms-full.txt has the copies without a page, last', () => {
+    const site = siteFixture({ '/blog/z': page('Z') });
+    const extra = (path: string): MarkdownCopy => ({
+      path,
+      file: `${path.slice(1)}.md`,
+      body: `---\ntitle: On ${path}\n---\n\nBody\n`,
+      source: 'adapter',
+    });
+    const full = outputs(
+      site,
+      [extra('/blog/a'), ...copiesOf(site), extra('/admin/x')],
+      { exclude: ['/admin'] },
+    ).get('llms-full.txt');
+    expect(full?.match(/^# .*\n.*$/gm)).toEqual([
+      '# Z\nhttps://example.com/blog/z',
+      '# On /blog/a\nhttps://example.com/blog/a',
+    ]);
+  });
+
   it('filters an llms.ts source the same way', () => {
     const link = (url: string) => ({ title: url, url });
     const source: MetadataRoute.Llms = {

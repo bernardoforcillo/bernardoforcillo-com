@@ -1,4 +1,5 @@
 /** The markdown copy of each page. */
+import { completable } from '../complete/head';
 import type { MarkdownSource } from '../core/adapter';
 import { markdownDocument } from '../core/markdown';
 import { type Site, type SitePage, keyPolicy } from '../core/site';
@@ -43,7 +44,9 @@ const htmlCopy = (page: SitePage): MarkdownCopy => ({
 
 /**
  * The copies to write: those of the adapters and, with `fromHtml`, one made
- * from each other indexable page. Files already in the build are kept.
+ * from each other page that stands for itself in search. Files already in the
+ * build are kept. A source that names its file needs no page: the routes of a
+ * client-only site have none.
  */
 export function markdownCopies(
   site: Site,
@@ -53,35 +56,42 @@ export function markdownCopies(
   const notices: string[] = [];
   const supplied = new Map<string, MarkdownSource>();
   const candidates: MarkdownCopy[] = [];
+  const pageless: string[] = [];
   for (const source of sources) {
-    const page = site.byPath.get(
-      normalizePath(decode(source.path), keyPolicy(site.trailingSlash)),
+    const path = normalizePath(
+      decode(source.path),
+      keyPolicy(site.trailingSlash),
     );
-    const first = page && supplied.get(page.path);
-    const reason = !page
-      ? 'not a page of the build'
-      : page.notFound
-        ? 'the 404 page'
+    const page = site.byPath.get(path);
+    const first = supplied.get(path);
+    const reason = (page ? page.notFound : /^\/404\/?$/.test(path))
+      ? 'the 404 page'
+      : !page && !source.file
+        ? 'not a page of the build'
         : first && `${first.from} already supplies it`;
-    if (!page || reason) {
+    if (reason) {
       notices.push(
         `markdown source for ${source.path} from ${source.from} dropped: ${reason}`,
       );
       continue;
     }
-    supplied.set(page.path, source);
+    if (!page) pageless.push(path);
+    supplied.set(path, source);
     candidates.push({
-      path: page.path,
-      file: source.file ?? markdownFile(page.path),
+      path,
+      file: source.file ?? markdownFile(path),
       body: source.body,
       source: 'adapter',
     });
   }
+  if (pageless.length)
+    notices.push(
+      `${pageless.length} markdown source(s) written without a page in the build: ${pageless.sort().join(', ')}`,
+    );
 
   if (opts.fromHtml) {
     const convertible = site.pages.filter(
-      (page) =>
-        !page.notFound && !page.robots.noindex && page.mainMarkdown?.trim(),
+      (page) => completable(site, page) && page.mainMarkdown?.trim(),
     );
     const own = convertible.filter((page) => !supplied.has(page.path));
     candidates.push(...own.map(htmlCopy));

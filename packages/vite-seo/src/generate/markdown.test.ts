@@ -122,6 +122,39 @@ describe('markdownCopies', () => {
     expect(notices).toEqual([]);
   });
 
+  it('no HTML copy for a page that sends visitors on or names another', () => {
+    const site = siteFixture({
+      '/old': page(
+        'Redirecting',
+        post,
+        '<meta http-equiv="refresh" content="0;url=/new">',
+      ),
+      '/dup': page('Dup', post, '<link rel="canonical" href="/new">'),
+      '/new': page('New', post),
+    });
+    const { copies } = markdownCopies(site, [], { fromHtml: true });
+    expect(copies.map((c) => c.path)).toEqual(['/new']);
+  });
+
+  it('writes a source with a file of its own when no page matches', () => {
+    const site = siteFixture({ '/': page('App', '') });
+    const { copies, notices } = markdownCopies(
+      site,
+      [
+        source('/blog/post', { file: 'blog/post.md' }),
+        source('/404', { file: '404.md' }),
+      ],
+      { fromHtml: false },
+    );
+    expect(copies.map((c) => [c.path, c.file])).toEqual([
+      ['/blog/post', 'blog/post.md'],
+    ]);
+    expect(notices).toEqual([
+      'markdown source for /404 from content dropped: the 404 page',
+      '1 markdown source(s) written without a page in the build: /blog/post',
+    ]);
+  });
+
   it('keeps a twin already in the build', () => {
     const site = siteFixture(
       { '/blog/post': page('Post', post), '/docs': page('Docs', post) },
