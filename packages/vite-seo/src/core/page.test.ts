@@ -17,6 +17,28 @@ describe('scanPage', () => {
     expect(page.refresh).toBe('/en/');
   });
 
+  it('ignores a meta refresh for visitors without JavaScript', () => {
+    const page = scanPage(
+      doc(
+        '<noscript><meta http-equiv="refresh" content="0;url=/nojs"></noscript>',
+      ),
+    );
+    expect(page.refresh).toBeUndefined();
+  });
+
+  it('reads Open Graph tags written with name', () => {
+    const page = scanPage(
+      doc(
+        '<meta name="og:url" content="/a"><meta name="article:modified_time" content="2026-01-02"><meta property="og:title" name="x" content="T">',
+      ),
+    );
+    expect(page.og).toEqual({
+      'og:url': '/a',
+      'article:modified_time': '2026-01-02',
+      'og:title': 'T',
+    });
+  });
+
   it('counts words of scripts written without spaces', () => {
     const thai = 'ภาษาไทยเขียนติดกันโดยไม่เว้นวรรคระหว่างคำ'.repeat(20);
     const page = scanPage(doc('', `<main>${thai}</main>`));

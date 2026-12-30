@@ -145,11 +145,15 @@ export function scanPage(html: string, opts: ScanOptions = {}): Page {
       if (none || rules.includes('noindex')) page.robots.noindex = true;
       if (none || rules.includes('nofollow')) page.robots.nofollow = true;
     }
-    if (attr(meta, 'http-equiv')?.toLowerCase() === 'refresh') {
+    if (
+      attr(meta, 'http-equiv')?.toLowerCase() === 'refresh' &&
+      !meta.closest('noscript')
+    ) {
       const url = /url\s*=\s*['"]?([^'"]*)/i.exec(content)?.[1]?.trim();
       if (url) page.refresh ??= url;
     }
-    const property = attr(meta, 'property')?.toLowerCase();
+    // Often written with `name`, which readers of Open Graph accept too.
+    const property = (attr(meta, 'property') || name)?.toLowerCase();
     if (property && /^(og|article):/.test(property))
       page.og[property] ??= content;
   }
