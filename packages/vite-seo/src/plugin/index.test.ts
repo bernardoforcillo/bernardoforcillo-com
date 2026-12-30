@@ -80,7 +80,8 @@ const robotsTs = `export default { rules: { userAgent: "*", allow: "/" } };`;
 const manifestTs = `export default { name: "App", short_name: "A" };`;
 
 afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0))
+    rmSync(d, { recursive: true, force: true, maxRetries: 5 });
 });
 
 describe('viteSeo build', () => {
