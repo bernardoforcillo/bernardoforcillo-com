@@ -1,7 +1,9 @@
 import { FOCUS_RING, PageHeader } from '@monorepo/components';
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute, useHydrated } from '@tanstack/react-router';
 import { BookOpen, Search } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
+import { NuqsAdapter } from 'nuqs/adapters/tanstack-router';
+import { useEffect, useRef } from 'react';
 import { type Post, blogPosts } from '~/content';
 import { CATEGORY_HUBS } from '~/content/hubs';
 import {
@@ -38,6 +40,11 @@ const GUIDES = Object.entries(CATEGORY_HUBS).filter(([slug]) =>
   categorySlugs.includes(slug),
 );
 
+const FILTERS = {
+  q: parseAsString.withDefault(''),
+  category: parseAsStringLiteral(categorySlugs),
+};
+
 const newest = blogPosts[0];
 
 export const Route = createFileRoute('/_default/blog/')({
@@ -55,15 +62,28 @@ export const Route = createFileRoute('/_default/blog/')({
 });
 
 function BlogIndexPage() {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
+  return (
+    <NuqsAdapter>
+      <BlogIndex />
+    </NuqsAdapter>
+  );
+}
+
+const BlogIndex = () => {
+  // The search lives in the address, so it can be shared and survives Back.
+  const [filters, setFilters] = useQueryStates(FILTERS);
+  // The prerendered page knows no search: read it once React has taken over.
+  const hydrated = useHydrated();
+  const query = hydrated ? filters.q : '';
+  const category = (hydrated && filters.category) || '';
   const search = useRef<HTMLInputElement>(null);
 
   // Words typed on the prerendered page, before React took over, only show in
   // the field: search for them once.
   useEffect(() => {
-    if (search.current?.value) setQuery(search.current.value);
-  }, []);
+    const early = search.current?.value;
+    if (early) setFilters({ q: early });
+  }, [setFilters]);
 
   const terms = searchTerms(query);
   const searching = terms.length > 0;
@@ -89,7 +109,7 @@ function BlogIndexPage() {
             type='search'
             aria-label='Search articles'
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => setFilters({ q: event.target.value })}
             placeholder='Search titles, topics, or text'
             className={`h-12 w-full rounded-full bg-deep-blue-100 pl-11.5 pr-5 text-base text-deep-blue-900 placeholder:text-deep-blue-600 ${FOCUS_RING}`}
           />
@@ -128,7 +148,7 @@ function BlogIndexPage() {
               legend='Category'
               options={CATEGORIES}
               value={category}
-              onChange={setCategory}
+              onChange={(value) => setFilters({ category: value || null })}
               className='-ml-2.5 sm:-mr-3.5 sm:ml-0'
             />
           </div>
@@ -139,10 +159,7 @@ function BlogIndexPage() {
             {searching || category ? (
               <button
                 type='button'
-                onClick={() => {
-                  setQuery('');
-                  setCategory('');
-                }}
+                onClick={() => setFilters(null)}
                 className={`min-h-6 rounded-sm font-medium text-azure-radiance-700 underline underline-offset-4 ${FOCUS_RING}`}
               >
                 Clear filters
@@ -199,7 +216,7 @@ function BlogIndexPage() {
       </div>
     </>
   );
-}
+};
 
 const NewestArticle = ({ post }: { post: Post }) => (
   <section aria-label='Newest article'>

@@ -131,6 +131,50 @@ test('article search shows the passage that matched', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Guides' })).toHaveCount(0);
 });
 
+test('a search is kept in the address', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  // Opened from a link.
+  await page.goto('/blog?q=2027&category=compliance');
+  const field = page.getByLabel('Search articles');
+  await expect(field).toHaveValue('2027');
+  await expect(page.getByLabel('Compliance')).toBeChecked();
+  const results = page.getByRole('region', { name: 'Results' });
+  await expect(results.locator('a').first()).toBeVisible();
+
+  // Text stays as typed, even when it looks like a number.
+  await field.fill('1.0');
+  await expect(page).toHaveURL(/[?&]q=1\.0/);
+  await expect(field).toHaveValue('1.0');
+
+  await field.fill('sbom gateway');
+  await expect(page).toHaveURL(/[?&]q=sbom(\+|%20)gateway/);
+  await results.locator('a').first().click();
+  await expect(page).toHaveURL(/\/blog\/compliance\//);
+  await page.goBack();
+  await expect(field).toHaveValue('sbom gateway');
+  await expect(page.getByLabel('Compliance')).toBeChecked();
+
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(/\/blog$/);
+  await expect(page.getByRole('heading', { name: 'Guides' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the Notes page shows whole notes', async ({ page }) => {
+  await page.goto('/notes');
+  const note = page.locator('main article').first();
+  await expect(note.locator('p').first()).toBeVisible();
+  const title = note.getByRole('heading').getByRole('link');
+  const name = await title.innerText();
+  await title.click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+});
+
 test('a guide opens in place into its articles', async ({ page }) => {
   await page.goto('/blog');
   const guide = page.locator('details.guide').first();
