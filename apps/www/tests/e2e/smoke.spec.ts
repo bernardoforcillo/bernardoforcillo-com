@@ -568,6 +568,9 @@ test('an article fits a narrow screen, with its contents on request', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/blog/security/cra-engineering');
+  await page
+    .getByRole('button', { name: 'Close and continue without accepting' })
+    .click();
   const link = page
     .getByRole('navigation', { name: 'On this page' })
     .getByRole('link', { name: 'AI components' });
