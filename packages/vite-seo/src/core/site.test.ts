@@ -2,12 +2,14 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { siteFixture } from '../check/test-helpers';
 import { normalizePath } from '../manifest/path';
 import {
   type Site,
   isSitePath,
   loadSite,
   ownPath,
+  pageUrl,
   redirectSource,
 } from './site';
 
@@ -488,5 +490,16 @@ describe('ownPath', () => {
     ['%E0%A4%A', '/', '/%E0%A4%A'],
   ])('%s against %s', (href, base, expected) => {
     expect(ownPath(site, href, base)).toBe(expected);
+  });
+});
+
+describe('pageUrl', () => {
+  it('pageUrl encodes like a sitemap loc', () => {
+    const site = siteFixture({});
+    expect(pageUrl(site, '/blog/café/')).toBe(`${ORIGIN}/blog/caf%C3%A9/`);
+    expect(pageUrl(site, '/a?b#c')).toBe(`${ORIGIN}/a%3Fb%23c`);
+    expect(pageUrl(siteFixture({}, { base: '/docs' }), '/x')).toBe(
+      `${ORIGIN}/docs/x`,
+    );
   });
 });

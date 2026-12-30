@@ -3,7 +3,13 @@ import { ignored, indexable } from '../check/rules/subjects';
 import { stripSiteName } from '../complete/html';
 import { llmsFullToTxt, llmsToTxt } from '../core/llms';
 import { splitFrontmatter } from '../core/markdown';
-import { type Site, type SitePage, ownPath, pageAt } from '../core/site';
+import {
+  type Site,
+  type SitePage,
+  ownPath,
+  pageAt,
+  pageUrl,
+} from '../core/site';
 import type { MetadataRoute } from '../types';
 import { type MarkdownCopy, markdownTwin } from './markdown';
 
@@ -11,13 +17,6 @@ type Section = { title: string; pages: SitePage[] };
 
 /** On one line, as a heading or a list item must be. */
 const line = (text: string) => text.replace(/\s+/g, ' ').trim();
-
-/** The absolute URL of a path or file of the site. */
-const urlOf = (site: Site, path: string) =>
-  site.origin +
-  encodeURI(site.base + path)
-    .replace(/\?/g, '%3F')
-    .replace(/#/g, '%23');
 
 /** The pages but the home, by their first path segment. */
 function sectionsOf(
@@ -112,7 +111,7 @@ export function llmsOutputs(
             const file = copyFile(page);
             return {
               title: titleOf(page),
-              url: urlOf(site, file ? `/${file}` : page.path),
+              url: pageUrl(site, file ? `/${file}` : page.path),
               ...(page.description && { notes: line(page.description) }),
             };
           }),
@@ -128,7 +127,7 @@ export function llmsOutputs(
     if (!copy) return [];
     const { front, body } = splitFrontmatter(copy.body);
     const title = front.title ? String(front.title) : titleOf(page);
-    return [{ title, url: urlOf(site, page.path), body }];
+    return [{ title, url: pageUrl(site, page.path), body }];
   });
   if (entries.length) out.set('llms-full.txt', llmsFullToTxt(entries));
   return out;

@@ -126,6 +126,13 @@ export function ownPath(
     : normalizePath(path, keyPolicy(site.trailingSlash));
 }
 
+/** The absolute URL of a page key or file path of the site, encoded. */
+export const pageUrl = (site: Site, path: string): string =>
+  site.origin +
+  encodeURI(site.base + path)
+    .replace(/\?/g, '%3F')
+    .replace(/#/g, '%23');
+
 /**
  * Whether the site answers `path`: a page, a file of the build (also as
  * `path/index.html` or `path.html`) or a dynamic route.
